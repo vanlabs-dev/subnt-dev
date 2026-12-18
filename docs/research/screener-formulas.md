@@ -8,7 +8,7 @@ Measured 2026-12-18, 21:00 to 23:30 UTC, near block 9,752,000.
 
 ## Answer
 
-- **Net flow 7d, 30d.** `(ΔSubnetTAO - ΔSubnetCumulativeTaoEmission + f x sum of SubnetTAO + Δ(ShortLiftTotal + LongLiftTotal)) / SubnetTAO(start)`, `f` from `PoolLiquidityTaxBps`. Error: in W1 every block-subnet pair with no event closes within 1,000 rao, bar 9 on netuid 3 (2.0 TAO); the two-read tax is within 0.001 points of pool. No event reads needed. The Atlas terms overstate outflow by 0.11 points (median) and up to 4.8 over 3.1 days. 7d is possible from 2026-12-22, 30d from 2027-01-14. Confidence: high for the terms; what else to take out is the owner's call.
+- **Net flow 7d, 30d.** `(ΔSubnetTAO - ΔSubnetCumulativeTaoEmission + f x sum of SubnetTAO + Δ(ShortLiftTotal + LongLiftTotal)) / SubnetTAO(start)`, `f` from `PoolLiquidityTaxBps`. Error: in W1, outside the 42 root-claim blocks, every block-subnet pair with no event closes to 0 rao, bar 9 netuid 3 buys (2.0 TAO). The two-read tax is within 0.001 points of pool on windows of a day or less; use the hourly trapezoid for 30 days. No event reads needed. The Atlas terms overstate outflow by 0.11 points (median) and up to 4.8 over 3.1 days. 7d is possible from 2026-12-22, 30d from 2027-01-14. Confidence: high for the terms; what else to take out is the owner's call.
 - **Depth.** Buy `y((1.005)^w1 - 1)/(1 - fee)`, sell `y(1 - 0.995^w1)`, `w1 = 1 - SwapBalancer.quote`. Error: matches the runtime's swap simulation within 4 x 10^-9 on 140 subnets. Confidence: high. Today it is 0.2498% and 0.2503% of pool TAO on every subnet.
 - **Sell supply.** `alpha emission x 7,200 x (miner x (1 - MinerBurned) + validator - root_share + gamma + owner if not auto-locked) x price`. Error: the per-block split matches the chain within 5 x 10^-7 of emission. Not measured: what the epoch takes later. Confidence: medium. Root share is now sold when claimed: owner's call.
 - **Liquidation ratio.** `(SubnetTAO + shorts' L and debt + LongLiftTotal) / N / price`, with `N ≈ SubnetAlphaOut - AlphaBurned - pending emission`, plus `SubnetAlphaIn` on subnets newer than the refund block. Error: `N` within 0.002% of true stake (median), 4.7% worst. Differs from Atlas by 0.73% (median) and 6.0% (worst) where shorts are open. Confidence: medium. No dissolution to test against.
@@ -20,7 +20,7 @@ Measured 2026-12-18, 21:00 to 23:30 UTC, near block 9,752,000.
 
 ## How to read this
 
-- Chain items are in `SubtensorModule` unless another pallet is named. Paths drop `pallets/subtensor/src/` (`st/`), `pallets/lending/src/` (`ln/`) and `pallets/swap/src/pallet/` (`sw/`). `rt/` is `runtime/src/lib.rs`.
+- Chain items are in `SubtensorModule` unless another pallet is named. Paths drop `pallets/subtensor/src/` (`st/`), `pallets/lending/src/` (`ln/`), `pallets/alpha-assets/src/` (`aa/`) and `pallets/swap/src/pallet/` (`sw/`). `rt/` is `runtime/src/lib.rs`.
 - Shares of emission are fractions of 1. Weights on the chain are `u64` parts of `2^64 - 1`.
 - **W1** is the test window from block 9,750,433 (first v509 block, 16:00 UTC) to 9,751,980 (21:10 UTC): 1,548 blocks, every block read. It spans v509 and v600. It is the only window with v509 pool tax events.
 - **Snapshot** is block 9,751,981 (spec 600), with 9,751,980 for one-block tests.
@@ -93,15 +93,15 @@ tax(a, b) = sum of PoolLiquidityTaxed.tao_burned with end_block in (a, b]      f
 
 | Block-subnet pairs | Count | Over 1,000 rao | Sum of the remainder, TAO |
 |---|---|---|---|
-| No event for the subnet | 206,867 | 9 | +2.0, all netuid 3: plain transfers to the subnet's account |
-| Root claim in the block, no event for the subnet | 5,914 | 4,142 | -81.2 |
+| No event for the subnet | 206,867 | 9 | +2.0, all netuid 3: TAO sent to the subnet's account was bought into the pool, with the 33/65535 fee to the author and no stake event |
+| Root claim in the block, no event for the subnet | 5,914 | 4,142 | -81.2: 0.96 of the 84.6 TAO claimed in those 42 blocks |
 | Stake trades | 2,600 | 2,324 | -951.4 (gross 8,384.6) |
 | Lending | 374 | 292 | +3,718.9. Of that, +3,527.0 is one buying long on netuid 120 at block 9,751,789 |
 | Registration | 209 | 209 | +9.4 |
 | Gamma | 137 | 137 | -6.6 (gross 84.5) |
 | Other events (epochs, gamma spends, burns) | 619 | 13 | -0.4 |
 
-The emission and tax terms close to the rao: no unexplained move outside events, except 2.0 TAO on netuid 3.
+Outside root-claim blocks, every pair with no event closes to 0 rao, except the 9 on netuid 3. Root-claim blocks are attributed, not closed pair by pair. A claim sells the root basket's alpha on many subnets at once and emits one event with the total. Per block, the subnets with no other event lost 0.69 to 1.0007 of the claimed TAO (median 0.92). The rest falls on subnets that also traded in that block. TAO a claimer keeps staked on root lands in netuid 0's `SubnetTAO`, so leave root out of the flow figure.
 
 **Test 2: tax closed form against the chain's own tax.**
 
@@ -111,7 +111,7 @@ The emission and tax terms close to the rao: no unexplained move outside events,
 | W1 | Same | Two ends | 3.7 x 10^-4 | 3.9% (pool moved 8.5%) |
 | 9,743,233 to 9,746,999, 3,766 blocks | v508, one event a block | Two ends | 9.3 x 10^-4 | 2.0% |
 
-As a share of pool TAO, the worst two-end error is under 0.001 points in these windows.
+As a share of pool TAO, the worst two-end error is under 0.001 points in these windows, which are a day or less. The error grows with the window: over 30 days the tax is 1.6 points, so a 3.9% error is 0.06 points. Use the hourly trapezoid in production.
 
 **Test 3: longest window possible.** 9,729,425 to 9,751,980: 22,555 blocks, 3.1 days, 139 subnets. Tax by the closed form from 9,737,500.
 
@@ -124,7 +124,7 @@ As a share of pool TAO, the worst two-end error is under 0.001 points in these w
 
 The Atlas terms overstate outflow by 0.11 points at the median and up to 4.8 points over 3 days. At 7 days the tax alone is 0.38 points.
 
-**Error.** The formula is exact for what it removes: emission and lifts to the rao, the tax to under 0.001 points of pool. What it leaves in is the list above. In W1 the non-holder parts were root claims (-81 TAO), registrations (+9 TAO) and the buying long (+3,527 TAO, one trade), against 8,385 TAO of gross stake trades.
+**Error.** The formula is exact for what it removes: emission and lifts to the rao, the tax to under 0.001 points of pool over a day. What it leaves in is the list above. In W1 the non-holder parts were root claims (-81 TAO), registrations (+9 TAO) and the buying long (+3,527 TAO, one trade), against 8,385 TAO of gross stake trades.
 
 ## Depth
 
@@ -139,6 +139,8 @@ sell depth = y x (1 - (1 - d)^w1)
 ```
 
 `y` is `SubnetTAO`.
+
+**Inputs.** `SubnetTAO` ([st/lib.rs:2241][lib]); `Swap.SwapBalancer` and `Swap.FeeRate` ([sw/mod.rs:97,110][swmod]).
 
 **Source.**
 - Price is `(w1/w2)(y/x)`. The TAO a price move needs is `y((p'/p)^w1 - 1)` ([sw/balancer.rs:9-22,421-439,506-575][bal]).
@@ -171,6 +173,8 @@ mb     = MinerBurned                                    fraction of the miner sl
 liquid = m x (1 - mb) + (v - root) + g + (o if OwnerCutAutoLockEnabled is false, else 0)
 sell supply = E x liquid x price
 ```
+
+**Inputs.** `SubnetAlphaOutEmission` ([st/lib.rs:2263][lib]), `SubnetEmissionWeights` (2920), `OwnerCutAutoLockEnabled` (2577), `MinerBurned` (3137), `SubnetGammaEmission` (4664); for the test, `PendingServerEmission`, `PendingValidatorEmission`, `PendingRootAlphaDivs`, `PendingOwnerCut` (3095-3110) and `PendingGammaEmission` (4670). Root share from the view.
 
 **What changed since Atlas** ([st/coinbase/run_coinbase.rs:362-480][rc]):
 
@@ -207,6 +211,8 @@ ratio  = (pot / N) / spot price
 **Source.**
 - The pot is `SubnetTAO` ([st/staking/remove_stake.rs:588-704][rs]). Shorts pay `L` plus their debt into it first. Longs' lifted TAO counts in the split ([ln/dissolution.rs:21-66][ldis]).
 - `N` is the stakers' alpha value, plus protocol alpha, plus pool alpha on subnets newer than the refund block ([st/staking/remove_stake.rs:709-711,725-823][rs]). Long collateral joins `N` ([ln/dissolution.rs:36-50][ldis]).
+
+**Inputs.** `SubnetTAO`, `SubnetAlphaIn`, `SubnetAlphaOut`, `SubnetProtocolAlpha` ([st/lib.rs:2241,2341,2346,2350][lib]); `NetworkRegisteredAt` (3078); `TaoInRefundDeploymentBlock` (4358), 8,334,450 on chain; `AlphaAssets.AlphaBurned` ([aa/lib.rs:319][aa]); `Lending.Positions`, `LongCollateralTotal`, `LongLiftTotal` ([ln/lib.rs:238,413,420][llib]).
 
 **Cheap form of N.** The staked value is a walk over 45,856 `TotalHotkeyAlpha` rows (about 3 minutes on the public node). A cheap form is close:
 
@@ -266,6 +272,8 @@ king = get_most_convicted_hotkey_on_subnet(netuid)
 contested = king exists and Owner(king) != SubnetOwner(netuid)
 ```
 
+Inputs: the view, `Owner` and `SubnetOwner` ([st/lib.rs:1910,3177][lib]).
+
 This is the takeover rule's own test ([st/staking/lock.rs:1123-1131][lock], [st/staking/helpers.rs:208-210][helpers]). A takeover also needs the subnet to be a year old and the king to hold more than 18% of eligible alpha ([st/staking/lock.rs:1065-1121][lock]). "Contested" does not test those.
 
 **Test.** At the snapshot, 140 subnets: 23 have no lock, 3 are contested (4, 74, 92). The hotkey rule (king is not the owner hotkey) disagrees on 4, 92 and 126, as found in #2.
@@ -311,6 +319,8 @@ Against the pool, in W1 blocks with no other trade on the subnet:
 open shorts % = (Lending.ShortLiftTotal + Lending.ShortProceedsTotal) / SubnetTAO x 100
 ```
 
+Inputs: `Lending.ShortLiftTotal`, `Lending.ShortProceedsTotal` ([ln/lib.rs:385,400][llib]), `SubnetTAO` ([st/lib.rs:2241][lib]).
+
 A lift-funded short takes `L` and `q` alpha out of the pool in ratio, then sells the `q` back. Pool TAO falls by `L + P` ([ln/positions.rs:727-795][pos], [st/staking/lending.rs:169-202][slend]). Both stay in custody until the short ends ([ln/lib.rs:381-401][llib]).
 
 **Test.** At the snapshot, the two book totals against a sum over `Lending.Positions`:
@@ -349,7 +359,7 @@ A lift-funded short takes `L` and `q` alpha out of the pool in ratio, then sells
 - Liquidation ratio against a real dissolution. No `NetworkRemoved` event in the 10,323 blocks scanned. The short debt uses spot, not the slow price the settlement reads.
 - Why the cheap stake estimate is 4.7% above the sum of `TotalHotkeyAlpha` on netuid 120.
 - Sell supply after the epoch: miner collateral capture, validator take, childkey burn. `MinerBurned` was not followed over an epoch.
-- The 2.0 TAO that reached netuid 3's pool in W1 with no subnet event.
+- Which call buys netuid 3's alpha with TAO sent to its subnet account, with no stake event (2.0 TAO in W1). Event-based flow would miss these buys; the two-read formula counts them.
 - TaoStats cross-checks (`liquidation_price`, `lifted_tao_short`, gamma endpoints). No key was used.
 - That tags `v509` and `v600` are the code the chain runs. Matched by spec number and release notes, not by the on-chain code hash.
 - The v600 part of W1 is 169 blocks. Every figure here reads code that v600 left unchanged.
@@ -362,7 +372,7 @@ Scripts and data: `/tmp/claude-1000/s/803815801159/scratchpad/formulas/` (scratc
 - Depth: `depth.py` (runtime swap simulation by `state_call`).
 - Sell supply split: `split.py`. Emission burn: `burn.py`. Contested: `contested.py`. Open shorts: `shorts.py`. Liquidation: `liq.py`, `liq2.py`.
 - Events: `fetch_events.py` (raw `System.Events` by block from the OTF archive), decoded offline with each spec's metadata (`dec.py`). The events of block `n` are decoded with the runtime of block `n - 1`.
-- Net flow: `series.py` (storage at every block of W1, OnFinality archive), `closure.py`, `netflow.py` (Test 1, Test 2 on W1), `tax508.py` (Test 2 on spec 508), `flow3d.py` (Test 3). Revenue: `revenue.py`, `gammacheck.py`.
+- Net flow: `series.py` (storage at every block of W1, OnFinality archive), `closure.py`, `netflow.py` (Test 1, Test 2 on W1), `tax508.py` (Test 2 on spec 508), `flow3d.py` (Test 3), `rootclose.py` (root-claim blocks). Revenue: `revenue.py`, `gammacheck.py`.
 
 The OTF archive answered `Historical work rate limit exceeded` under steady load. Batches of 25 with a 1 second pause kept it working, at 1,000 blocks of events in 2 to 9 minutes. OnFinality refused batches over 4.
 
@@ -400,3 +410,5 @@ The OTF archive answered `Historical work rate limit exceeded` under steady load
 [views]: https://github.com/RaoFoundation/subtensor/blob/v600/pallets/lending/src/views.rs
 [bal]: https://github.com/RaoFoundation/subtensor/blob/v600/pallets/swap/src/pallet/balancer.rs
 [impls]: https://github.com/RaoFoundation/subtensor/blob/v600/pallets/swap/src/pallet/impls.rs
+[swmod]: https://github.com/RaoFoundation/subtensor/blob/v600/pallets/swap/src/pallet/mod.rs
+[aa]: https://github.com/RaoFoundation/subtensor/blob/v600/pallets/alpha-assets/src/lib.rs
