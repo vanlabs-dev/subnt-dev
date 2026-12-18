@@ -94,6 +94,10 @@ _Avoid_: Excess TAO, buybacks
 A subnet's place in the queue for deregistration among subnets that are not immune. Rank 1 goes first.
 _Avoid_: Dereg rank, risk rank
 
+**Immune**:
+A subnet young enough that it cannot be deregistered. It has no **Prune rank**.
+_Avoid_: Protected, new
+
 **Liquidation ratio**:
 What a holder would receive per alpha if the subnet were dissolved, against the alpha spot price.
 _Avoid_: Recovery ratio, dissolution value
