@@ -17,5 +17,115 @@ The owner's team of Grok Bot agents, which looks after **subnt-dev** from its ow
 _Avoid_: Hermes, the bot, the agent
 
 **Screener**:
-The page that compares every Bittensor subnet side by side. It is the main thing **subnt-dev** exists to show.
+The page that compares every Bittensor subnet side by side, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
 _Avoid_: Dashboard, board
+
+## Screener
+
+**Pass**:
+One reading of every subnet at one block. The **Screener** shows the latest pass.
+_Avoid_: Poll, snapshot, run
+
+**Strip**:
+The network-wide figures above the **Screener**'s columns. It holds only what changes a per-subnet decision.
+_Avoid_: Network strip, header, vitals
+
+**Change list**:
+What changed on each subnet since the **Pass** of about 24 hours ago: flags set or cleared, owner and name changes, new subnets, and any **Parameter change**.
+_Avoid_: Diff, alerts, feed
+
+**Parameter change**:
+A change in a chain setting the **Screener** depends on, such as a **Lending cap**, a lending switch, the flow gate or a flow setting. It is shown with its old and new value.
+_Avoid_: Cap change, config change
+
+## Price and trading
+
+**Pool**:
+A subnet's reserves of TAO and alpha, which set the alpha price.
+_Avoid_: Liquidity pool, AMM
+
+**Depth**:
+The TAO a buy (or sell) can trade before it moves the alpha spot price by a fixed amount.
+_Avoid_: Slippage, liquidity
+
+**Drawdown**:
+How far the alpha price is below its highest daily price of the last 90 days.
+_Avoid_: Dip, max drawdown
+
+## Flow
+
+**Net flow**:
+The TAO that investors moved into or out of a **Pool** over a window, with emission, the pool tax and lending taken out.
+_Avoid_: Flow, TaoFlow, investor flow
+
+**Credited flow**:
+The chain's own running score of how much TAO a subnet attracts and keeps. New stake counts only as it matures; **Revenue** counts at once.
+_Avoid_: Net flow, TaoFlow, EMA flow
+
+**Flow rank**:
+A subnet's place among all subnets by **Credited flow**. Once the flow gate is on, a subnet far below the cut earns little emission.
+_Avoid_: Flow position
+
+**Gate multiplier**:
+The share of its price-based emission weight a subnet keeps after the emission gates, from 0 to 1.
+_Avoid_: Gate ratio, gate distance
+
+**Revenue**:
+The TAO paid to buy and burn a subnet's alpha for **Gamma**, by users and by other subnets.
+_Avoid_: Gamma emission, income, sales
+
+**Gamma**:
+A subnet's service credit, valued in US dollars and minted by burning the subnet's alpha.
+_Avoid_: Credits, tokens
+
+## Sell pressure
+
+**Sell supply**:
+The alpha a subnet's emission puts in hands free to sell each day, valued in TAO. It is supply that can be sold, not sells that happened.
+_Avoid_: Sell pressure, dilution
+
+**Chain buys**:
+The TAO the chain itself spends buying a subnet's alpha each day.
+_Avoid_: Excess TAO, buybacks
+
+## Risk
+
+**Prune rank**:
+A subnet's place in the queue for deregistration among subnets that are not immune. Rank 1 goes first.
+_Avoid_: Dereg rank, risk rank
+
+**Liquidation ratio**:
+What a holder would receive per alpha if the subnet were dissolved, against the alpha spot price.
+_Avoid_: Recovery ratio, dissolution value
+
+## Conviction and countervoting
+
+**Lock**:
+Alpha that a holder has committed to a subnet and can only withdraw slowly, or never.
+_Avoid_: Conviction lock, stake lock
+
+**Contested**:
+A subnet whose largest **Lock** holder is not the coldkey that owns it.
+_Avoid_: King is owner, takeover risk
+
+**Open shorts**:
+The TAO that open short positions have taken out of a subnet's **Pool**, as a share of it. It is the market's countervote on the subnet.
+_Avoid_: Short interest, cap used
+
+**Lending cap**:
+The network-wide limit on shorts (or longs), set as a share of each subnet's **Pool**.
+_Avoid_: Short cap, max share
+
+**Cap used**:
+How much of its **Lending cap** a subnet has taken, as the chain counts it. It can stay high for weeks after shorts close.
+_Avoid_: Utilisation, open shorts
+
+## Flags
+
+**Emission burn**:
+The part of a subnet's emission that is destroyed, through miner burn or the direct burn share.
+_Avoid_: Miner burn
+
+**Gamma diverted**:
+A subnet that sends part of its own emission to buy other subnets' **Gamma**.
+_Avoid_: Gamma flag, gamma share
