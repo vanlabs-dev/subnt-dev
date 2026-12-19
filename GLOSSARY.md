@@ -67,7 +67,7 @@ The chain's own running score of how much TAO a subnet attracts and keeps. New s
 _Avoid_: Net flow, TaoFlow, EMA flow
 
 **Flow rank**:
-A subnet's place among all subnets by **Credited flow**. Once the flow gate is on, a subnet far below the cut earns little emission.
+A subnet's place among all subnets by **Credited flow** against the size of its **Pool**. The same inflow ranks a small pool higher. Once the flow gate is on, a subnet far below the cut earns little emission.
 _Avoid_: Flow position
 
 **Gate multiplier**:
@@ -112,8 +112,12 @@ _Avoid_: Recovery ratio, dissolution value
 Alpha that a holder has committed to a subnet and can only withdraw slowly, or never.
 _Avoid_: Conviction lock, stake lock
 
+**Conviction**:
+The weight of a **Lock**, which grows as the lock matures.
+_Avoid_: Lock size, stake
+
 **Contested**:
-A subnet whose largest **Lock** holder is not the coldkey that owns it.
+A subnet whose hotkey with the most **Conviction** belongs to a coldkey other than its owner.
 _Avoid_: King is owner, takeover risk
 
 **Open shorts**:
@@ -131,7 +135,7 @@ _Avoid_: Utilisation, open shorts
 ## Flags
 
 **Emission burn**:
-The part of a subnet's emission that is destroyed, through miner burn or the direct burn share.
+The part of a subnet's emission that is destroyed or recycled, through miner burn, the direct burn share or the recycle share.
 _Avoid_: Miner burn
 
 **Gamma diverted**:
