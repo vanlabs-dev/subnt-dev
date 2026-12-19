@@ -22,6 +22,10 @@ _Avoid_: Dashboard, board
 
 ## Screener
 
+**Subnet view**:
+The page for one subnet, opened from its row on the **Screener**. It shows that subnet's history, flags and **Change list** in depth, to judge it on its own.
+_Avoid_: Evaluation page, detail page, subnet page
+
 **Pass**:
 One reading of every subnet at one block. The **Screener** shows the latest pass.
 _Avoid_: Poll, snapshot, run
