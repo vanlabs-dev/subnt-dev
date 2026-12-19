@@ -59,7 +59,7 @@ _Avoid_: Dip, max drawdown
 ## Flow
 
 **Net flow**:
-The TAO that investors moved into or out of a **Pool** over a window, with emission, the pool tax and lending taken out.
+The TAO that investors moved into or out of a **Pool** over a window, counted as the chain counts flow. Emission and the pool tax are taken out. A short's sale and buy-back count; the TAO it borrows from the **Pool** does not.
 _Avoid_: Flow, TaoFlow, investor flow
 
 **Credited flow**:
@@ -67,7 +67,7 @@ The chain's own running score of how much TAO a subnet attracts and keeps. New s
 _Avoid_: Net flow, TaoFlow, EMA flow
 
 **Flow rank**:
-A subnet's place among all subnets by **Credited flow** against the size of its **Pool**. The same inflow ranks a small pool higher. Once the flow gate is on, a subnet far below the cut earns little emission.
+A subnet's place among all subnets by **Credited flow** against the size of its **Pool**. The same inflow ranks a small pool higher. Once the flow gate is on, a lower rank shrinks the subnet's emission weight smoothly. There is no cutoff.
 _Avoid_: Flow position
 
 **Gate multiplier**:
