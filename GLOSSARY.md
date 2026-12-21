@@ -30,6 +30,14 @@ _Avoid_: Evaluation page, detail page, subnet page
 One reading of every subnet at one block. The **Screener** shows the latest pass.
 _Avoid_: Poll, snapshot, run
 
+**Gap**:
+An hour with no **Pass**, because the host was offline or no chain endpoint answered.
+_Avoid_: Outage, hole, missing data
+
+**Backfill**:
+Reading a missed **Pass** afterwards from an archive node, at the block it would have read. A backfilled **Pass** is exact but has no **Cross-check**.
+_Avoid_: Import, rebuild, estimate
+
 **Cross-check**:
 A comparison of a **Pass**'s chain readings with TaoStats at the same block. A failed cross-check marks the figure but never hides or replaces it.
 _Avoid_: Validation, conflict check, verification
