@@ -8,20 +8,32 @@ Labels: **documented** (first-party site, docs or code), **reported** (third-par
 
 ## Answer
 
-**Arbos can do Grokbot's job, but it does not change the settled design much. Keep ADR 0003: every limit on the subnt-dev side.**
+**Arbos can look after subnt-dev only on one of three routes, and none is a drop-in for Grokbot. On every route, keep ADR 0003: every limit on the subnt-dev side.**
 
 1. **What it is.** A chat app where people and AI agents share rooms. Each user gets one cloud sandbox ("machine"); each project is a workspace on it. The README calls it a "fully open source Grokbot clone that you can run on your own infrastructure" [R1]. Mac, iPhone (TestFlight) and browser; public beta [A1][R1].
-2. **Who.** Code is under the `unarbos` GitHub account. Const's own account `unconst` (Opentensor) made the first commit of the current tree and 10 commits in all; most commits are by a Cursor agent [R15]. Opentensor and const's posts tie Arbos to const [U1][U3]. Funding and company are not stated anywhere I found.
-3. **No Tailscale.** Arbos has no tailnet integration. To reach the Pi, the documented route is `arbos-local`, a helper on the host that dials out to the Arbos relay over WebSocket and runs commands an agent asks for [R2][R8]. A second route runs your own agent on the Pi and joins it to Arbos chats with `arbos-sidecar` [R4].
-4. **Approvals are not a hard boundary.** Approval cards are a fixed rule list, not a second model, which is better than Grok. But they are checked on the agent's machine, not at the relay. The relay's run-on-host endpoint accepts the machine's token with no approval check, and that token is in the environment the model's tools run in [R7][R8][R9]. The relay admin token can also run commands on any paired host [R8]. Untested, but enough to keep every limit on our side.
+2. **Who.** Code is under the `unarbos` GitHub account. Const's own account `unconst` (Opentensor) made the root commit of the current tree on 2026-10-13 and 10 commits in all; most commits are by a Cursor agent [R15] (documented). Opentensor and const's posts tie Arbos to const [U1][U3] (reported). Funding and company are not stated anywhere I found.
+3. **No Tailscale.** Arbos has no tailnet integration. The documented way to a private host is `arbos-local`, a helper that dials out to the Arbos relay over WebSocket and runs commands an agent asks for [R2][R8]. Every command waits for the owner's click and can never be pre-approved [R7]. See the three routes below.
+4. **Approvals are not a hard boundary.** Approval cards are a fixed rule list, not a second model, which is better than Grok. But they are checked on the agent's machine, not at the relay. The relay's run-on-host endpoint accepts the machine's token with no approval check, and that token is passed to the harness environment; a model-callable skill reads it [R7][R8][R9]. The relay admin token can also run commands on any paired host [R8]. Untested, but enough to keep every limit on our side.
 5. **Bittensor is mostly payment, not compute.** Agents run on a central host (gVisor sandboxes on the relay host), not on a subnet [R2]. Default models are Anthropic's, through OpenRouter or direct [R18]. Two subnet inference providers, SayGM (SN28) and Engy (SN53), are opt-in by model name [R2]. Credits can be bought with TAO or staked alpha sent to a deposit address [R2]. The wallet lives on the user's devices; the relay holds no key [R14].
 6. **Data exposure risk.** "Send feedback" files a public GitHub issue with a screenshot and the last 60 chat events, tool calls included [R16][R1]. Any agent can call it. For a private platform this is the largest new risk.
 7. **Maturity.** Repo created 2026-03-18, current tree since 2026-10-15, 492 releases since v0.1.0 on 2026-06-13, 33 stars, 443 open issues [R15][R1]. No licence: no LICENSE file and `Cargo.toml` says `UNLICENSED` [R15]. It is source-available and self-hostable in practice, not open source in law.
 
-### If the owner switches
+### If the owner switches: three routes
 
-- **Same layout, different door.** Run `arbos-local` as `ops` inside the subnt-dev container that Grokbot's shell would have used. It needs no inbound port and no tailnet. Keep the host `nft` guard, the read-only code and data, the three named requests and our own record.
-- **Or keep the brain local.** Run Claude Code or Codex as `ops` on the Pi with `arbos-sidecar` or `arbos-acp`, and use Arbos only as the chat layer [R4]. Then Arbos never runs commands on the host at all.
+| | (a) Hosted agent plus `arbos-local` | (b) Agent on the Pi, Arbos as chat | (c) Tailscale inside the Arbos machine |
+| --- | --- | --- | --- |
+| How | `arbos-local` runs as `ops` in the subnt-dev container and dials out to the relay | Claude Code or Codex runs as `ops` on the Pi; `arbos-sidecar` or `arbos-acp` joins it to Arbos chats [R4] | Install Tailscale in userspace in the agent's machine and join the separate tailnet. `$HOME` and `/work` persist on the per-user disk image [R2] |
+| Unattended work | Reads only, and only with "allow reads" on. Every `run`, so every health check that curls or queries and all three named requests, waits for a click | Yes. Limits are Linux permissions, as settled | Yes, through Tailscale SSH as `ops` and the HTTP API, as settled |
+| Screener HTTP API | Not reachable from the cloud machine, no tailnet | Local | Yes |
+| New risk | Approval bypass and relay admin exec path [R8][R9] | The agent and its model keys live on the Pi; prompt injection reaches it there | The node key sits in a sandbox the model can read; bounded by the tailnet policy |
+| Label | documented, bypass untested | documented | untested, not documented by Arbos |
+
+A routine that hits an approval card while the owner is away probably fails: cards never expire, and the relay marks a run with no report after 30 minutes as failed [R7][R13]. Untested.
+
+Route (c) keeps the most of the settled design. Route (b) uses Arbos least. Route (a) contradicts "no runtime approval" in ADR 0003.
+
+On every route:
+
 - **GitHub stays a separate account.** Do not connect the owner's GitHub to Arbos. Give the bot account a fine-grained token, and keep "PRs the owner merges", which still needs GitHub Pro or a public repo (#17).
 - **Turn feedback off by habit.** Never use Send feedback or let an agent file feedback from a subnt-dev chat.
 
@@ -126,13 +138,13 @@ Where prompts go: defaults are `anthropic/claude-haiku-5.5` and `anthropic/claud
 
 | Settled fact (#4, #7, #11, ADR 0003) | Arbos | Why |
 | --- | --- | --- |
-| Separate free tailnet with only the container and the bot | **Changes** | No tailnet needed: `arbos-local` dials out. The tailnet stays for the owner's screener access |
-| Tailscale SSH as non-root `ops` | **Changes** | Run `arbos-local` (or the sidecar agent) as `ops` in the same container. Limits are still Linux permissions |
+| Separate free tailnet with only the container and the bot | **Depends on route** | Holds under (c). Not needed under (a) and (b): `arbos-local` and the sidecar dial out. The tailnet stays for the owner's screener access either way |
+| Tailscale SSH as non-root `ops` | **Depends on route** | Holds under (c). Under (a) and (b), `arbos-local` or the local agent runs as `ops` in the same container; limits are still Linux permissions |
 | Host `nft` guard | **Holds** | Host-side, independent of the agent platform |
 | Three named requests | **Holds** | Collector-side. Reached through `arbos-local` commands or HTTP |
 | No secrets held by the agent | **Holds with care** | Do not put any subnt-dev secret in the Arbos vault with "env" use. The `arbos-local` device token sits on the Pi, readable by `ops` unless placed elsewhere |
 | Limits enforced on the subnt-dev side | **Holds, more needed** | Approvals are not checked at the relay, and the relay admin can run commands on a paired host |
-| No runtime approval | **Changes in kind** | Every `arbos-local` command raises a card that waits for a click. A 3 am routine that needs the host stalls until the owner answers |
+| No runtime approval | **Breaks under (a)** | Every `arbos-local` command raises a card that waits for a click. A 3 am routine that needs the host stalls or fails. Holds under (b) and (c) |
 | Every bot on the account shares one computer | **Changes** | One machine per user, but projects are split by Unix user |
 | Grok's audit log is Enterprise only | **Changes** | Arbos has a free audit log, but it lives on their side. Keep our own record |
 | Own GitHub account | **Holds** | Connect a bot account's fine-grained token, never the owner's `repo` OAuth |
@@ -143,7 +155,8 @@ Where prompts go: defaults are `anthropic/claude-haiku-5.5` and `anthropic/claud
 
 - **Approval bypass.** On a throwaway project, check if a shell in the agent's machine can read `ARBOS_BOX_TOKEN` and call the relay's local exec endpoint without a card. Point it at a throwaway VM, not the Pi.
 - **arm64.** Build `arbos-local` and `arbos-sidecar` for the Pi 5 and confirm they run.
-- **Routines and cards.** Does a routine that needs `arbos-local` wait for a click, or fail? Decide if that fits the no-runtime-approval rule.
+- **Routines and cards.** Does a routine that needs `arbos-local` wait for a click, or fail at 30 minutes? Decide if route (a) is acceptable at all.
+- **Route (c).** In a throwaway Arbos project, install Tailscale in userspace mode in the machine, join a throwaway tailnet, and check: it survives a machine restart, Tailscale SSH as `ops` works, and the node key location is known. Then repeat the #7 boundary checks.
 - **Hosted settings.** Which models and subnet providers the hosted relay uses by default, its welcome grant and caps. Not in public code.
 - **Feedback off switch.** Can Send feedback and `submit_feedback` be turned off per user or project?
 - **Machine egress.** Whether the cloud machine has any outbound allowlist. Not documented.
