@@ -31,11 +31,11 @@ One reading of every subnet at one block. The **Screener** shows the latest pass
 _Avoid_: Poll, snapshot, run
 
 **Gap**:
-An hour with no **Pass**, because the host was offline or no chain endpoint answered.
+Chain readings that were missed: a **Pass** that did not run, or blocks whose events were not read, because the host was offline or no chain endpoint answered.
 _Avoid_: Outage, hole, missing data
 
 **Backfill**:
-Reading a missed **Pass** afterwards from an archive node, at the block it would have read. A backfilled **Pass** is exact but has no **Cross-check**.
+Reading a past **Pass** from an archive node, at the block it would have read: to fill a **Gap**, or to build history at first start. A backfilled **Pass** is exact but has no **Cross-check**.
 _Avoid_: Import, rebuild, estimate
 
 **Cross-check**:
