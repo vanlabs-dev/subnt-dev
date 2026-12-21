@@ -30,6 +30,10 @@ _Avoid_: Evaluation page, detail page, subnet page
 One reading of every subnet at one block. The **Screener** shows the latest pass.
 _Avoid_: Poll, snapshot, run
 
+**Cross-check**:
+A comparison of a **Pass**'s chain readings with TaoStats at the same block. A failed cross-check marks the figure but never hides or replaces it.
+_Avoid_: Validation, conflict check, verification
+
 **Strip**:
 The network-wide figures above the **Screener**'s columns. It holds only what changes a per-subnet decision.
 _Avoid_: Network strip, header, vitals
