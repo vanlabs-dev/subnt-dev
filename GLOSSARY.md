@@ -35,7 +35,7 @@ Chain readings that were missed: a **Pass** that did not run, or blocks whose ev
 _Avoid_: Outage, hole, missing data
 
 **Backfill**:
-Reading a past **Pass** from an archive node, at the block it would have read: to fill a **Gap**, or to build history at first start. A backfilled **Pass** is exact but has no **Cross-check**.
+Reading a past **Pass** from an archive node, at the block it would have read: to fill a **Gap**, to build history at first start, or to replace a **Pass** on request. A backfilled **Pass** is exact but has no **Cross-check**.
 _Avoid_: Import, rebuild, estimate
 
 **Cross-check**:
