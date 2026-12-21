@@ -1,0 +1,83 @@
+{
+ "lo": 9500000,
+ "head": 9773458,
+ "head_spec": 600,
+ "bounds": [
+  {
+   "spec_before": 490,
+   "spec": 491,
+   "first_block_new_state": 9520960
+  },
+  {
+   "spec_before": 491,
+   "spec": 492,
+   "first_block_new_state": 9542321
+  },
+  {
+   "spec_before": 492,
+   "spec": 493,
+   "first_block_new_state": 9549412
+  },
+  {
+   "spec_before": 493,
+   "spec": 494,
+   "first_block_new_state": 9570596
+  },
+  {
+   "spec_before": 494,
+   "spec": 495,
+   "first_block_new_state": 9578500
+  },
+  {
+   "spec_before": 495,
+   "spec": 497,
+   "first_block_new_state": 9587045
+  },
+  {
+   "spec_before": 497,
+   "spec": 498,
+   "first_block_new_state": 9638795
+  },
+  {
+   "spec_before": 498,
+   "spec": 499,
+   "first_block_new_state": 9679903
+  },
+  {
+   "spec_before": 499,
+   "spec": 501,
+   "first_block_new_state": 9693957
+  },
+  {
+   "spec_before": 501,
+   "spec": 502,
+   "first_block_new_state": 9695241
+  },
+  {
+   "spec_before": 502,
+   "spec": 506,
+   "first_block_new_state": 9729425
+  },
+  {
+   "spec_before": 506,
+   "spec": 507,
+   "first_block_new_state": 9730747
+  },
+  {
+   "spec_before": 507,
+   "spec": 508,
+   "first_block_new_state": 9737440
+  },
+  {
+   "spec_before": 508,
+   "spec": 509,
+   "first_block_new_state": 9750433
+  },
+  {
+   "spec_before": 509,
+   "spec": 600,
+   "first_block_new_state": 9751811
+  }
+ ],
+ "calls": 507
+}
