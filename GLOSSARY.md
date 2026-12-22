@@ -77,7 +77,7 @@ A comparison of a **Pass**'s chain readings with TaoStats at the same block. A f
 _Avoid_: Validation, conflict check, verification
 
 **Network band**:
-The network-wide figures across the top of the **Screener**: the live **Spec** and whether it is reviewed, the emission gates, the **Lending caps**, the TAO price, the median 7d change, the subnet count and the latest **Parameter change**. It holds only what changes a per-subnet decision.
+The network-wide figures across the top of the **Screener**: the live **Spec** and whether it is reviewed, the emission gates, the **Lending caps**, the **Lending term** and the long rate, the TAO price, the median 7d change, the subnet count and the latest **Parameter change**. It holds only what changes a per-subnet decision.
 _Avoid_: Strip, header, vitals
 
 **All subnets**:
@@ -105,11 +105,11 @@ The **Market map** quadrant of subnets down over both 30 and 7 days.
 _Avoid_: Losers, laggards
 
 **Turning point**:
-A subnet whose latest move runs against its trend by a published rule: price turning up or down, **Flow rank** climbing fast, the **Gate multiplier** opening, or a squeeze on **Open shorts**. It marks a subnet to look into, not a call to buy or sell.
+A subnet whose latest move runs against its trend by a published rule: the **Longs-out price** turning up or down, **Flow rank** climbing fast, or the **Gate multiplier** opening. It marks a subnet to look into, not a call to buy or sell.
 _Avoid_: Signal, opportunity, setup
 
 **Red signal**:
-One published risk on a subnet: a risk flag, shorts at the **Lending cap**, a **Prune rank** near the front, or the **Gate multiplier** falling below 0.9. Subnets are ordered by how many apply, a count and never a score. Owner share high is not a red signal, because it is too common to stand out.
+One published risk on a subnet: a risk flag, shorts at the **Lending cap**, a large **Long-held premium**, a **Prune rank** near the front, or the **Gate multiplier** falling below 0.9. Subnets are ordered by how many apply, a count and never a score. Owner share high is not a red signal, because it is too common to stand out.
 _Avoid_: Red flag score, risk score, alert
 
 **Watchlist**:
@@ -117,7 +117,7 @@ The subnets a viewer has starred, kept in that viewer's browser only. **subnt-de
 _Avoid_: Favourites, portfolio, holdings
 
 **Change list**:
-What changed on each subnet since the **Pass** of about 24 hours ago: flags set or cleared, owner and name changes, new subnets, and any **Parameter change**.
+What changed on each subnet since the **Pass** of about 24 hours ago: flags set or cleared, owner and name changes, new subnets, any **Parameter change**, and large lending opens and closes.
 _Avoid_: Diff, alerts, feed
 
 **Parameter change**:
@@ -141,7 +141,7 @@ _Avoid_: Dip, max drawdown
 ## Flow
 
 **Net flow**:
-The TAO that investors moved into or out of a **Pool** over a window, counted as the chain counts flow. Emission and the pool tax are taken out. A short's sale and buy-back count; the TAO it borrows from the **Pool** does not.
+The TAO that investors moved into or out of a **Pool** over a window, counted as the chain counts flow. Emission and the pool tax are taken out. A short's sale and buy-back count; the TAO it borrows from the **Pool** does not. A **Buying long** nets to nothing.
 _Avoid_: Flow, TaoFlow, investor flow
 
 **Credited flow**:
@@ -210,8 +210,30 @@ _Avoid_: Short interest, cap used
 The network-wide limit on shorts (or longs), set as a share of each subnet's **Pool**.
 _Avoid_: Short cap, max share
 
+**Lending term**:
+The longest a short or long may stay open before the chain ends it. Shortening it ends every older position at once.
+_Avoid_: Duration, expiry, 7-day limit
+
+## Leverage
+
+**Buying long**:
+A long that borrows TAO from a subnet's **Pool** and spends it on the same pool's alpha. The price rises with no TAO coming in, and falls back in one block when the long ends.
+_Avoid_: Leveraged long, long position
+
+**Long-held premium**:
+How much of a subnet's alpha price its open **Buying longs** hold up: the fall if every one closed now.
+_Avoid_: Long premium, leverage premium
+
+**Longs-out price**:
+The alpha price with every open **Buying long** closed: the price less its **Long-held premium**. A 7d change on it takes the longs out at both ends.
+_Avoid_: Real price, fair price, unleveraged price
+
+**Short-held discount**:
+How much open shorts hold a subnet's alpha price down: the rise if every one bought back now.
+_Avoid_: Squeeze potential, short pressure
+
 **Cap used**:
-How much of its **Lending cap** a subnet has taken, as the chain counts it. It can stay high for weeks after shorts close.
+How much of its **Lending cap** a subnet has taken on one side, as the chain counts it. The short side can stay high for weeks after shorts close.
 _Avoid_: Utilisation, open shorts
 
 ## Flags
