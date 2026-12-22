@@ -97,6 +97,7 @@ export type Network = {
   subnetCount: number; subnetLimit: number;
   block: number; time: string;
   lastChange: { text: string; old?: string; new?: string } | null;
+  paramChanges: string[]; // every parameter change in the last 24h, plain words
 };
 
 export function market(pass: Pass): Market {
@@ -108,7 +109,8 @@ export function market(pass: Pass): Market {
     .filter((r) => r.reds.length)
     .sort((a, b) => b.reds.length - a.reds.length || (b.s.cols.poolTao.v ?? 0) - (a.s.cols.poolTao.v ?? 0));
   const st = pass.strip;
-  const param = pass.changes.find((c) => c.kind === 'parameterChanged');
+  const params = pass.changes.filter((c) => c.kind === 'parameterChanged');
+  const param = params[0];
   return {
     rows, turning, redList,
     network: {
@@ -120,6 +122,7 @@ export function market(pass: Pass): Market {
       subnetCount: st.subnetCount, subnetLimit: st.subnetLimit,
       block: pass.block, time: pass.time,
       lastChange: param ? { text: plainChange(param.detail, param.old, param.new) } : null,
+      paramChanges: params.map((c) => plainChange(c.detail, c.old, c.new)),
     },
   };
 }
