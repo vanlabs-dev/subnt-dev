@@ -1,9 +1,9 @@
 // PROTOTYPE, throwaway (issue #15). Market map: the canvas behind everything, copied from Variant I.
-// X = 30d price change, Y = 7d price change, symlog per axis, outliers pinned to the edge with a label.
+// X = 30d price change, Y = 7d price change or Net flow 7d (issue #22), symlog per axis, outliers pinned to the edge with a label.
 // Pan by drag, zoom by wheel or pinch, reset. Hover (mouse) or tap (touch) shows the tip; click or a second tap opens.
 // The marks come from the variant's renderer; everything else is shared.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant } from '../market';
+import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant, type UpAxis } from '../market';
 import type { Pass } from '../types';
 import { PLAIN_D, discD, outerR, type Logos, type MarkIn, type MarkRenderer, type MarkState } from './Marks';
 import { C, StatusMark, signed } from './Parts';
@@ -13,7 +13,9 @@ type View = { k: number; tx: number; ty: number };
 type Dot = { row: MarketRow; n: number; wx: number; wy: number; d: number; top: boolean; pin: string; delay: number; u: number; v: number };
 
 const CX = 15; // symlog constant for 30d
-const CY = 5; // symlog constant for 7d
+const CY: Record<UpAxis, number> = { ch7: 5, flow7: 2 }; // symlog constant per up axis; flow is % of pool, tighter than price
+const YTICKS: Record<UpAxis, number[]> = { ch7: [-30, -10, -3, 0, 3, 10, 30], flow7: [-30, -10, -3, -1, 0, 1, 3, 10, 30] };
+const UP_NAME: Record<UpAxis, string> = { ch7: '7-day price change', flow7: 'net flow over 7 days' };
 const KMIN = 0.5;
 const KMAX = 10;
 const TOP_POOL = 12;
@@ -34,11 +36,12 @@ function p96(xs: number[]) {
 }
 
 export function MarketMap({
-  pass, rows, refRect: ref, vis, phone, reduced, focusN, selN, isWatched, onOpen, unplotted, marks, logos,
+  pass, rows, refRect: ref, vis, phone, reduced, focusN, selN, isWatched, onOpen, unplotted, up, canFlow, onAxis, marks, logos,
 }: {
   pass: Pass; rows: MarketRow[]; refRect: Rect; vis: Rect; phone: boolean; reduced: boolean;
   focusN: number | null; selN: number | null; isWatched: (n: number) => boolean;
-  onOpen: (n: number) => void; unplotted: number; marks: MarkRenderer; logos: Logos;
+  onOpen: (n: number) => void; unplotted: number; up: UpAxis; canFlow: boolean; onAxis: (a: UpAxis) => void;
+  marks: MarkRenderer; logos: Logos;
 }) {
   // ---------- world ----------
   const hw = w(ref) / 2 - (phone ? 26 : 84);
@@ -46,21 +49,21 @@ export function MarketMap({
   const { dots, dx, dy } = useMemo(() => {
     const plotted = rows.filter((r) => r.quadrant);
     const dx = p96(plotted.map((r) => symlog(r.s.cols.ch30.v!, CX))) * 1.04;
-    const dy = p96(plotted.map((r) => symlog(r.s.cols.ch7.v!, CY))) * 1.04;
+    const dy = p96(plotted.map((r) => symlog(r.up!, CY[up]))) * 1.04;
     const maxPool = Math.max(...plotted.map((r) => r.s.cols.poolTao.v ?? 0), 1);
     const topSet = new Set([...plotted].sort((a, b) => (b.s.cols.poolTao.v ?? 0) - (a.s.cols.poolTao.v ?? 0)).slice(0, TOP_POOL).map((r) => r.s.netuid));
     const dots: Dot[] = plotted.map((row) => {
       const fu = symlog(row.s.cols.ch30.v!, CX) / dx;
-      const fv = symlog(row.s.cols.ch7.v!, CY) / dy;
+      const fv = symlog(row.up!, CY[up]) / dy;
       const u = clamp(fu, -1, 1), v = clamp(fv, -1, 1);
-      const pin = Math.abs(fu) > 1 ? signed(row.s.cols.ch30.v) : Math.abs(fv) > 1 ? signed(row.s.cols.ch7.v) : '';
+      const pin = Math.abs(fu) > 1 ? signed(row.s.cols.ch30.v) : Math.abs(fv) > 1 ? signed(row.up) : '';
       const d = discD(row.s.cols.poolTao.v ?? 0, maxPool);
       const dist = Math.hypot(u, v) / Math.SQRT2;
       const delay = Math.round(80 + 560 * Math.pow(dist, 0.8) + (row.s.netuid % 7) * 9);
       return { row, n: row.s.netuid, wx: u * hw, wy: -v * hh, d, top: topSet.has(row.s.netuid), pin, delay, u, v };
     }).sort((a, b) => b.d - a.d);
     return { dots, dx, dy };
-  }, [rows, hw, hh]);
+  }, [rows, hw, hh, up]);
   const byN = useMemo(() => new Map(dots.map((d) => [d.n, d])), [dots]);
 
   // ---------- view ----------
@@ -252,9 +255,9 @@ export function MarketMap({
   }
 
   const xticks = [-50, -20, 0, 20, 50, 100, 200].filter((t) => Math.abs(symlog(t, CX)) <= dx);
-  const yticks = [-30, -10, -3, 0, 3, 10, 30].filter((t) => Math.abs(symlog(t, CY)) <= dy);
+  const yticks = YTICKS[up].filter((t) => Math.abs(symlog(t, CY[up])) <= dy);
   const wxOf = (t: number) => (symlog(t, CX) / dx) * hw;
-  const wyOf = (t: number) => -(symlog(t, CY) / dy) * hh;
+  const wyOf = (t: number) => -(symlog(t, CY[up]) / dy) * hh;
 
   const counts = rows.reduce<Record<string, number>>((m, r) => { if (r.quadrant) m[r.quadrant] = (m[r.quadrant] ?? 0) + 1; return m; }, {});
   const quads: { q: Quadrant; x: number; y: number; anchor: 'start' | 'end'; below: boolean }[] = [
@@ -275,7 +278,7 @@ export function MarketMap({
         ref={svgRef}
         className="mm-map-svg"
         role="img"
-        aria-label={`Market map: ${dots.length} subnets placed by 30-day price change across and 7-day price change up. ${unplotted} too young to plot. Use the list on the right to open one.`}
+        aria-label={`Market map: ${dots.length} subnets placed by 30-day price change across and ${UP_NAME[up]} up. ${unplotted} ${up === 'flow7' ? 'without 30d price or 7d flow' : 'too young to plot'}. Use the list on the right to open one.`}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -313,7 +316,7 @@ export function MarketMap({
           );
         })}
 
-        <g className="mm-marks">
+        <g className="mm-marks" key={up}>
           {dots.map((d) => {
             const x = sx(d), y = sy(d);
             const state = stateOf(d.n);
@@ -386,6 +389,7 @@ export function MarketMap({
               <span className="mm-tip-ch">
                 <span><i>30d</i><b className={s.cols.ch30.v! >= 0 ? 'is-up' : 'is-down'}>{signed(s.cols.ch30.v)}</b><StatusMark fig={s.cols.ch30} pass={pass} label="30d change" /></span>
                 <span><i>7d</i><b className={s.cols.ch7.v! >= 0 ? 'is-up' : 'is-down'}>{signed(s.cols.ch7.v)}</b><StatusMark fig={s.cols.ch7} pass={pass} label="7d change" /></span>
+                {up === 'flow7' && <span><i>flow 7d</i><b className={s.cols.flow7.v! >= 0 ? 'is-up' : 'is-down'}>{signed(s.cols.flow7.v)}</b><StatusMark fig={s.cols.flow7} pass={pass} label="Net flow 7d" /></span>}
               </span>
               {tipDot.row.turns.map((t) => (
                 <span key={t.kind} className={`mm-chip is-${TURN[t.kind].tone}`}>{TURN[t.kind].label}</span>
@@ -414,7 +418,7 @@ export function MarketMap({
       </div>
       {phone && key && (
         <div className="mm-map-key" style={{ right: window.innerWidth - vis.r + 52, top: vis.t + 10 }}>
-          <Legend unplotted={unplotted} note={marks.legend} />
+          <Legend unplotted={unplotted} up={up} note={marks.legend} />
         </div>
       )}
 
@@ -422,23 +426,24 @@ export function MarketMap({
         {!phone && (
           <div className="mm-yaxis" role="radiogroup" aria-label="Up axis">
             <span className="mm-yaxis-l">Up ↑</span>
-            <button type="button" role="radio" aria-checked="true" className="is-on">7d price</button>
-            <button type="button" role="radio" aria-checked="false" disabled title="Net flow is blank until the first 7 days of flow are captured">
-              Net flow 7d <small>from 22 Dec 18:00 UTC</small>
+            <button type="button" role="radio" aria-checked={up === 'ch7'} className={up === 'ch7' ? 'is-on' : ''} onClick={() => onAxis('ch7')}>7d price</button>
+            <button type="button" role="radio" aria-checked={up === 'flow7'} className={up === 'flow7' ? 'is-on' : ''} disabled={!canFlow}
+              title={canFlow ? 'Net flow over 7 days, % of pool' : 'Net flow is blank until the first 7 days of flow are captured'} onClick={() => onAxis('flow7')}>
+              Net flow 7d {!canFlow && <small>from 22 Dec 18:00 UTC</small>}
             </button>
           </div>
         )}
       </div>
       {!phone && (
         <div className="mm-map-legend" style={{ left: vis.l + 14, top: vis.b + 6 }}>
-          <Legend unplotted={unplotted} note={marks.legend} />
+          <Legend unplotted={unplotted} up={up} note={marks.legend} />
         </div>
       )}
     </div>
   );
 }
 
-function Legend({ unplotted, note }: { unplotted: number; note: string }) {
+function Legend({ unplotted, up, note }: { unplotted: number; up: UpAxis; note: string }) {
   return (
     <div className="mm-legend">
       <span className="mm-legend-i">
@@ -460,7 +465,7 @@ function Legend({ unplotted, note }: { unplotted: number; note: string }) {
         watchlist
       </span>
       <span className="mm-legend-i is-note">{note}</span>
-      <span className="mm-legend-i is-note">{unplotted} too young to plot</span>
+      <span className="mm-legend-i is-note">{unplotted} {up === 'flow7' ? 'without 30d price or 7d flow' : 'too young to plot'}</span>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // the viewport, the network band sits flush on top, the rail flush on the right with Turning points, Red flags
 // and the Watchlist. On a phone the rail is a bottom sheet with three snaps. Only the marks differ per variant.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { market } from '../market';
+import { market, type UpAxis } from '../market';
 import type { Pass } from '../types';
 import { useWatchlist } from '../useWatchlist';
 import './map-marks.css';
@@ -25,6 +25,17 @@ function readSn(): number | null {
   return v != null && /^\d+$/.test(v) ? Number(v) : null;
 }
 
+// issue #22: ?up=flow puts Net flow 7d on the up axis, so two tabs can show both axes on one pass
+function readUp(): UpAxis {
+  return new URLSearchParams(location.search).get('up') === 'flow' ? 'flow7' : 'ch7';
+}
+
+function setUpUrl(up: UpAxis) {
+  const url = new URL(location.href);
+  if (up === 'ch7') url.searchParams.delete('up'); else url.searchParams.set('up', 'flow');
+  history.replaceState(null, '', url);
+}
+
 function setSnUrl(n: number | null) {
   const url = new URL(location.href);
   if (n == null) url.searchParams.delete('sn'); else url.searchParams.set('sn', String(n));
@@ -34,7 +45,11 @@ function setSnUrl(n: number | null) {
 const rubber = (over: number, dim: number) => (over * dim * 0.55) / (dim + 0.55 * Math.abs(over));
 
 export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRenderer; logos: Logos }) {
-  const m = useMemo(() => market(pass), [pass]);
+  const canFlow = useMemo(() => pass.subnets.some((s) => s.cols.flow7.v != null), [pass]);
+  const [upPick, setUpPick] = useState<UpAxis>(readUp);
+  const up: UpAxis = canFlow ? upPick : 'ch7';
+  const onUp = (a: UpAxis) => { setUpPick(a); setUpUrl(a); };
+  const m = useMemo(() => market(pass, up), [pass, up]);
   const watch = useWatchlist();
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
   const phone = vp.w <= 720;
@@ -200,6 +215,9 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
         isWatched={isWatched}
         onOpen={(n) => open(n)}
         unplotted={unplotted}
+        up={up}
+        canFlow={canFlow}
+        onAxis={onUp}
         marks={marks}
         logos={logos}
       />

@@ -70,20 +70,21 @@ export function reds(s: Subnet): RedKind[] {
   return out;
 }
 
-// ---------- Map quadrant (Q7): 30d change across, 7d change up ----------
+// ---------- Map quadrant (Q7): 30d change across, 7d change or Net flow 7d up (issue #22) ----------
+export type UpAxis = 'ch7' | 'flow7';
 export type Quadrant = 'turningUp' | 'strong' | 'turningDown' | 'weak';
 export const QUADRANT_LABEL: Record<Quadrant, string> = {
   turningUp: 'Turning up', strong: 'Strong', turningDown: 'Turning down', weak: 'Weak',
 };
-export function quadrant(s: Subnet): Quadrant | null {
-  const ch7 = v(s, 'ch7'), ch30 = v(s, 'ch30');
+export function quadrant(s: Subnet, up: UpAxis = 'ch7'): Quadrant | null {
+  const ch7 = v(s, up), ch30 = v(s, 'ch30');
   if (ch7 == null || ch30 == null) return null;
   if (ch30 < 0) return ch7 >= 0 ? 'turningUp' : 'weak';
   return ch7 >= 0 ? 'strong' : 'turningDown';
 }
 
 // ---------- Whole market ----------
-export type MarketRow = { s: Subnet; turns: Turn[]; reds: RedKind[]; quadrant: Quadrant | null };
+export type MarketRow = { s: Subnet; turns: Turn[]; reds: RedKind[]; quadrant: Quadrant | null; up: number | null; upKey: UpAxis };
 export type Market = {
   rows: MarketRow[];
   turning: MarketRow[]; // subnets with at least one turn, strongest first by number of turns then |7d|
@@ -102,8 +103,8 @@ export type Network = {
   paramChanges: string[]; // every parameter change in the last 24h, plain words
 };
 
-export function market(pass: Pass): Market {
-  const rows = pass.subnets.map((s) => ({ s, turns: turns(s), reds: reds(s), quadrant: quadrant(s) }));
+export function market(pass: Pass, up: UpAxis = 'ch7'): Market {
+  const rows = pass.subnets.map((s) => ({ s, turns: turns(s), reds: reds(s), quadrant: quadrant(s, up), up: v(s, up), upKey: up }));
   const turning = rows
     .filter((r) => r.turns.length)
     .sort((a, b) => b.turns.length - a.turns.length || Math.abs(b.s.cols.ch7.v ?? 0) - Math.abs(a.s.cols.ch7.v ?? 0));
