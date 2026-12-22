@@ -177,7 +177,7 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
     onOpen: (n: number, el: HTMLElement) => open(n, el, false),
     onHover,
   }), [open, onHover]);
-  const tabName = { turn: 'Turning points', red: 'Red flags', watch: 'Watchlist' }[tab];
+  const tabName = { turn: 'Turning points', red: 'Red flags', change: 'Changes', watch: 'Watchlist' }[tab];
 
   return (
     <div

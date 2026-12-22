@@ -1,18 +1,38 @@
-// PROTOTYPE, throwaway (issue #15). Rail: search, then three tabs of compact charted items. Same content as Variant I.
+// PROTOTYPE, throwaway (issue #15). Rail: search, then four tabs of compact charted items: Variant I's three plus Changes.
 import { useMemo, useState } from 'react';
 import { RED_LABEL, RED_RULES, RISK_FLAGS, TURN, QUADRANT_LABEL, type Market, type MarketRow, type RedKind } from '../market';
-import type { Pass } from '../types';
+import { FLAGS } from '../columns';
+import type { Change, FlagKey, Pass } from '../types';
 import { RiskPips, Spark, Star, StarIcon, StatusMark, signed } from './Parts';
 
-export type Tab = 'turn' | 'red' | 'watch';
+export type Tab = 'turn' | 'red' | 'change' | 'watch';
 type Watch = { list: number[]; has: (n: number) => boolean; toggle: (n: number) => void };
 type Act = { onOpen: (n: number, el: HTMLElement) => void; onHover: (n: number | null) => void };
 
 const RED_KINDS: RedKind[] = [...RISK_FLAGS, 'shortsAtCap', 'pruneDanger', 'gateCrossed'];
 
-function Item({ row, pass, watch, act, mode, why, onWhy }: {
-  row: MarketRow; pass: Pass; watch: Watch; act: Act; mode: 'turn' | 'red' | 'plain';
-  why?: boolean; onWhy?: () => void;
+type Line = { chip: string; tone: 'up' | 'down' | 'red' | 'info'; detail?: string; rank: number };
+
+// Amber only for flags that count as red signals (owner share high does not).
+const risky = (f: string) => (RISK_FLAGS as string[]).includes(f);
+
+// One plain line per change. Rank orders the list: owner and risk changes first.
+function changeLine(c: Change): Line {
+  const flag = FLAGS[c.detail as FlagKey];
+  switch (c.kind) {
+    case 'ownerChanged': return { chip: 'Owner changed', tone: 'red', rank: 0 };
+    case 'flagSet': return { chip: `${flag?.label ?? c.detail} set`, tone: risky(c.detail) ? 'red' : 'info', rank: risky(c.detail) ? 1 : 3 };
+    case 'ownerShareRose': return { chip: 'Owner share rose', tone: 'info', detail: `${c.old} → ${c.new}`, rank: 2 };
+    case 'flagCleared': return { chip: `${flag?.label ?? c.detail} cleared`, tone: risky(c.detail) ? 'up' : 'info', rank: 3 };
+    case 'registered': return { chip: 'Registered', tone: 'info', detail: c.detail.replace(/^registered /, ''), rank: 4 };
+    case 'renamed': return { chip: 'Renamed', tone: 'info', detail: `${c.old} → ${c.new}`, rank: 5 };
+    default: return { chip: c.detail, tone: 'info', rank: 6 };
+  }
+}
+
+function Item({ row, pass, watch, act, mode, why, onWhy, lines }: {
+  row: MarketRow; pass: Pass; watch: Watch; act: Act; mode: 'turn' | 'red' | 'plain' | 'change';
+  why?: boolean; onWhy?: () => void; lines?: Line[];
 }) {
   const s = row.s;
   const ch7 = s.cols.ch7;
@@ -35,6 +55,12 @@ function Item({ row, pass, watch, act, mode, why, onWhy }: {
           {mode === 'red' && (
             <span className="mm-item-sub">
               {row.reds.map((r) => <span key={r} className="mm-chip is-red">{RED_LABEL[r]}</span>)}
+            </span>
+          )}
+          {mode === 'change' && lines && (
+            <span className="mm-item-sub">
+              {lines.map((l) => <span key={l.chip} className={`mm-chip is-${l.tone}`}>{l.chip}</span>)}
+              <span className="mm-item-detail">{lines.map((l) => l.detail).filter(Boolean).join(' · ')}</span>
             </span>
           )}
           {mode === 'plain' && (
@@ -128,6 +154,48 @@ function Reds({ m, pass, watch, act }: { m: Market; pass: Pass; watch: Watch; ac
   );
 }
 
+function Changes({ m, pass, watch, act }: { m: Market; pass: Pass; watch: Watch; act: Act }) {
+  const groups = useMemo(() => {
+    const by = new Map<number, Line[]>();
+    for (const c of pass.changes) {
+      if (c.netuid == null) continue;
+      by.set(c.netuid, [...(by.get(c.netuid) ?? []), changeLine(c)]);
+    }
+    return [...by.entries()]
+      .map(([n, lines]) => ({ row: m.rows.find((r) => r.s.netuid === n), lines: lines.sort((a, b) => a.rank - b.rank) }))
+      .filter((g): g is { row: MarketRow; lines: Line[] } => !!g.row)
+      .sort((a, b) => a.lines[0].rank - b.lines[0].rank || a.row.s.netuid - b.row.s.netuid);
+  }, [m, pass]);
+  const net = m.network.paramChanges;
+  if (!groups.length && !net.length) {
+    return <div className="mm-empty"><p><b>Nothing changed in the last 24 hours.</b></p></div>;
+  }
+  return (
+    <>
+      <p className="mm-intro">What changed on chain since about 24 hours before this pass.</p>
+      {net.length > 0 && (
+        <section className="mm-group">
+          <h3 className="mm-group-h">Network <span>{net.length}</span></h3>
+          <ul className="mm-net">
+            {net.map((t) => {
+              const [body, when] = t.split(/, (?=\d{4}-\d{2}-\d{2}$)/);
+              return <li key={t}>{body}{when && <span className="mm-net-when">{when}</span>}</li>;
+            })}
+          </ul>
+        </section>
+      )}
+      {groups.length > 0 && (
+        <section className="mm-group">
+          <h3 className="mm-group-h">Subnets <span>{groups.length}</span></h3>
+          <ul className="mm-list">
+            {groups.map((g) => <Item key={g.row.s.netuid} row={g.row} pass={pass} watch={watch} act={act} mode="change" lines={g.lines} />)}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
 function Watchlist({ m, pass, watch, act }: { m: Market; pass: Pass; watch: Watch; act: Act }) {
   const rows = watch.list.map((n) => m.rows.find((r) => r.s.netuid === n)).filter((r): r is MarketRow => !!r);
   if (!rows.length) {
@@ -161,8 +229,9 @@ export function RailLists({ m, pass, tab, setTab, query, setQuery, searchRef, wa
   searchRef: React.RefObject<HTMLInputElement | null>; watch: Watch; act: Act; onEnter: () => void;
 }) {
   const tabs: { k: Tab; label: string; n: number }[] = [
-    { k: 'turn', label: 'Turning points', n: m.turning.length },
+    { k: 'turn', label: 'Turning', n: m.turning.length },
     { k: 'red', label: 'Red flags', n: m.redList.length },
+    { k: 'change', label: 'Changes', n: m.network.paramChanges.length + new Set(pass.changes.flatMap((c) => (c.netuid == null ? [] : [c.netuid]))).size },
     { k: 'watch', label: 'Watchlist', n: watch.list.length },
   ];
   const found = searchRows(m, query);
@@ -204,6 +273,7 @@ export function RailLists({ m, pass, tab, setTab, query, setQuery, searchRef, wa
           ) : <p className="mm-intro">No subnet matches “{query}”.</p>
         ) : tab === 'turn' ? <Turning m={m} pass={pass} watch={watch} act={act} />
           : tab === 'red' ? <Reds m={m} pass={pass} watch={watch} act={act} />
+          : tab === 'change' ? <Changes m={m} pass={pass} watch={watch} act={act} />
           : <Watchlist m={m} pass={pass} watch={watch} act={act} />}
         <a
           className="mm-all"

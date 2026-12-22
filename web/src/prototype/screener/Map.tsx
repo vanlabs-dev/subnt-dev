@@ -206,11 +206,12 @@ export function MarketMap({
   const sx = (d: Dot) => tx + k * d.wx;
   const sy = (d: Dot) => ty + k * d.wy;
   const stateOf = (n: number): MarkState => (n === selN ? 'sel' : n === focusN || n === tip ? 'hover' : null);
+  const changed = new Set(pass.changes.map((c) => c.netuid));
   const markIn = (d: Dot): MarkIn => {
     const watched = isWatched(d.n);
     return {
       n: d.n, d: d.d, logo: logos.src[d.n] ?? null, light: logos.light.has(d.n), reds: d.row.reds.length, watched,
-      notable: d.top || watched || d.row.turns.length > 0 || d.row.reds.length > 0,
+      notable: d.top || watched || changed.has(d.n) || d.row.turns.length > 0 || d.row.reds.length > 0,
     };
   };
   const geo = (d: Dot, state: MarkState) => {
