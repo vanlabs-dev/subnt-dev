@@ -90,7 +90,7 @@ function heldStatements(pass: Pass, s: Subnet): Statement[] {
     const was = p?.gateMult;
     out.push({ ...base, id: `exit-${s.netuid}-gate`, tier: 'exit',
       headline: `Gate is cutting emission${was != null && was >= 0.9 ? ' since the last 24h' : ''}`,
-      evidence: [ev(pass, 'Gate multiplier', c.gateMult, 'gateMult'), ...(was != null ? [{ label: '24h ago', value: fmt(was, 'mult') }] : [])] });
+      evidence: [ev(pass, 'Gate multiplier', c.gateMult, 'gateMult'), ...(was != null && Math.abs(was - c.gateMult.v) >= 0.005 ? [{ label: '24h ago', value: fmt(was, 'mult') }] : [])] });
   }
   if (c.flowRank.v != null && p?.flowRank != null && c.flowRank.v - p.flowRank >= 20) {
     out.push({ ...base, id: `exit-${s.netuid}-flow`, tier: 'exit',
@@ -114,14 +114,34 @@ function buyStatement(pass: Pass, s: Subnet, tier: 'buy' | 'candidate'): Stateme
   };
 }
 
+// Plain words for a parameter change, e.g. "short cap (max_short_share_bps) changed on ..." with 1000 -> 2000
+// becomes "Short lending cap raised from 10% to 20% of pool".
+function plainParam(ch: Pass['changes'][number]): { headline: string; when: string | null; old: string; now: string } {
+  const name = ch.detail.split(/\s*\(|\s+changed/)[0].trim();
+  const when = /on (\d{4}-\d{2}-\d{2})/.exec(ch.detail)?.[1] ?? /\((\d{4}-\d{2}-\d{2})\)/.exec(ch.detail)?.[1] ?? null;
+  const bps = /bps/.test(ch.detail) || /bps/.test(ch.old ?? '');
+  const num = (x?: string) => (x == null ? NaN : parseFloat(x.replace(/[^\d.-]/g, '')));
+  const o = num(ch.old), n = num(ch.new);
+  const show = (v: number, raw?: string) => (bps && !Number.isNaN(v) ? `${+(v / 100).toFixed(2)}%` : raw ?? '');
+  const label = name.replace(/^short cap/i, 'Short lending cap').replace(/^long cap/i, 'Long lending cap');
+  const nice = label.charAt(0).toUpperCase() + label.slice(1);
+  const verb = !Number.isNaN(o) && !Number.isNaN(n) ? (n > o ? 'raised' : n < o ? 'lowered' : 'set') : 'changed';
+  const tail = bps ? ' of pool' : '';
+  const headline = verb === 'changed' ? `${nice} changed` : `${nice} ${verb} from ${show(o, ch.old)} to ${show(n, ch.new)}${tail}`;
+  return { headline, when, old: show(o, ch.old), now: show(n, ch.new) };
+}
+
 function networkStatements(pass: Pass): Statement[] {
   return pass.changes
     .filter((ch) => ch.kind === 'parameterChanged')
-    .map((ch, i) => ({
-      id: `net-${i}`, tier: 'network' as const, netuid: ch.netuid, name: null,
-      headline: ch.detail,
-      evidence: ch.old != null || ch.new != null ? [{ label: 'Was', value: ch.old ?? '' }, { label: 'Now', value: ch.new ?? '' }] : [],
-    }));
+    .map((ch, i) => {
+      const p = plainParam(ch);
+      return {
+        id: `net-${i}`, tier: 'network' as const, netuid: ch.netuid, name: null,
+        headline: p.headline,
+        evidence: p.when ? [{ label: 'Changed', value: p.when }] : [],
+      };
+    });
 }
 
 export type Attention = {

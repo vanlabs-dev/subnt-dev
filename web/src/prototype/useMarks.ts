@@ -15,9 +15,12 @@ function demoMarks(pass: Pass): Marks {
   pick((s) => s.flags.some((f) => RISK_FLAGS.includes(f)), 1, 'held');
   pick((s) => (s.cols.gateMult.v ?? 1) < 0.9, 1, 'held');
   pick((s) => s.cols.flowRank.v != null && s.prev24h?.flowRank != null && s.cols.flowRank.v - s.prev24h.flowRank >= 20, 1, 'held');
-  pick((s) => (s.cols.poolTao.v ?? 0) > 50000 && !s.flags.length, 3, 'held');
+  const calm = (s: Pass['subnets'][number]) => !s.flags.length && (s.cols.gateMult.v ?? 1) >= 0.95 && (s.cols.pruneRank.v ?? 99) > 10
+    && !(s.cols.flowRank.v != null && s.prev24h?.flowRank != null && s.cols.flowRank.v - s.prev24h.flowRank >= 20)
+    && !((s.cols.openShortsPct.v ?? 0) - (s.prev24h?.openShortsPct ?? 0) > 1);
+  pick((s) => (s.cols.poolTao.v ?? 0) > 50000 && calm(s), 3, 'held');
   pick((s) => meetsBuy(s), 1, 'watching');
-  pick((s) => !meetsBuy(s) && !s.flags.length, 3, 'watching');
+  pick((s) => !meetsBuy(s) && calm(s), 3, 'watching');
   return m;
 }
 
