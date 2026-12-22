@@ -13,6 +13,8 @@ export type Cols = {
   pruneRank: Fig; immune: boolean; liqRatio: Fig;
   lockedPct: Fig; unlock30Pct: Fig;
   shortCapUsedPct: Fig; longCapUsedPct: Fig; openShortsPct: Fig;
+  // issue #22/#24: from the leverage research's unwind run (scripts/prototype_add_longs_out.py)
+  longPremium: Fig; shortDiscount: Fig; ch7LongsOut: Fig; ch30LongsOut: Fig;
 };
 
 export type Point = { t: string; price: number; poolTao: number };

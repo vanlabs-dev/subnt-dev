@@ -25,14 +25,17 @@ function readSn(): number | null {
   return v != null && /^\d+$/.test(v) ? Number(v) : null;
 }
 
-// issue #22: ?up=flow puts Net flow 7d on the up axis, so two tabs can show both axes on one pass
+// issue #22: ?up=flow puts Net flow 7d on the up axis, ?up=longsout the Longs-out price, so tabs show each axis on one pass
+const UP_PARAM: Record<UpAxis, string | null> = { ch7: null, ch7LongsOut: 'longsout', flow7: 'flow' };
 function readUp(): UpAxis {
-  return new URLSearchParams(location.search).get('up') === 'flow' ? 'flow7' : 'ch7';
+  const q = new URLSearchParams(location.search).get('up');
+  return (Object.keys(UP_PARAM) as UpAxis[]).find((k) => UP_PARAM[k] === q) ?? 'ch7';
 }
 
 function setUpUrl(up: UpAxis) {
   const url = new URL(location.href);
-  if (up === 'ch7') url.searchParams.delete('up'); else url.searchParams.set('up', 'flow');
+  const q = UP_PARAM[up];
+  if (q == null) url.searchParams.delete('up'); else url.searchParams.set('up', q);
   history.replaceState(null, '', url);
 }
 
@@ -47,7 +50,7 @@ const rubber = (over: number, dim: number) => (over * dim * 0.55) / (dim + 0.55 
 export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRenderer; logos: Logos }) {
   const canFlow = useMemo(() => pass.subnets.some((s) => s.cols.flow7.v != null), [pass]);
   const [upPick, setUpPick] = useState<UpAxis>(readUp);
-  const up: UpAxis = canFlow ? upPick : 'ch7';
+  const up: UpAxis = canFlow || upPick !== 'flow7' ? upPick : 'ch7';
   const onUp = (a: UpAxis) => { setUpPick(a); setUpUrl(a); };
   const m = useMemo(() => market(pass, up), [pass, up]);
   const watch = useWatchlist();

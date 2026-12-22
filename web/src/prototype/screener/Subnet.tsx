@@ -8,7 +8,7 @@ import { C, Star, StatusMark, priceText, signed } from './Parts';
 
 function ruleFor(k: RedKind): string {
   if ((RISK_FLAGS as string[]).includes(k)) return RED_RULES[0];
-  return k === 'shortsAtCap' ? RED_RULES[1] : k === 'pruneDanger' ? RED_RULES[2] : RED_RULES[3];
+  return k === 'shortsAtCap' ? RED_RULES[1] : k === 'longHeld' ? RED_RULES[2] : k === 'pruneDanger' ? RED_RULES[3] : RED_RULES[4];
 }
 
 function when(t: string, hourly: boolean) {
@@ -63,7 +63,7 @@ const QCELL: [Quadrant, number, number][] = [['turningUp', 0, 0], ['strong', 50,
 
 function QuadMini({ row }: { row: MarketRow }) {
   const q = row.quadrant;
-  const c30 = row.s.cols.ch30.v, c7 = row.up;
+  const c30 = row.across, c7 = row.up;
   if (!q || c30 == null || c7 == null) return <p className="mm-quiet">Too young to place: it needs 30 days of price.</p>;
   const px = 50 + Math.tanh(c30 / 40) * 42;
   const py = 50 - Math.tanh(c7 / (row.upKey === 'flow7' ? 3 : 12)) * 42;
@@ -79,7 +79,7 @@ function QuadMini({ row }: { row: MarketRow }) {
       </svg>
       <div>
         <p className="mm-qmini-q">{QUADRANT_LABEL[q]}</p>
-        <p className="mm-quiet">30d <b className={c30 >= 0 ? 'is-up' : 'is-down'}>{signed(c30)}</b> · {row.upKey === 'flow7' ? 'net flow 7d' : '7d'} <b className={c7 >= 0 ? 'is-up' : 'is-down'}>{signed(c7)}</b></p>
+        <p className="mm-quiet">30d{row.upKey === 'ch7LongsOut' ? ' longs out' : ''} <b className={c30 >= 0 ? 'is-up' : 'is-down'}>{signed(c30)}</b> · {row.upKey === 'flow7' ? 'net flow 7d' : row.upKey === 'ch7LongsOut' ? '7d longs out' : '7d'} <b className={c7 >= 0 ? 'is-up' : 'is-down'}>{signed(c7)}</b></p>
         <p className="mm-quiet">Across is 30 days, up is 7 days. Turning up means down over 30 days but up this week.</p>
       </div>
     </div>

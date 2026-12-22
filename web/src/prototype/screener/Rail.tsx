@@ -9,7 +9,7 @@ export type Tab = 'turn' | 'red' | 'change' | 'watch';
 type Watch = { list: number[]; has: (n: number) => boolean; toggle: (n: number) => void };
 type Act = { onOpen: (n: number, el: HTMLElement) => void; onHover: (n: number | null) => void };
 
-const RED_KINDS: RedKind[] = [...RISK_FLAGS, 'shortsAtCap', 'pruneDanger', 'gateCrossed'];
+const RED_KINDS: RedKind[] = [...RISK_FLAGS, 'shortsAtCap', 'longHeld', 'pruneDanger', 'gateCrossed'];
 
 type Line = { chip: string; tone: 'up' | 'down' | 'red' | 'info'; detail?: string; rank: number };
 

@@ -9,13 +9,13 @@ export const MIN_AGE_DAYS = 14;
 export const RISK_FLAGS: FlagKey[] = ['gammaDiverted', 'emissionBurnHigh', 'emissionOff', 'transfersOff', 'contested'];
 
 // ---------- Turning points ----------
-export type TurnKind = 'turningUp' | 'turningDown' | 'flowTurning' | 'gateOpening' | 'squeeze';
+export type TurnKind = 'turningUp' | 'turningDown' | 'flowTurning' | 'gateOpening';
+// issue #24: price turns read the Longs-out price on both sides; squeeze setup is dropped
 export const TURN: Record<TurnKind, { label: string; rule: string; tone: 'up' | 'down' }> = {
-  turningUp: { label: 'Turning up', rule: '30d change −20% or worse, 7d change +5% or better', tone: 'up' },
-  turningDown: { label: 'Turning down', rule: '30d change +20% or better, 7d change −10% or worse', tone: 'down' },
+  turningUp: { label: 'Turning up', rule: 'Longs-out price: 30d −20% or worse, 7d +5% or better', tone: 'up' },
+  turningDown: { label: 'Turning down', rule: 'Longs-out price: 30d +20% or better, 7d −10% or worse', tone: 'down' },
   flowTurning: { label: 'Flow turning', rule: 'Flow rank better by 20 or more places in 24h', tone: 'up' },
   gateOpening: { label: 'Gate opening', rule: 'Gate multiplier up 0.2 or more in 24h', tone: 'up' },
-  squeeze: { label: 'Squeeze setup', rule: 'Short cap used 90% or more, 7d price up', tone: 'up' },
 };
 
 export type Turn = { kind: TurnKind; detail: string };
@@ -29,31 +29,32 @@ const pct = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toF
 export function turns(s: Subnet): Turn[] {
   if (s.ageDays < MIN_AGE_DAYS) return [];
   const out: Turn[] = [];
-  const ch7 = v(s, 'ch7'), ch30 = v(s, 'ch30');
+  const ch7 = v(s, 'ch7LongsOut'), ch30 = v(s, 'ch30LongsOut');
   if (ch7 != null && ch30 != null) {
-    if (ch30 <= -20 && ch7 >= 5) out.push({ kind: 'turningUp', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d` });
-    if (ch30 >= 20 && ch7 <= -10) out.push({ kind: 'turningDown', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d` });
+    if (ch30 <= -20 && ch7 >= 5) out.push({ kind: 'turningUp', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d, longs out` });
+    if (ch30 >= 20 && ch7 <= -10) out.push({ kind: 'turningDown', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d, longs out` });
   }
   const fr = v(s, 'flowRank'), frPrev = s.prev24h?.flowRank;
   if (fr != null && frPrev != null && frPrev - fr >= 20) out.push({ kind: 'flowTurning', detail: `Flow rank ${frPrev} → ${fr} in 24h` });
   const g = v(s, 'gateMult'), gPrev = s.prev24h?.gateMult;
   if (g != null && gPrev != null && g - gPrev >= 0.2) out.push({ kind: 'gateOpening', detail: `Gate ${gPrev.toFixed(2)} → ${g.toFixed(2)} in 24h` });
-  const cap = v(s, 'shortCapUsedPct');
-  if (cap != null && cap >= 90 && ch7 != null && ch7 > 0) out.push({ kind: 'squeeze', detail: `Short cap ${cap.toFixed(0)}% used, ${pct(ch7)} over 7d` });
   return out;
 }
 
 // ---------- Red signals (a count, each one visible) ----------
-export type RedKind = FlagKey | 'shortsAtCap' | 'pruneDanger' | 'gateCrossed';
+export type RedKind = FlagKey | 'shortsAtCap' | 'longHeld' | 'pruneDanger' | 'gateCrossed';
+export const LONG_HELD_PCT = 5;
 export const RED_LABEL: Record<RedKind, string> = {
   ...(Object.fromEntries(Object.entries(FLAGS).map(([k, f]) => [k, f.label])) as Record<FlagKey, string>),
   shortsAtCap: 'Shorts at the cap',
+  longHeld: 'Held up by longs',
   pruneDanger: 'Near deregistration',
   gateCrossed: 'Gate fell below 0.9',
 };
 export const RED_RULES = [
   'Each risk flag: ' + RISK_FLAGS.map((f) => FLAGS[f].label.toLowerCase()).join(', '),
   'Shorts at the cap: short cap used 90% or more',
+  `Held up by longs: long-held premium ${LONG_HELD_PCT}% or more`,
   'Near deregistration: prune rank 10 or lower',
   'Gate fell below 0.9 in the last 24h',
   'Ordered by how many apply. A count, not a score.',
@@ -63,6 +64,8 @@ export function reds(s: Subnet): RedKind[] {
   const out: RedKind[] = s.flags.filter((f) => RISK_FLAGS.includes(f));
   const cap = v(s, 'shortCapUsedPct');
   if (cap != null && cap >= 90) out.push('shortsAtCap');
+  const prem = v(s, 'longPremium');
+  if (prem != null && prem >= LONG_HELD_PCT) out.push('longHeld');
   const pr = v(s, 'pruneRank');
   if (pr != null && pr <= 10) out.push('pruneDanger');
   const g = v(s, 'gateMult'), gPrev = s.prev24h?.gateMult;
@@ -70,21 +73,23 @@ export function reds(s: Subnet): RedKind[] {
   return out;
 }
 
-// ---------- Map quadrant (Q7): 30d change across, 7d change or Net flow 7d up (issue #22) ----------
-export type UpAxis = 'ch7' | 'flow7';
+// ---------- Map quadrant (Q7): 30d change across, the up axis from issue #22 ----------
+// ch7: raw 7d price. ch7LongsOut: 7d with the longs out, and 30d with the longs out across. flow7: Net flow 7d.
+export type UpAxis = 'ch7' | 'ch7LongsOut' | 'flow7';
+export const acrossKey = (up: UpAxis) => (up === 'ch7LongsOut' ? 'ch30LongsOut' : 'ch30') as 'ch30' | 'ch30LongsOut';
 export type Quadrant = 'turningUp' | 'strong' | 'turningDown' | 'weak';
 export const QUADRANT_LABEL: Record<Quadrant, string> = {
   turningUp: 'Turning up', strong: 'Strong', turningDown: 'Turning down', weak: 'Weak',
 };
 export function quadrant(s: Subnet, up: UpAxis = 'ch7'): Quadrant | null {
-  const ch7 = v(s, up), ch30 = v(s, 'ch30');
+  const ch7 = v(s, up), ch30 = v(s, acrossKey(up));
   if (ch7 == null || ch30 == null) return null;
   if (ch30 < 0) return ch7 >= 0 ? 'turningUp' : 'weak';
   return ch7 >= 0 ? 'strong' : 'turningDown';
 }
 
 // ---------- Whole market ----------
-export type MarketRow = { s: Subnet; turns: Turn[]; reds: RedKind[]; quadrant: Quadrant | null; up: number | null; upKey: UpAxis };
+export type MarketRow = { s: Subnet; turns: Turn[]; reds: RedKind[]; quadrant: Quadrant | null; up: number | null; across: number | null; upKey: UpAxis };
 export type Market = {
   rows: MarketRow[];
   turning: MarketRow[]; // subnets with at least one turn, strongest first by number of turns then |7d|
@@ -104,7 +109,7 @@ export type Network = {
 };
 
 export function market(pass: Pass, up: UpAxis = 'ch7'): Market {
-  const rows = pass.subnets.map((s) => ({ s, turns: turns(s), reds: reds(s), quadrant: quadrant(s, up), up: v(s, up), upKey: up }));
+  const rows = pass.subnets.map((s) => ({ s, turns: turns(s), reds: reds(s), quadrant: quadrant(s, up), up: v(s, up), across: v(s, acrossKey(up)), upKey: up }));
   const turning = rows
     .filter((r) => r.turns.length)
     .sort((a, b) => b.turns.length - a.turns.length || Math.abs(b.s.cols.ch7.v ?? 0) - Math.abs(a.s.cols.ch7.v ?? 0));

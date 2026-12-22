@@ -20,6 +20,7 @@ const ICON: Record<RedKind, ReactNode> = {
   transfersOff: <><path d="M2.5 5.5h10l-2.5-2.5" /><path d="M13.5 10.5h-10l2.5 2.5" /><path d="M2 14 14 2" /></>,
   contested: <><path d="M2 2l7 7M14 2 7 9" /><path d="M4 12l-2 2M12 12l2 2M5.5 10.5 3.5 12.5M10.5 10.5l2 2" /></>,
   shortsAtCap: <><path d="M2.5 3h11" strokeWidth="2" /><path d="M8 13.5V5.5M5 8.5l3-3 3 3" /></>,
+  longHeld: <><path d="M8 13.5V3M5 6l3-3 3 3" /><path d="M3 13.5h10" strokeDasharray="1.5 1.5" /></>,
   pruneDanger: <><path d="M4 2h8M4 14h8M5 2c0 3 6 3.5 6 6s-6 3-6 6M11 2c0 3-6 3.5-6 6" /></>,
   gateCrossed: <><path d="M2 5h12" strokeDasharray="2 1.6" /><path d="M8 2v10M5 9l3 3 3-3" /></>,
   registrationOff: <circle cx="8" cy="8" r="3" />,

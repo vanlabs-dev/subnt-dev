@@ -1,21 +1,24 @@
 // PROTOTYPE, throwaway (issue #15). Market map: the canvas behind everything, copied from Variant I.
-// X = 30d price change, Y = 7d price change or Net flow 7d (issue #22), symlog per axis, outliers pinned to the edge with a label.
+// X = 30d price change, Y = 7d price change, 7d with the longs out, or Net flow 7d (issue #22), symlog per axis, outliers pinned to the edge with a label.
 // Pan by drag, zoom by wheel or pinch, reset. Hover (mouse) or tap (touch) shows the tip; click or a second tap opens.
 // The marks come from the variant's renderer; everything else is shared.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant, type UpAxis } from '../market';
+import { LONG_HELD_PCT, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant, type UpAxis } from '../market';
 import type { Pass } from '../types';
 import { PLAIN_D, discD, outerR, type Logos, type MarkIn, type MarkRenderer, type MarkState } from './Marks';
 import { C, StatusMark, signed } from './Parts';
 
 export type Rect = { l: number; t: number; r: number; b: number };
 type View = { k: number; tx: number; ty: number };
-type Dot = { row: MarketRow; n: number; wx: number; wy: number; d: number; top: boolean; pin: string; delay: number; u: number; v: number };
+type Dot = { row: MarketRow; n: number; wx: number; wy: number; d: number; top: boolean; pin: string; delay: number; u: number; v: number; ghost: { wx: number; wy: number } | null };
 
 const CX = 15; // symlog constant for 30d
-const CY: Record<UpAxis, number> = { ch7: 5, flow7: 2 }; // symlog constant per up axis; flow is % of pool, tighter than price
-const YTICKS: Record<UpAxis, number[]> = { ch7: [-30, -10, -3, 0, 3, 10, 30], flow7: [-30, -10, -3, -1, 0, 1, 3, 10, 30] };
-const UP_NAME: Record<UpAxis, string> = { ch7: '7-day price change', flow7: 'net flow over 7 days' };
+const CY: Record<UpAxis, number> = { ch7: 5, ch7LongsOut: 5, flow7: 2 }; // symlog constant per up axis; flow is % of pool, tighter than price
+const YTICKS: Record<UpAxis, number[]> = { ch7: [-30, -10, -3, 0, 3, 10, 30], ch7LongsOut: [-30, -10, -3, 0, 3, 10, 30], flow7: [-30, -10, -3, -1, 0, 1, 3, 10, 30] };
+const UP_NAME: Record<UpAxis, string> = { ch7: '7-day price change', ch7LongsOut: '7-day price change with the longs out', flow7: 'net flow over 7 days' };
+// issue #22: a mark held up by buying longs draws a tether to its other spot. On the price axis the tether
+// runs to where the Longs-out price puts it; on the Longs-out axis it runs up to where the price shows it.
+const TETHER_PCT = LONG_HELD_PCT; // the line and the amber ring mean the same thing
 const KMIN = 0.5;
 const KMAX = 10;
 const TOP_POOL = 12;
@@ -48,19 +51,24 @@ export function MarketMap({
   const hh = h(ref) / 2 - (phone ? 34 : 54);
   const { dots, dx, dy } = useMemo(() => {
     const plotted = rows.filter((r) => r.quadrant);
-    const dx = p96(plotted.map((r) => symlog(r.s.cols.ch30.v!, CX))) * 1.04;
+    const dx = p96(plotted.map((r) => symlog(r.across!, CX))) * 1.04;
     const dy = p96(plotted.map((r) => symlog(r.up!, CY[up]))) * 1.04;
     const maxPool = Math.max(...plotted.map((r) => r.s.cols.poolTao.v ?? 0), 1);
     const topSet = new Set([...plotted].sort((a, b) => (b.s.cols.poolTao.v ?? 0) - (a.s.cols.poolTao.v ?? 0)).slice(0, TOP_POOL).map((r) => r.s.netuid));
     const dots: Dot[] = plotted.map((row) => {
-      const fu = symlog(row.s.cols.ch30.v!, CX) / dx;
+      const fu = symlog(row.across!, CX) / dx;
       const fv = symlog(row.up!, CY[up]) / dy;
       const u = clamp(fu, -1, 1), v = clamp(fv, -1, 1);
-      const pin = Math.abs(fu) > 1 ? signed(row.s.cols.ch30.v) : Math.abs(fv) > 1 ? signed(row.up) : '';
+      const pin = Math.abs(fu) > 1 ? signed(row.across) : Math.abs(fv) > 1 ? signed(row.up) : '';
+      const c = row.s.cols;
+      const other = up === 'ch7' ? [c.ch30LongsOut.v, c.ch7LongsOut.v] : up === 'ch7LongsOut' ? [c.ch30.v, c.ch7.v] : [null, null];
+      const ghost = (c.longPremium.v ?? 0) >= TETHER_PCT && other[0] != null && other[1] != null
+        ? { wx: clamp(symlog(other[0], CX) / dx, -1.06, 1.06) * hw, wy: -clamp(symlog(other[1], CY[up]) / dy, -1.06, 1.06) * hh }
+        : null;
       const d = discD(row.s.cols.poolTao.v ?? 0, maxPool);
       const dist = Math.hypot(u, v) / Math.SQRT2;
       const delay = Math.round(80 + 560 * Math.pow(dist, 0.8) + (row.s.netuid % 7) * 9);
-      return { row, n: row.s.netuid, wx: u * hw, wy: -v * hh, d, top: topSet.has(row.s.netuid), pin, delay, u, v };
+      return { row, n: row.s.netuid, wx: u * hw, wy: -v * hh, d, top: topSet.has(row.s.netuid), pin, delay, u, v, ghost };
     }).sort((a, b) => b.d - a.d);
     return { dots, dx, dy };
   }, [rows, hw, hh, up]);
@@ -316,6 +324,24 @@ export function MarketMap({
           );
         })}
 
+        <g className="mm-tethers" key={`t${up}`} pointerEvents="none">
+          {dots.filter((d) => d.ghost).map((d) => {
+            const x = sx(d), y = sy(d);
+            const gx = tx + k * d.ghost!.wx, gy = ty + k * d.ghost!.wy;
+            const len = Math.hypot(gx - x, gy - y);
+            const r0 = geo(d, stateOf(d.n)).o;
+            if (len < r0 + 4) return null;
+            const ex = x + ((gx - x) / len) * r0, ey = y + ((gy - y) / len) * r0;
+            const on = d.n === selN || d.n === focusN || d.n === tip;
+            return (
+              <g key={d.n} className={`mm-tether${on ? ' is-on' : ''}`} style={{ '--d': `${d.delay + 500}ms` } as React.CSSProperties}>
+                <line x1={ex.toFixed(1)} y1={ey.toFixed(1)} x2={gx.toFixed(1)} y2={gy.toFixed(1)} />
+                <circle cx={gx.toFixed(1)} cy={gy.toFixed(1)} r={on ? 4 : 3} />
+              </g>
+            );
+          })}
+        </g>
+
         <g className="mm-marks" key={up}>
           {dots.map((d) => {
             const x = sx(d), y = sy(d);
@@ -389,8 +415,14 @@ export function MarketMap({
               <span className="mm-tip-ch">
                 <span><i>30d</i><b className={s.cols.ch30.v! >= 0 ? 'is-up' : 'is-down'}>{signed(s.cols.ch30.v)}</b><StatusMark fig={s.cols.ch30} pass={pass} label="30d change" /></span>
                 <span><i>7d</i><b className={s.cols.ch7.v! >= 0 ? 'is-up' : 'is-down'}>{signed(s.cols.ch7.v)}</b><StatusMark fig={s.cols.ch7} pass={pass} label="7d change" /></span>
+                {(up === 'ch7LongsOut' || (s.cols.longPremium.v ?? 0) >= TETHER_PCT) && s.cols.ch7LongsOut.v != null && (
+                  <span><i>7d longs out</i><b className={s.cols.ch7LongsOut.v >= 0 ? 'is-up' : 'is-down'}>{signed(s.cols.ch7LongsOut.v)}</b></span>
+                )}
                 {up === 'flow7' && <span><i>flow 7d</i><b className={s.cols.flow7.v! >= 0 ? 'is-up' : 'is-down'}>{signed(s.cols.flow7.v)}</b><StatusMark fig={s.cols.flow7} pass={pass} label="Net flow 7d" /></span>}
               </span>
+              {(s.cols.longPremium.v ?? 0) >= TETHER_PCT && (
+                <span className="mm-tip-held">Longs hold the price up {s.cols.longPremium.v!.toFixed(1)}%</span>
+              )}
               {tipDot.row.turns.map((t) => (
                 <span key={t.kind} className={`mm-chip is-${TURN[t.kind].tone}`}>{TURN[t.kind].label}</span>
               ))}
@@ -427,6 +459,8 @@ export function MarketMap({
           <div className="mm-yaxis" role="radiogroup" aria-label="Up axis">
             <span className="mm-yaxis-l">Up ↑</span>
             <button type="button" role="radio" aria-checked={up === 'ch7'} className={up === 'ch7' ? 'is-on' : ''} onClick={() => onAxis('ch7')}>7d price</button>
+            <button type="button" role="radio" aria-checked={up === 'ch7LongsOut'} className={up === 'ch7LongsOut' ? 'is-on' : ''}
+              title="7-day change of the Longs-out price; 30d across is longs out too" onClick={() => onAxis('ch7LongsOut')}>7d longs out</button>
             <button type="button" role="radio" aria-checked={up === 'flow7'} className={up === 'flow7' ? 'is-on' : ''} disabled={!canFlow}
               title={canFlow ? 'Net flow over 7 days, % of pool' : 'Net flow is blank until the first 7 days of flow are captured'} onClick={() => onAxis('flow7')}>
               Net flow 7d {!canFlow && <small>from 22 Dec 18:00 UTC</small>}
@@ -464,6 +498,14 @@ function Legend({ unplotted, up, note }: { unplotted: number; up: UpAxis; note: 
         </svg>
         watchlist
       </span>
+      {up !== 'flow7' && (
+        <span className="mm-legend-i">
+          <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden>
+            <circle cx="6" cy="5" r="4" className="mm-lg-disc is-risk" /><line x1="9" y1="7.5" x2="20" y2="12" className="mm-lg-tether" /><circle cx="21.5" cy="12.5" r="2.5" className="mm-lg-ghost" />
+          </svg>
+          {up === 'ch7' ? 'held up by longs: line to its longs-out spot' : 'held up by longs: line to where its price shows it'}
+        </span>
+      )}
       <span className="mm-legend-i is-note">{note}</span>
       <span className="mm-legend-i is-note">{unplotted} {up === 'flow7' ? 'without 30d price or 7d flow' : 'too young to plot'}</span>
     </div>

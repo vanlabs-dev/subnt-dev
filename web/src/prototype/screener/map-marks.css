@@ -60,6 +60,14 @@
 .mm-badge-n { font-size: 10px; font-weight: 600; fill: var(--mm-map); text-anchor: middle; }
 .mm-face { transition: opacity 180ms ease-out; }
 .mm-face.is-off { opacity: 0; }
+.mm-tether { animation: mm-fade 400ms ease-out var(--d, 0ms) both; }
+.mm-tether line { stroke: var(--mm-warn); stroke-width: 1.25; stroke-dasharray: 2 3; stroke-linecap: round; opacity: 0.7; }
+.mm-tether circle { fill: var(--mm-map); stroke: var(--mm-warn); stroke-width: 1.25; }
+.mm-tether.is-on line { stroke-dasharray: none; opacity: 1; stroke-width: 1.5; }
+.mm-map.has-sel .mm-tether:not(.is-on), .mm-map.has-focus .mm-tether:not(.is-on) { opacity: 0.25; }
+.mm-lg-tether { stroke: var(--mm-warn); stroke-width: 1.25; stroke-dasharray: 2 2.5; }
+.mm-lg-ghost { fill: var(--mm-map); stroke: var(--mm-warn); stroke-width: 1.25; }
+.mm-tip-held { display: block; font-size: 12px; color: var(--mm-warn); margin: 2px 0 4px; }
 .mm-dot-pin { fill: none; stroke: var(--mm-mute); stroke-width: 1.25; }
 .mm-hit { fill: transparent; }
 .mm-label {
