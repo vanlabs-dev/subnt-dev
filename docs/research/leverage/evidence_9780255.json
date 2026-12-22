@@ -1,0 +1,994 @@
+{
+ "A": 9729855,
+ "B": 9780255,
+ "tA": 1797362592,
+ "tB": 1797967512,
+ "tax_bps": 1800,
+ "summary": {
+  "cap>=40": {
+   "n": 8,
+   "median price-flow": 11.317338109776696,
+   "median ex_longs-flow": -1.6785053890391128
+  },
+  "cap<40": {
+   "n": 131,
+   "median price-flow": -1.1968172852691539,
+   "median ex_longs-flow": -1.2063420324419964
+  }
+ },
+ "rows": [
+  {
+   "netuid": 1,
+   "price_7d": 0.9363143882620495,
+   "price_ex_longs_7d": -0.3932265985064909,
+   "flow_7d": -0.250994020455464,
+   "long_cap_used_pct": 6.606905837366198
+  },
+  {
+   "netuid": 2,
+   "price_7d": 1.2275583360843,
+   "price_ex_longs_7d": 1.2275583360843,
+   "flow_7d": 0.6693349979262065,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 3,
+   "price_7d": 19.03019018497134,
+   "price_ex_longs_7d": 1.1957249561357575,
+   "flow_7d": -0.012384673676051457,
+   "long_cap_used_pct": 79.84391392829572
+  },
+  {
+   "netuid": 4,
+   "price_7d": -4.276624637465254,
+   "price_ex_longs_7d": -4.276624637465254,
+   "flow_7d": -3.0702826050232574,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 5,
+   "price_7d": -1.688819884614856,
+   "price_ex_longs_7d": -1.688819884614856,
+   "flow_7d": -1.5487816534984353,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 6,
+   "price_7d": 16.102661423070906,
+   "price_ex_longs_7d": 16.102661423070906,
+   "flow_7d": 7.8001750893178645,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 7,
+   "price_7d": -13.58901844448508,
+   "price_ex_longs_7d": -13.58901844448508,
+   "flow_7d": -7.048934456769271,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 8,
+   "price_7d": 3.914285900163317,
+   "price_ex_longs_7d": 3.9137432104381364,
+   "flow_7d": 0.9816187168644545,
+   "long_cap_used_pct": 0.0026063758492236087
+  },
+  {
+   "netuid": 9,
+   "price_7d": -12.470478247661298,
+   "price_ex_longs_7d": -12.470478247661298,
+   "flow_7d": -7.516733417337853,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 10,
+   "price_7d": -16.308805270759443,
+   "price_ex_longs_7d": -16.308805270759443,
+   "flow_7d": -8.438539850737092,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 11,
+   "price_7d": -0.8085681750030549,
+   "price_ex_longs_7d": -0.8085681750030549,
+   "flow_7d": -1.0956528354777328,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 12,
+   "price_7d": -2.4242562632085463,
+   "price_ex_longs_7d": -2.4242562632085463,
+   "flow_7d": -1.2629521115648734,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 13,
+   "price_7d": 18.031727145730958,
+   "price_ex_longs_7d": -1.8446093979390787,
+   "flow_7d": -0.8763288600355285,
+   "long_cap_used_pct": 87.80997529457893
+  },
+  {
+   "netuid": 14,
+   "price_7d": -47.5075874339004,
+   "price_ex_longs_7d": -47.5075874339004,
+   "flow_7d": -27.571839269731072,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 15,
+   "price_7d": -5.519260494297951,
+   "price_ex_longs_7d": -5.519260494297951,
+   "flow_7d": -4.241948745580653,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 16,
+   "price_7d": -31.10515213167525,
+   "price_ex_longs_7d": -31.10515213167525,
+   "flow_7d": -16.914535069085773,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 17,
+   "price_7d": 3.050103082517319,
+   "price_ex_longs_7d": -10.779532001792003,
+   "flow_7d": -5.62198508556362,
+   "long_cap_used_pct": 70.1463708291121
+  },
+  {
+   "netuid": 18,
+   "price_7d": -1.0300746789648652,
+   "price_ex_longs_7d": -1.0300746789648652,
+   "flow_7d": -0.4584554835138881,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 19,
+   "price_7d": -1.3753965551777214,
+   "price_ex_longs_7d": -1.3753965551777214,
+   "flow_7d": -0.9796992150185638,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 20,
+   "price_7d": -5.589151970306427,
+   "price_ex_longs_7d": -5.589151970306427,
+   "flow_7d": -2.7733635831752577,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 21,
+   "price_7d": -4.801512098856886,
+   "price_ex_longs_7d": -4.801512098856886,
+   "flow_7d": -2.371382665555522,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 22,
+   "price_7d": 6.9142353561004954,
+   "price_ex_longs_7d": -11.164495839374933,
+   "flow_7d": -5.674522683933963,
+   "long_cap_used_pct": 88.27616672767884
+  },
+  {
+   "netuid": 23,
+   "price_7d": -13.558493674487092,
+   "price_ex_longs_7d": -13.558493674487092,
+   "flow_7d": -6.966528646353446,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 24,
+   "price_7d": 7.150986150404748,
+   "price_ex_longs_7d": 7.150986150404748,
+   "flow_7d": 2.151915801183755,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 25,
+   "price_7d": 1.175317911651419,
+   "price_ex_longs_7d": 1.175317911651419,
+   "flow_7d": 0.6428267556105041,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 26,
+   "price_7d": 4.34205627585631,
+   "price_ex_longs_7d": 4.34205627585631,
+   "flow_7d": 2.2434970708211557,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 27,
+   "price_7d": 1.6277317166607075,
+   "price_ex_longs_7d": 1.6277317166607075,
+   "flow_7d": 0.8672413768229617,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 28,
+   "price_7d": -8.836978621557456,
+   "price_ex_longs_7d": -8.836978621557456,
+   "flow_7d": -6.275953566806914,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 29,
+   "price_7d": -16.782728682886606,
+   "price_ex_longs_7d": -16.782728682886606,
+   "flow_7d": -8.709235122939038,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 30,
+   "price_7d": -3.1982572465805603,
+   "price_ex_longs_7d": -3.1982572465805603,
+   "flow_7d": -1.5537585763828405,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 31,
+   "price_7d": -2.7584490608385304,
+   "price_ex_longs_7d": -2.7584490608385304,
+   "flow_7d": -1.341943263277429,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 32,
+   "price_7d": -1.1302233946364537,
+   "price_ex_longs_7d": -1.1302233946364537,
+   "flow_7d": -0.5083656941708627,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 33,
+   "price_7d": -16.009652151100884,
+   "price_ex_longs_7d": -16.009652151100884,
+   "flow_7d": -8.327319086418036,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 34,
+   "price_7d": -4.82727299336787,
+   "price_ex_longs_7d": -4.82727299336787,
+   "flow_7d": -3.0184597298248184,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 35,
+   "price_7d": -31.82148117870318,
+   "price_ex_longs_7d": -31.82148117870318,
+   "flow_7d": -16.8108965681616,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 36,
+   "price_7d": -1.5846726155473223,
+   "price_ex_longs_7d": -1.5846726155473223,
+   "flow_7d": -0.8118292003167926,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 37,
+   "price_7d": -1.6887204268314693,
+   "price_ex_longs_7d": -1.6887204268314693,
+   "flow_7d": -0.7916730758195341,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 38,
+   "price_7d": -13.120408825286944,
+   "price_ex_longs_7d": -13.120408825286944,
+   "flow_7d": -6.703517530851404,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 39,
+   "price_7d": -3.4563840792116385,
+   "price_ex_longs_7d": -3.4563840792116385,
+   "flow_7d": -2.6280764138986505,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 40,
+   "price_7d": -2.28883184105908,
+   "price_ex_longs_7d": -2.28883184105908,
+   "flow_7d": -1.0920145557899263,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 41,
+   "price_7d": 14.008354955953761,
+   "price_ex_longs_7d": 14.008354955953761,
+   "flow_7d": 6.364190740848439,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 42,
+   "price_7d": 0.6946241305344047,
+   "price_ex_longs_7d": 0.6946241305344047,
+   "flow_7d": 0.4038652884830789,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 43,
+   "price_7d": 15.050420586837943,
+   "price_ex_longs_7d": 15.050420586837943,
+   "flow_7d": 7.309156065598174,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 44,
+   "price_7d": -8.331256055886715,
+   "price_ex_longs_7d": -8.828021574486788,
+   "flow_7d": -5.518852880237281,
+   "long_cap_used_pct": 2.653474228373847
+  },
+  {
+   "netuid": 45,
+   "price_7d": -3.5431459425841916,
+   "price_ex_longs_7d": -3.5431459425841916,
+   "flow_7d": -1.7277351214922605,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 46,
+   "price_7d": -7.040110070353622,
+   "price_ex_longs_7d": -7.040110070353622,
+   "flow_7d": -3.522728205004683,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 47,
+   "price_7d": -50.23301098809731,
+   "price_ex_longs_7d": -50.23301098809731,
+   "flow_7d": -34.273563686470325,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 48,
+   "price_7d": -3.2508936934531607,
+   "price_ex_longs_7d": -3.2508936934531607,
+   "flow_7d": -2.4008810704438694,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 49,
+   "price_7d": -7.596871118366422,
+   "price_ex_longs_7d": -7.596871118366422,
+   "flow_7d": -3.810725660385824,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 50,
+   "price_7d": -18.26758289107373,
+   "price_ex_longs_7d": -18.26758289107373,
+   "flow_7d": -9.63430180394143,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 51,
+   "price_7d": 3.5433922506135973,
+   "price_ex_longs_7d": 2.85125030006963,
+   "flow_7d": 0.003818261068886451,
+   "long_cap_used_pct": 3.314179971786187
+  },
+  {
+   "netuid": 52,
+   "price_7d": -2.8489390318402474,
+   "price_ex_longs_7d": -2.8489390318402474,
+   "flow_7d": -1.615397170134289,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 53,
+   "price_7d": -6.616724282785347,
+   "price_ex_longs_7d": -6.616724282785347,
+   "flow_7d": -5.091846558957766,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 54,
+   "price_7d": 1.9865050659848338,
+   "price_ex_longs_7d": 1.9865050659848338,
+   "flow_7d": 1.040869697932247,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 55,
+   "price_7d": -4.53609526450911,
+   "price_ex_longs_7d": -4.53609526450911,
+   "flow_7d": -2.237268181260312,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 56,
+   "price_7d": 10.539997213096886,
+   "price_ex_longs_7d": -1.1075348904872717,
+   "flow_7d": -1.1406097787984577,
+   "long_cap_used_pct": 54.63485798451046
+  },
+  {
+   "netuid": 57,
+   "price_7d": 0.7726384686873145,
+   "price_ex_longs_7d": 0.7726384686873145,
+   "flow_7d": 1.18691115983837,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 58,
+   "price_7d": 0.4946081503794275,
+   "price_ex_longs_7d": 0.4946081503794275,
+   "flow_7d": -0.8978652677081094,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 59,
+   "price_7d": -11.33556151011602,
+   "price_ex_longs_7d": -11.33556151011602,
+   "flow_7d": -5.724288014626312,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 60,
+   "price_7d": 7.54516990266465,
+   "price_ex_longs_7d": 7.529826040451648,
+   "flow_7d": 3.7410939111458914,
+   "long_cap_used_pct": 0.06697885323996058
+  },
+  {
+   "netuid": 61,
+   "price_7d": -17.65472912058732,
+   "price_ex_longs_7d": -17.65472912058732,
+   "flow_7d": -9.288104940733431,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 62,
+   "price_7d": -4.719176836975237,
+   "price_ex_longs_7d": -4.719176836975237,
+   "flow_7d": -2.5674425197593616,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 63,
+   "price_7d": 0.45735490418956637,
+   "price_ex_longs_7d": 0.45735490418956637,
+   "flow_7d": 0.2859173594725896,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 64,
+   "price_7d": -1.7617037959014148,
+   "price_ex_longs_7d": -6.407039874803921,
+   "flow_7d": -3.970457617161293,
+   "long_cap_used_pct": 23.842545183181787
+  },
+  {
+   "netuid": 65,
+   "price_7d": -2.273196172082881,
+   "price_ex_longs_7d": -2.273196172082881,
+   "flow_7d": -1.0841198473484166,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 66,
+   "price_7d": 164.31009656723057,
+   "price_ex_longs_7d": 162.01505514442064,
+   "flow_7d": 60.99812608091404,
+   "long_cap_used_pct": 4.599138189753146
+  },
+  {
+   "netuid": 67,
+   "price_7d": -5.590184788829711,
+   "price_ex_longs_7d": -5.590184788829711,
+   "flow_7d": -2.7856301134456944,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 68,
+   "price_7d": -2.6638691237359513,
+   "price_ex_longs_7d": -11.32470010767167,
+   "flow_7d": -6.591580598892822,
+   "long_cap_used_pct": 46.84145872263595
+  },
+  {
+   "netuid": 69,
+   "price_7d": -0.6307082399267694,
+   "price_ex_longs_7d": -0.6307082399267694,
+   "flow_7d": -0.26044574038324736,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 70,
+   "price_7d": -4.832268978840526,
+   "price_ex_longs_7d": -4.832268978840526,
+   "flow_7d": -2.411097872421583,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 71,
+   "price_7d": -5.976880749122793,
+   "price_ex_longs_7d": -5.976880749122793,
+   "flow_7d": -2.9716669936188707,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 72,
+   "price_7d": -0.16229953443289702,
+   "price_ex_longs_7d": -0.16229953443289702,
+   "flow_7d": -0.023490730908095055,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 73,
+   "price_7d": -8.061158039035753,
+   "price_ex_longs_7d": -8.061158039035753,
+   "flow_7d": -4.055365247278013,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 74,
+   "price_7d": 0.8525541824220273,
+   "price_ex_longs_7d": 0.8525541824220273,
+   "flow_7d": -0.4873072568040565,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 75,
+   "price_7d": 1.4520633566222685,
+   "price_ex_longs_7d": -3.615602686784447,
+   "flow_7d": -2.869820612412596,
+   "long_cap_used_pct": 25.079483470353992
+  },
+  {
+   "netuid": 76,
+   "price_7d": -3.1942471638130576,
+   "price_ex_longs_7d": -3.1942471638130576,
+   "flow_7d": -1.5497763861651845,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 77,
+   "price_7d": -4.724233875783712,
+   "price_ex_longs_7d": -4.724233875783712,
+   "flow_7d": -2.3420561995773936,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 78,
+   "price_7d": 2.5790457404656797,
+   "price_ex_longs_7d": 2.5790457404656797,
+   "flow_7d": 2.6939812304888866,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 79,
+   "price_7d": 2.896750378002655,
+   "price_ex_longs_7d": 2.896750378002655,
+   "flow_7d": 1.49650476872264,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 80,
+   "price_7d": -6.02068471111008,
+   "price_ex_longs_7d": -6.02068471111008,
+   "flow_7d": -5.958295032841726,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 81,
+   "price_7d": 9.117895772274952,
+   "price_ex_longs_7d": -3.6561898301679108,
+   "flow_7d": -1.8361734553830973,
+   "long_cap_used_pct": 60.885327234455005
+  },
+  {
+   "netuid": 82,
+   "price_7d": -11.094609923323196,
+   "price_ex_longs_7d": -12.145061375449796,
+   "flow_7d": -6.54311802324942,
+   "long_cap_used_pct": 5.931883531876452
+  },
+  {
+   "netuid": 83,
+   "price_7d": -3.426616989025544,
+   "price_ex_longs_7d": -3.426616989025544,
+   "flow_7d": -2.056013506029309,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 84,
+   "price_7d": 8.56958631294711,
+   "price_ex_longs_7d": 8.56958631294711,
+   "flow_7d": 4.237931783455296,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 85,
+   "price_7d": -7.01036539574419,
+   "price_ex_longs_7d": -7.01036539574419,
+   "flow_7d": -3.5091018424101823,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 86,
+   "price_7d": -30.67774234379791,
+   "price_ex_longs_7d": -30.67774234379791,
+   "flow_7d": -17.08184829374486,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 87,
+   "price_7d": 7.192457350567971,
+   "price_ex_longs_7d": 7.192457350567971,
+   "flow_7d": 3.5692053627203197,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 88,
+   "price_7d": 1.6780170693153185,
+   "price_ex_longs_7d": 1.6780170693153185,
+   "flow_7d": 0.8915220085918386,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 89,
+   "price_7d": -1.909096954246714,
+   "price_ex_longs_7d": -1.909096954246714,
+   "flow_7d": -0.9008845498454997,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 90,
+   "price_7d": -6.025524574309527,
+   "price_ex_longs_7d": -6.025524574309527,
+   "flow_7d": -3.5489239790100338,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 91,
+   "price_7d": -5.6806865734815855,
+   "price_ex_longs_7d": -5.6806865734815855,
+   "flow_7d": -2.8216818685515057,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 92,
+   "price_7d": 14.392860266523755,
+   "price_ex_longs_7d": 14.392860266523755,
+   "flow_7d": 7.011343440284919,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 93,
+   "price_7d": -3.068686862841574,
+   "price_ex_longs_7d": -3.068686862841574,
+   "flow_7d": -2.8404332896822413,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 94,
+   "price_7d": -6.995511436815216,
+   "price_ex_longs_7d": -6.995511436815216,
+   "flow_7d": -3.5136333310111154,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 95,
+   "price_7d": -38.577968751006395,
+   "price_ex_longs_7d": -38.577968751006395,
+   "flow_7d": -21.44247397516216,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 96,
+   "price_7d": -12.376901891921344,
+   "price_ex_longs_7d": -12.376901891921344,
+   "flow_7d": -6.32768625598313,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 97,
+   "price_7d": 14.220959197679427,
+   "price_ex_longs_7d": 5.662267732013593,
+   "flow_7d": 1.8090972761963546,
+   "long_cap_used_pct": 38.82635256489326
+  },
+  {
+   "netuid": 98,
+   "price_7d": -8.022843305769179,
+   "price_ex_longs_7d": -8.022843305769179,
+   "flow_7d": -4.032415916269843,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 99,
+   "price_7d": 6.200497440443353,
+   "price_ex_longs_7d": 6.200497440443353,
+   "flow_7d": 3.140028558882377,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 100,
+   "price_7d": -0.1393707712190828,
+   "price_ex_longs_7d": -0.1393707712190828,
+   "flow_7d": -0.013574111762604304,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 101,
+   "price_7d": 0.4310760466172292,
+   "price_ex_longs_7d": 0.4310760466172292,
+   "flow_7d": 0.2720057678476822,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 102,
+   "price_7d": -12.495924278091831,
+   "price_ex_longs_7d": -12.495924278091831,
+   "flow_7d": -6.396605122885818,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 103,
+   "price_7d": -4.050154044916776,
+   "price_ex_longs_7d": -4.050154044916776,
+   "flow_7d": -1.9873014429378881,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 104,
+   "price_7d": -13.603080386262379,
+   "price_ex_longs_7d": -13.603080386262379,
+   "flow_7d": -6.972427913799845,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 105,
+   "price_7d": 5.9583229623134,
+   "price_ex_longs_7d": 5.9583229623134,
+   "flow_7d": 2.991249073784858,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 106,
+   "price_7d": -5.435246661329507,
+   "price_ex_longs_7d": -5.435246661329507,
+   "flow_7d": -2.689969950439772,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 107,
+   "price_7d": 4.3624679421104595,
+   "price_ex_longs_7d": 4.3624679421104595,
+   "flow_7d": 0.000507544462884433,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 108,
+   "price_7d": -12.12511403148655,
+   "price_ex_longs_7d": -12.12511403148655,
+   "flow_7d": -6.203150175468667,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 109,
+   "price_7d": 1.2704367376602077,
+   "price_ex_longs_7d": 1.2704367376602077,
+   "flow_7d": 0.6900272600933314,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 110,
+   "price_7d": -5.651541035263119,
+   "price_ex_longs_7d": -5.651541035263119,
+   "flow_7d": -6.8107333972086375,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 111,
+   "price_7d": -4.424216387126201,
+   "price_ex_longs_7d": -4.424216387126201,
+   "flow_7d": -2.1786644817050647,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 112,
+   "price_7d": -3.87673896183498,
+   "price_ex_longs_7d": -3.87673896183498,
+   "flow_7d": -3.475222854548692,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 113,
+   "price_7d": -9.00348047270565,
+   "price_ex_longs_7d": -9.00348047270565,
+   "flow_7d": -4.927593539025335,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 114,
+   "price_7d": -1.9430472201695137,
+   "price_ex_longs_7d": -4.918284068749235,
+   "flow_7d": -4.939286180003398,
+   "long_cap_used_pct": 15.393135468184791
+  },
+  {
+   "netuid": 115,
+   "price_7d": -0.4391252841191351,
+   "price_ex_longs_7d": -0.4391252841191351,
+   "flow_7d": -0.16190613912250892,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 116,
+   "price_7d": -19.351081907185662,
+   "price_ex_longs_7d": -20.010949706090997,
+   "flow_7d": -12.43698598031873,
+   "long_cap_used_pct": 4.400179156631898
+  },
+  {
+   "netuid": 117,
+   "price_7d": -4.092778168704836,
+   "price_ex_longs_7d": -4.092778168704836,
+   "flow_7d": -2.010572554884524,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 118,
+   "price_7d": -15.865926893097926,
+   "price_ex_longs_7d": -15.865926893097926,
+   "flow_7d": -8.210400350428547,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 119,
+   "price_7d": -0.40836695749401075,
+   "price_ex_longs_7d": -0.40836695749401075,
+   "flow_7d": -0.14651401970063532,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 120,
+   "price_7d": 3.8378353210959837,
+   "price_ex_longs_7d": -5.657632580077565,
+   "flow_7d": -4.120638176784153,
+   "long_cap_used_pct": 48.06426793063845
+  },
+  {
+   "netuid": 121,
+   "price_7d": -8.728014059266542,
+   "price_ex_longs_7d": -8.728014059266542,
+   "flow_7d": -4.400486396244167,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 122,
+   "price_7d": -4.25169019729622,
+   "price_ex_longs_7d": -4.25169019729622,
+   "flow_7d": -2.09194803698635,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 123,
+   "price_7d": 6.501524253854796,
+   "price_ex_longs_7d": 6.501524253854796,
+   "flow_7d": 3.2519183954674977,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 124,
+   "price_7d": 1.185473490491984,
+   "price_ex_longs_7d": -0.7158985557971009,
+   "flow_7d": -0.9013298111356893,
+   "long_cap_used_pct": 9.424061836359842
+  },
+  {
+   "netuid": 125,
+   "price_7d": -0.8989628428836882,
+   "price_ex_longs_7d": -0.8989628428836882,
+   "flow_7d": -0.39239778803717124,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 126,
+   "price_7d": -9.815857594987165,
+   "price_ex_longs_7d": -9.815857594987165,
+   "flow_7d": -4.976446550332683,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 127,
+   "price_7d": 0.6033144482919806,
+   "price_ex_longs_7d": 0.6033144482919806,
+   "flow_7d": 0.3583849685031969,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 128,
+   "price_7d": -0.5538786230137926,
+   "price_ex_longs_7d": -0.5538786230137926,
+   "flow_7d": -0.21950139808318278,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 129,
+   "price_7d": -22.493765678884703,
+   "price_ex_longs_7d": -22.493765678884703,
+   "flow_7d": -12.574441896366428,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 130,
+   "price_7d": 20.024760596393087,
+   "price_ex_longs_7d": 20.024760596393087,
+   "flow_7d": 11.462827028436571,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 131,
+   "price_7d": -8.846125520334203,
+   "price_ex_longs_7d": -8.846125520334203,
+   "flow_7d": -5.113679021291781,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 132,
+   "price_7d": -32.93340169119623,
+   "price_ex_longs_7d": -32.93340169119623,
+   "flow_7d": -18.728730315727752,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 133,
+   "price_7d": -41.010174445789936,
+   "price_ex_longs_7d": -41.010174445789936,
+   "flow_7d": -25.79689602891303,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 134,
+   "price_7d": 56.21903653491627,
+   "price_ex_longs_7d": 56.21903653491627,
+   "flow_7d": 25.273652206324645,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 135,
+   "price_7d": 11.24850721699815,
+   "price_ex_longs_7d": 11.24850721699815,
+   "flow_7d": 8.646592783454992,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 136,
+   "price_7d": -3.5239990418941436,
+   "price_ex_longs_7d": -3.5239990418941436,
+   "flow_7d": -0.537593240050372,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 137,
+   "price_7d": -47.06245413615382,
+   "price_ex_longs_7d": -47.06245413615382,
+   "flow_7d": -27.278828422090378,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 138,
+   "price_7d": 0.14153592352357247,
+   "price_ex_longs_7d": 0.14153592352357247,
+   "flow_7d": 0.12829846468510175,
+   "long_cap_used_pct": 0.0
+  },
+  {
+   "netuid": 139,
+   "price_7d": 53.14347382703808,
+   "price_ex_longs_7d": 53.14347382703808,
+   "flow_7d": 23.702274458477945,
+   "long_cap_used_pct": 0.0
+  }
+ ]
+}

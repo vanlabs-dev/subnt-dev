@@ -1,0 +1,20 @@
+{
+ "block": 9780504,
+ "subnets": 140,
+ "lifted_tao_long": {
+  "exact": 140,
+  "max_abs_rao": 0
+ },
+ "lifted_tao_short": {
+  "exact": 140,
+  "max_abs_rao": 0
+ },
+ "tao_in_pool": {
+  "exact": 140,
+  "max_abs_rao": 0
+ },
+ "alpha_in_pool": {
+  "exact": 140,
+  "max_abs_rao": 0
+ }
+}

@@ -1,0 +1,197 @@
+{
+ "block": 9780255,
+ "rows": [
+  {
+   "netuid": 1,
+   "lift_pct_pool": 0.004772392745034727,
+   "sale_over_L": 1.3137197915377727,
+   "price_drop_to_uncloseable_pct": 23.88087548164356,
+   "interest_runway_years": 7.29844328632096,
+   "age_days": 0.19319444444444445
+  },
+  {
+   "netuid": 1,
+   "lift_pct_pool": 0.6559181909915851,
+   "sale_over_L": 4.235296208047371,
+   "price_drop_to_uncloseable_pct": 76.72839954492083,
+   "interest_runway_years": 23.529423378040953,
+   "age_days": 0.8509722222222222
+  },
+  {
+   "netuid": 3,
+   "lift_pct_pool": 0.13893922788943572,
+   "sale_over_L": 12.115360516977628,
+   "price_drop_to_uncloseable_pct": 91.84527841084893,
+   "interest_runway_years": 67.30755842765349,
+   "age_days": 3.919722222222222
+  },
+  {
+   "netuid": 3,
+   "lift_pct_pool": 7.845452164940137,
+   "sale_over_L": 1.5027689336768393,
+   "price_drop_to_uncloseable_pct": 34.97521065718411,
+   "interest_runway_years": 8.348716298204662,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 8,
+   "lift_pct_pool": 0.00026063758492236085,
+   "sale_over_L": 5.015869153304087,
+   "price_drop_to_uncloseable_pct": 80.06342004847993,
+   "interest_runway_years": 27.86593974057826,
+   "age_days": 0.6247222222222222
+  },
+  {
+   "netuid": 13,
+   "lift_pct_pool": 8.780997529457894,
+   "sale_over_L": 1.1113767222402458,
+   "price_drop_to_uncloseable_pct": 10.495064308114376,
+   "interest_runway_years": 6.174315123556921,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 17,
+   "lift_pct_pool": 7.01463708291121,
+   "sale_over_L": 1.3615555634508756,
+   "price_drop_to_uncloseable_pct": 27.600630170949948,
+   "interest_runway_years": 7.564197574727086,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 22,
+   "lift_pct_pool": 8.827616672767885,
+   "sale_over_L": 2.1077930481012723,
+   "price_drop_to_uncloseable_pct": 55.49558144523743,
+   "interest_runway_years": 11.709961378340402,
+   "age_days": 0.3161111111111111
+  },
+  {
+   "netuid": 44,
+   "lift_pct_pool": 0.2653474228373847,
+   "sale_over_L": 11.09445428811455,
+   "price_drop_to_uncloseable_pct": 91.1729997013906,
+   "interest_runway_years": 61.635857156191946,
+   "age_days": 0.8509722222222222
+  },
+  {
+   "netuid": 51,
+   "lift_pct_pool": 0.00073987993284454,
+   "sale_over_L": 4.468819825581065,
+   "price_drop_to_uncloseable_pct": 77.62311715965463,
+   "interest_runway_years": 24.826776808783695,
+   "age_days": 0.46444444444444444
+  },
+  {
+   "netuid": 51,
+   "lift_pct_pool": 0.3306781172457741,
+   "sale_over_L": 17.061397749043483,
+   "price_drop_to_uncloseable_pct": 94.39117927903595,
+   "interest_runway_years": 94.78554305024157,
+   "age_days": 0.8509722222222222
+  },
+  {
+   "netuid": 56,
+   "lift_pct_pool": 5.463485798451046,
+   "sale_over_L": 1.546097072024144,
+   "price_drop_to_uncloseable_pct": 36.42835680223682,
+   "interest_runway_years": 8.58942817791191,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 60,
+   "lift_pct_pool": 0.00669788532399606,
+   "sale_over_L": 5.994978094347283,
+   "price_drop_to_uncloseable_pct": 83.32333457459174,
+   "interest_runway_years": 33.30543385748491,
+   "age_days": 3.953611111111111
+  },
+  {
+   "netuid": 64,
+   "lift_pct_pool": 2.384254518318179,
+   "sale_over_L": 1.7875383263614713,
+   "price_drop_to_uncloseable_pct": 44.667856524213114,
+   "interest_runway_years": 9.930768479785952,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 66,
+   "lift_pct_pool": 0.4599138189753146,
+   "sale_over_L": 31.506940598914348,
+   "price_drop_to_uncloseable_pct": 97.2091778763661,
+   "interest_runway_years": 175.03855888285747,
+   "age_days": 3.9209722222222223
+  },
+  {
+   "netuid": 68,
+   "lift_pct_pool": 4.684145872263596,
+   "sale_over_L": 2.1163500620659836,
+   "price_drop_to_uncloseable_pct": 54.26521289847417,
+   "interest_runway_years": 11.75750034481102,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 75,
+   "lift_pct_pool": 2.5079483470353994,
+   "sale_over_L": 3.0042751661286524,
+   "price_drop_to_uncloseable_pct": 67.79888825644784,
+   "interest_runway_years": 16.690417589603623,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 81,
+   "lift_pct_pool": 6.088532723445501,
+   "sale_over_L": 1.4204130629917104,
+   "price_drop_to_uncloseable_pct": 30.614866583880264,
+   "interest_runway_years": 7.891183683287282,
+   "age_days": 0.8372222222222222
+  },
+  {
+   "netuid": 82,
+   "lift_pct_pool": 0.5931883531876453,
+   "sale_over_L": 8.602389855489992,
+   "price_drop_to_uncloseable_pct": 88.76972482389655,
+   "interest_runway_years": 47.791054752722175,
+   "age_days": 0.004583333333333333
+  },
+  {
+   "netuid": 97,
+   "lift_pct_pool": 3.8826352564893267,
+   "sale_over_L": 9.102570755422175,
+   "price_drop_to_uncloseable_pct": 91.78381244615656,
+   "interest_runway_years": 50.569837530123195,
+   "age_days": 3.9130555555555557
+  },
+  {
+   "netuid": 114,
+   "lift_pct_pool": 1.539313546818479,
+   "sale_over_L": 10.437968603962917,
+   "price_drop_to_uncloseable_pct": 91.51039615777074,
+   "interest_runway_years": 57.98871446646065,
+   "age_days": 0.1498611111111111
+  },
+  {
+   "netuid": 116,
+   "lift_pct_pool": 0.4400179156631898,
+   "sale_over_L": 8.261072155586328,
+   "price_drop_to_uncloseable_pct": 88.18379671162987,
+   "interest_runway_years": 45.89484530881293,
+   "age_days": 5.906527777777778
+  },
+  {
+   "netuid": 120,
+   "lift_pct_pool": 4.806426793063845,
+   "sale_over_L": 4.471594533222784,
+   "price_drop_to_uncloseable_pct": 80.3102787883771,
+   "interest_runway_years": 24.842191851237686,
+   "age_days": 3.953611111111111
+  },
+  {
+   "netuid": 124,
+   "lift_pct_pool": 0.9424061836359843,
+   "sale_over_L": 4.8698698983375595,
+   "price_drop_to_uncloseable_pct": 79.98637627701584,
+   "interest_runway_years": 27.054832768542,
+   "age_days": 0.40944444444444444
+  }
+ ]
+}

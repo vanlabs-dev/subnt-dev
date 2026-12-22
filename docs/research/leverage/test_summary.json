@@ -1,0 +1,47 @@
+{
+ "buy-long open": {
+  "tested": 12,
+  "clean": 4,
+  "move_range_pct": [
+   3.321,
+   20.319
+  ],
+  "worst_abs_error_clean_pct_of_price": 3.162442645532337e-05,
+  "worst_abs_error_all_pct_of_price": 0.7841683425567014,
+  "events": []
+ },
+ "buy-long close": {
+  "tested": 11,
+  "clean": 8,
+  "move_range_pct": [
+   -0.905,
+   0.375
+  ],
+  "worst_abs_error_clean_pct_of_price": 8.079454462128766e-05,
+  "worst_abs_error_all_pct_of_price": 0.4187645878707347,
+  "events": [
+   "BuyLongClosed",
+   "InterestCharged",
+   "LongInterestCharged",
+   "PositionClosed",
+   "ShortLiftReturned",
+   "ShortSqueezeBurned"
+  ]
+ },
+ "short close": {
+  "tested": 30,
+  "clean": 23,
+  "move_range_pct": [
+   0.238,
+   7.246
+  ],
+  "worst_abs_error_clean_pct_of_price": 0.003710329352513142,
+  "worst_abs_error_all_pct_of_price": 4.528010434176554,
+  "events": [
+   "InterestCharged",
+   "PositionClosed",
+   "ShortLiftReturned",
+   "ShortSqueezeBurned"
+  ]
+ }
+}
