@@ -20,6 +20,36 @@ _Avoid_: Hermes, the bot, the agent
 The page that compares every Bittensor subnet side by side, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
 _Avoid_: Dashboard, board
 
+## Chain
+
+**Spec**:
+The version of the chain's runtime that produced a block. Every **Pass** records it.
+_Avoid_: Runtime version, release, chain version
+
+**Upgrade**:
+The block at which a new **Spec** goes live. Testnet runs each spec before the main chain does.
+_Avoid_: Runtime upgrade, release, fork
+
+**Shape change**:
+An **Upgrade** that changes, renames or removes something **subnt-dev** reads: a storage item, a runtime view, an event or a constant. An addition is not a shape change.
+_Avoid_: Breaking change, schema change
+
+**Meaning change**:
+An **Upgrade** that changes what something **subnt-dev** reads means while its shape stays the same, as when flow rank began to weigh pool size.
+_Avoid_: Logic change, semantic drift
+
+**Reviewed spec**:
+The newest **Spec** whose changes the owner has accepted by merging a review. It can run ahead of the live spec when testnet showed the upgrade first.
+_Avoid_: Supported spec, grounded spec, pinned spec
+
+**Unreviewed**:
+A figure whose source changed in an **Upgrade** past the **Reviewed spec**. It still shows, marked.
+_Avoid_: Unverified, suspect, stale
+
+**Break**:
+The **Upgrade** at which a raw chain reading changed its meaning, so a 7d or 30d figure whose window crosses it compares unlike values. The figure still shows, marked, until its window has passed the break.
+_Avoid_: Discontinuity, reset
+
 ## Screener
 
 **Subnet view**:
