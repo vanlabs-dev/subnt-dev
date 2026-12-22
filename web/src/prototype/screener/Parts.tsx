@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import { STATUS_TEXT, fmt, statusNote } from '../columns';
 import type { Fig, Pass, Point } from '../types';
+import { T } from './tokens';
 
-// Data colours. Chrome carries no hue; only these do.
+// Colours for SVG and canvas code, named by use. Values come from tokens.ts.
 export const C = {
-  up: '#50b584', down: '#dd7577', warn: '#e4ac59',
-  ink: '#eeeeee', mute: '#b4b4b4', faint: '#808080', ring: '#6e6e6e',
-  bg: '#111111', disc: '#2a2a2a', discEmpty: '#222222',
+  up: T.up, down: T.down, warn: T.warn,
+  ink: T.ink, mute: T.mute, faint: T.faint, ring: T.ring,
+  bg: T.map, bgLow: T.mapLow, disc: T.rule, discEmpty: T.elev,
 };
 
 export const signed = (v: number | null) => fmt(v, 'signedPct');

@@ -6,6 +6,7 @@ import { market } from '../market';
 import type { Pass } from '../types';
 import { useWatchlist } from '../useWatchlist';
 import './map-marks.css';
+import { tokenVars } from './tokens';
 import { NetworkBand } from './Band';
 import { MarketMap, type Rect } from './Map';
 import { RailLists, searchRows, type Tab } from './Rail';
@@ -183,6 +184,7 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
     <div
       ref={rootRef}
       className={`mm${phone ? ' is-phone' : ''}${reduced ? ' is-reduced' : ''}`}
+      style={tokenVars}
       onPointerDown={() => { if (kbd) setKbd(false); }}
       onPointerMove={(e) => { if (kbd && e.pointerType === 'mouse') setKbd(false); }}
     >

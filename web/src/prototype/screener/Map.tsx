@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant } from '../market';
 import type { Pass } from '../types';
 import { PLAIN_D, discD, outerR, type Logos, type MarkIn, type MarkRenderer, type MarkState } from './Marks';
-import { StatusMark, signed } from './Parts';
+import { C, StatusMark, signed } from './Parts';
 
 export type Rect = { l: number; t: number; r: number; b: number };
 type View = { k: number; tx: number; ty: number };
@@ -408,7 +408,7 @@ export function MarketMap({
         </button>
         {phone && (
           <button type="button" aria-label="Map key" aria-expanded={key} className={key ? 'is-on' : ''} onClick={() => setKey(!key)}>
-            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden><circle cx="9" cy="11" r="5.5" fill="#2a2a2a" stroke="#6e6e6e" /><circle cx="13.5" cy="6.5" r="2.6" fill="#e4ac59" stroke="#111" /></svg>
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden><circle cx="9" cy="11" r="5.5" fill={C.disc} stroke={C.ring} /><circle cx="13.5" cy="6.5" r="2.6" fill={C.warn} stroke={C.bg} /></svg>
           </button>
         )}
       </div>
@@ -449,13 +449,13 @@ function Legend({ unplotted, note }: { unplotted: number; note: string }) {
       </span>
       <span className="mm-legend-i">
         <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden>
-          <circle cx="8" cy="9" r="6" className="mm-lg-disc is-risk" /><circle cx="12.2" cy="4.8" r="4.5" fill="#111" /><circle cx="12.2" cy="4.8" r="3" fill="#e4ac59" />
+          <circle cx="8" cy="9" r="6" className="mm-lg-disc is-risk" /><circle cx="12.2" cy="4.8" r="4.5" fill={C.bg} /><circle cx="12.2" cy="4.8" r="3" fill={C.warn} />
         </svg>
         red signals, count on the badge
       </span>
       <span className="mm-legend-i">
         <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden>
-          <circle cx="9" cy="8" r="4" className="mm-lg-disc" /><circle cx="9" cy="8" r="7" fill="none" stroke="#eeeeee" />
+          <circle cx="9" cy="8" r="4" className="mm-lg-disc" /><circle cx="9" cy="8" r="7" fill="none" stroke={C.ink} />
         </svg>
         watchlist
       </span>

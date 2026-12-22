@@ -72,7 +72,7 @@ function QuadMini({ row }: { row: MarketRow }) {
     <div className="mm-qmini">
       <svg viewBox="0 0 100 100" width="92" height="92" aria-hidden>
         {QCELL.map(([k, x, y]) => (
-          <rect key={k} x={x + 0.5} y={y + 0.5} width="49" height="49" fill={k === q ? '#222222' : y ? '#141414' : '#111111'} stroke="#2a2a2a" />
+          <rect key={k} x={x + 0.5} y={y + 0.5} width="49" height="49" fill={k === q ? C.discEmpty : y ? C.bgLow : C.bg} stroke={C.disc} />
         ))}
         <circle cx={px} cy={py} r="6.5" fill={C.bg} />
         <circle cx={px} cy={py} r="4" fill={C.disc} stroke={risk ? C.warn : C.ink} strokeWidth={risk ? 1.5 : 1} />
@@ -99,7 +99,7 @@ export function SubnetView({ row, pass, logo, starred, onStar, onClose, backLabe
   const p0 = pts[0]?.price, pAt = pts[at]?.price;
   const chg = p0 && pAt != null ? ((pAt - p0) / p0) * 100 : null;
   const sh = s.shares;
-  const split: [string, number, string][] = [['Owner', sh.owner, '#eeeeee'], ['Validators', sh.validator, '#b4b4b4'], ['Miners', sh.miner, '#6e6e6e']];
+  const split: [string, number, string][] = [['Owner', sh.owner, C.ink], ['Validators', sh.validator, C.mute], ['Miners', sh.miner, C.ring]];
   const more: [string, number][] = [['Burn', sh.burn], ['Recycle', sh.recycle], ['Gamma', sh.gamma], ['Miner emission burned', sh.minerBurned]];
   const changes = pass.changes.filter((c) => c.netuid === s.netuid);
   const pct = (v: number) => `${Math.round(v * 100)}%`;

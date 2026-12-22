@@ -1,27 +1,10 @@
 /* PROTOTYPE, throwaway (issue #15). "Map with rail" on the research tokens. Every rule under .mm.
-   Neutral gray chrome, no hue, no blur, no shadow, no gradient, square panels. Colour only on data. */
+   Neutral gray chrome, no hue, no blur, no shadow, no gradient, square panels. Colour only on data.
+   Colour values live in tokens.ts only; they arrive here as --mm-* properties on the .mm root. */
 
 .mm {
   --mm-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mm-mono: ui-monospace, Menlo, monospace;
-  --mm-map: #111111;
-  --mm-map-low: #141414;
-  --mm-surface: #191919;
-  --mm-elev: #222222;
-  --mm-rule: #2a2a2a;
-  --mm-edge: #3a3a3a;
-  --mm-grid: #1c1c1c;
-  --mm-ink: #eeeeee;
-  --mm-mute: #b4b4b4;
-  --mm-faint: #808080;
-  --mm-ring: #6e6e6e;
-  --mm-up: #50b584;
-  --mm-down: #dd7577;
-  --mm-warn: #e4ac59;
-  --mm-up-bg: #162c20;
-  --mm-down-bg: #381e1e;
-  --mm-warn-bg: #2e2414;
-  --mm-focus: #70b8ff;
   --mm-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --mm-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   position: fixed;
@@ -64,8 +47,8 @@
 .mm-map.has-sel .mm-marks { opacity: 0.35; }
 .mm-map.has-focus .mm-marks { opacity: 0.6; }
 .mm-cut { fill: var(--mm-map); }
-.mm-disc { fill: #2a2a2a; }
-.mm-disc.is-empty { fill: #222222; }
+.mm-disc { fill: var(--mm-rule); }
+.mm-disc.is-empty { fill: var(--mm-elev); }
 .mm-marks image.is-light, .mm-raised image.is-light { filter: brightness(0.9); }
 .mm-disc-n { font-size: 10px; font-weight: 500; fill: var(--mm-mute); text-anchor: middle; }
 .mm-ring { fill: none; stroke: var(--mm-ring); }
@@ -74,7 +57,7 @@
 .mm-watch { fill: none; stroke: var(--mm-ink); stroke-width: 1; }
 .mm-sel { fill: none; stroke: var(--mm-ink); stroke-width: 2; }
 .mm-badge { fill: var(--mm-warn); }
-.mm-badge-n { font-size: 10px; font-weight: 600; fill: #111111; text-anchor: middle; }
+.mm-badge-n { font-size: 10px; font-weight: 600; fill: var(--mm-map); text-anchor: middle; }
 .mm-face { transition: opacity 180ms ease-out; }
 .mm-face.is-off { opacity: 0; }
 .mm-dot-pin { fill: none; stroke: var(--mm-mute); stroke-width: 1.25; }
@@ -135,7 +118,7 @@
 .mm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 12px; color: var(--mm-mute); }
 .mm-legend-i { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .mm-legend-i.is-note { color: var(--mm-faint); }
-.mm-lg-disc { fill: #2a2a2a; stroke: var(--mm-ring); stroke-width: 1; }
+.mm-lg-disc { fill: var(--mm-rule); stroke: var(--mm-ring); stroke-width: 1; }
 .mm-lg-disc.is-risk { stroke: var(--mm-warn); stroke-width: 1.5; }
 .mm-map-key { position: absolute; z-index: 5; width: 230px; animation: mm-tip-in 150ms var(--mm-ease); }
 .mm-map-key .mm-legend { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; background: var(--mm-elev); border: 1px solid var(--mm-edge); }
@@ -338,7 +321,7 @@ ul.mm-rule { margin: 0 14px 12px; padding: 8px 10px 8px 26px; }
   background: none; font-size: 12px; font-weight: 500; transition: background-color 150ms ease-out;
 }
 .mm-sub-title { display: flex; align-items: center; gap: 10px; }
-.mm-sub-logo { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2a2a2a; border: 1px solid var(--mm-ring); font-size: 11px; font-weight: 500; color: var(--mm-mute); }
+.mm-sub-logo { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--mm-rule); border: 1px solid var(--mm-ring); font-size: 11px; font-weight: 500; color: var(--mm-mute); }
 .mm-sub-logo img { width: 100%; height: 100%; object-fit: cover; }
 .mm-sub-title h2 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
 .mm-sn.is-big { font-size: 12px; padding: 2px 6px; border: 1px solid var(--mm-rule); color: var(--mm-mute); }

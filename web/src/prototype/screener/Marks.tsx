@@ -26,7 +26,7 @@ export function outerR(m: MarkIn, r: number, state: MarkState) {
   return o + 1.5;
 }
 
-// Disc of radius r: #111 cutout, logo (or empty disc, or plain), ring, watch ring, selection ring, risk badge.
+// Disc of radius r: map-colour cutout, logo (or empty disc, or plain), ring, watch ring, selection ring, risk badge.
 export function Disc({ m, r, plain, state }: { m: MarkIn; r: number; plain?: boolean; state: MarkState }) {
   const risk = m.reds > 0;
   const rw = risk ? 1.5 : 1;
