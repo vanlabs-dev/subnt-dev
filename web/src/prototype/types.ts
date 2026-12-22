@@ -24,6 +24,11 @@ export type Subnet = {
   depth: { buyTao: number; sellTao: number };
   shares: { owner: number; validator: number; miner: number; burn: number; recycle: number; gamma: number; minerBurned: number };
   history: { daily: Point[]; hourly: Point[] };
+  // values at the pass about 24h earlier, for 24h signals
+  prev24h?: {
+    flowRank: number | null; gateMult: number | null; openShortsPct: number | null;
+    pruneRank: number | null; price: number | null; flags: FlagKey[];
+  };
 };
 
 export type Change = {

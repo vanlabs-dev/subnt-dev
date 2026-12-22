@@ -46,7 +46,11 @@ for s in subs:
     for k in ("flow7","flow30"): cols[k]["note"]="window opens 2026-12-22 18:00 UTC" if k=="flow7" else "window opens 2027-01-14"
     if s["immune"]: cols["pruneRank"]={"v":None,"s":"blank","note":"immune"}
     cols["immune"]=s["immune"]
-    out.append({"netuid":s["netuid"],"name":s["name"],"symbol":s["symbol"],"registeredAt":s["registeredAt"],"ageDays":s["ageDays"],"cols":cols,"flags":s["flags"],"depth":s["depth"],"shares":s["shares"],"history":s["history"]})
+    c=s["c"]
+    prev={"flowRank":max(1,c["flowRank"]+random.choice([0,0,0,-5,5,-25,30])),"gateMult":min(1,c["gateMult"]+random.choice([0,0,0,0.15])),
+          "openShortsPct":max(0,c["openShortsPct"]-random.choice([0,0,0,1.4])),"pruneRank":c["pruneRank"],"price":c["price"]/(1+random.gauss(0,0.04)),
+          "flags":[f for f in s["flags"] if random.random()<0.85]}
+    out.append({"prev24h":prev,"netuid":s["netuid"],"name":s["name"],"symbol":s["symbol"],"registeredAt":s["registeredAt"],"ageDays":s["ageDays"],"cols":cols,"flags":s["flags"],"depth":s["depth"],"shares":s["shares"],"history":s["history"]})
 inj=[]
 def put(n,k,st,note):
     out[n]["cols"][k].update({"s":st,"note":note,"injected":True}); inj.append(f"netuid {out[n]['netuid']} {k}: {st}")
