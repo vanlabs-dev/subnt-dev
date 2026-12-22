@@ -1,4 +1,4 @@
-// PROTOTYPE, throwaway (map-marks). Shared mark parts: the logo index, the disc with its rings and
+// PROTOTYPE, throwaway (issue #15). Shared mark parts: the logo index, the disc with its rings and
 // risk badge, and the renderer contract each variant fills in (MarksAll, MarksReveal, MarksNotable).
 import { useEffect, useState, type ReactNode } from 'react';
 

@@ -1,7 +1,7 @@
-// PROTOTYPE, throwaway (map-marks). Rail: search, then three tabs of compact charted items. Same content as Variant I.
+// PROTOTYPE, throwaway (issue #15). Rail: search, then three tabs of compact charted items. Same content as Variant I.
 import { useMemo, useState } from 'react';
-import { RED_LABEL, RED_RULES, RISK_FLAGS, TURN, QUADRANT_LABEL, type Market, type MarketRow, type RedKind } from '../../prototype/market';
-import type { Pass } from '../../prototype/types';
+import { RED_LABEL, RED_RULES, RISK_FLAGS, TURN, QUADRANT_LABEL, type Market, type MarketRow, type RedKind } from '../market';
+import type { Pass } from '../types';
 import { RiskPips, Spark, Star, StarIcon, StatusMark, signed } from './Parts';
 
 export type Tab = 'turn' | 'red' | 'watch';

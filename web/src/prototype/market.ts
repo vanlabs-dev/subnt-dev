@@ -4,7 +4,9 @@ import { FLAGS } from './columns';
 import type { FlagKey, Pass, Subnet } from './types';
 
 export const MIN_AGE_DAYS = 14;
-export const RISK_FLAGS: FlagKey[] = ['ownerShareHigh', 'gammaDiverted', 'emissionBurnHigh', 'emissionOff', 'transfersOff', 'contested'];
+// Owner share high is left out: it fires on about a third of subnets, so it would drown the signal (owner, 2026-12-22).
+// It stays a flag in the Subnet view.
+export const RISK_FLAGS: FlagKey[] = ['gammaDiverted', 'emissionBurnHigh', 'emissionOff', 'transfersOff', 'contested'];
 
 // ---------- Turning points ----------
 export type TurnKind = 'turningUp' | 'turningDown' | 'flowTurning' | 'gateOpening' | 'squeeze';

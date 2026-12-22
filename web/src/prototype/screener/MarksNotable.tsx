@@ -1,4 +1,4 @@
-// PROTOTYPE, throwaway (map-marks). Variant 3, "Notable logos": a logo disc only for subnets the rail
+// PROTOTYPE, throwaway (issue #15). Variant 3, "Notable logos": a logo disc only for subnets the rail
 // lists (any turn, any red signal, or on the watchlist) plus the 12 largest by pool TAO. Every other
 // subnet is a plain 8px disc at every zoom.
 import { Disc, PLAIN_D, type MarkRenderer } from './Marks';

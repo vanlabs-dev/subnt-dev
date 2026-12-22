@@ -1,10 +1,10 @@
-// PROTOTYPE, throwaway (map-marks). The "Map with rail" shell copied from Variant I: the market map fills
+// PROTOTYPE, throwaway (issue #15). The "Map with rail" shell copied from Variant I: the market map fills
 // the viewport, the network band sits flush on top, the rail flush on the right with Turning points, Red flags
 // and the Watchlist. On a phone the rail is a bottom sheet with three snaps. Only the marks differ per variant.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { market } from '../../prototype/market';
-import type { Pass } from '../../prototype/types';
-import { useWatchlist } from '../../prototype/useWatchlist';
+import { market } from '../market';
+import type { Pass } from '../types';
+import { useWatchlist } from '../useWatchlist';
 import './map-marks.css';
 import { NetworkBand } from './Band';
 import { MarketMap, type Rect } from './Map';

@@ -1,8 +1,8 @@
-// PROTOTYPE, throwaway (map-marks). Shared bits for the restyled "Map with rail": palette, sparkline,
+// PROTOTYPE, throwaway (issue #15). Shared bits for the restyled "Map with rail": palette, sparkline,
 // status mark, star. Copied from Variant I and moved to the neutral research tokens.
 import { useState } from 'react';
-import { STATUS_TEXT, fmt, statusNote } from '../../prototype/columns';
-import type { Fig, Pass, Point } from '../../prototype/types';
+import { STATUS_TEXT, fmt, statusNote } from '../columns';
+import type { Fig, Pass, Point } from '../types';
 
 // Data colours. Chrome carries no hue; only these do.
 export const C = {

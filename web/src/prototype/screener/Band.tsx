@@ -1,6 +1,6 @@
-// PROTOTYPE, throwaway (map-marks). Network band: one flush opaque bar, same cells as Variant I.
-import type { MarketRow, Network } from '../../prototype/market';
-import type { Pass } from '../../prototype/types';
+// PROTOTYPE, throwaway (issue #15). Network band: one flush opaque bar, same cells as Variant I.
+import type { MarketRow, Network } from '../market';
+import type { Pass } from '../types';
 import { StatusMark, ago, signed } from './Parts';
 
 const AT_CAP = 90;

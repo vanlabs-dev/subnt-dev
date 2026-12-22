@@ -1,9 +1,9 @@
-// PROTOTYPE, throwaway (map-marks). Subnet view: replaces the rail content, chart first,
+// PROTOTYPE, throwaway (issue #15). Subnet view: replaces the rail content, chart first,
 // then why it is on the page, its quadrant, and the grouped figures with status marks.
 import { useEffect, useRef, useState } from 'react';
-import { COLUMNS, FLAGS, GROUPS, fmt } from '../../prototype/columns';
-import { QUADRANT_LABEL, RED_LABEL, RED_RULES, RISK_FLAGS, TURN, type MarketRow, type Quadrant, type RedKind } from '../../prototype/market';
-import type { Change, Pass, Point } from '../../prototype/types';
+import { COLUMNS, FLAGS, GROUPS, fmt } from '../columns';
+import { QUADRANT_LABEL, RED_LABEL, RED_RULES, RISK_FLAGS, TURN, type MarketRow, type Quadrant, type RedKind } from '../market';
+import type { Change, Pass, Point } from '../types';
 import { C, Star, StatusMark, priceText, signed } from './Parts';
 
 function ruleFor(k: RedKind): string {

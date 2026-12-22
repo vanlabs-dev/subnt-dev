@@ -1,10 +1,10 @@
-// PROTOTYPE, throwaway (map-marks). Market map: the canvas behind everything, copied from Variant I.
+// PROTOTYPE, throwaway (issue #15). Market map: the canvas behind everything, copied from Variant I.
 // X = 30d price change, Y = 7d price change, symlog per axis, outliers pinned to the edge with a label.
 // Pan by drag, zoom by wheel or pinch, reset. Hover (mouse) or tap (touch) shows the tip; click or a second tap opens.
 // The marks come from the variant's renderer; everything else is shared.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant } from '../../prototype/market';
-import type { Pass } from '../../prototype/types';
+import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant } from '../market';
+import type { Pass } from '../types';
 import { PLAIN_D, discD, outerR, type Logos, type MarkIn, type MarkRenderer, type MarkState } from './Marks';
 import { StatusMark, signed } from './Parts';
 
