@@ -2,18 +2,18 @@
 
 Research for [issue #23](https://github.com/vanlabs-dev/subnt-dev/issues/23). Map: [issue #1](https://github.com/vanlabs-dev/subnt-dev/issues/1). Terms: [`GLOSSARY.md`](../../GLOSSARY.md). Net flow terms: [issue #18](https://github.com/vanlabs-dev/subnt-dev/issues/18).
 
-Measured 2026-12-23, 08:50 to 10:30 UTC, head near block 9,780,600, spec 601. Evidence block 9,780,255 (2026-12-22 19:25 UTC).
+Measured 2026-12-22, 19:55 to 21:30 UTC, head blocks 9,780,417 to 9,780,760, spec 601. Evidence block 9,780,255 (2026-12-22 19:25 UTC).
 
 Citations are to Subtensor tag [`v601`][st] (commit `26b0fa5`). Paths drop `pallets/lending/src/` (`ln/`) and `pallets/subtensor/src/` (`st/`).
 
 ## Answer
 
-**There is no 7-day limit today.** Both sides launched with one (50,400 blocks, ended at a random block of day 8). Root raised both to one chain year at blocks 9,751,856 and 9,751,858 (2026-12-18 20:45 UTC), before any position reached day 7. No position has ever been ended by the chain. Nothing on the price forces a close either: there is no liquidation price for longs or shorts at spec 601.
+**There is no 7-day limit today.** Both sides launched with one (50,400 blocks, ended at a random block of day 8). Root raised both to one chain year at blocks 9,751,856 and 9,751,858 (2026-12-18 20:45 UTC), before any position reached day 7. No position has ever been ended by the chain. Nothing on the price forces a close either: there is no liquidation price for longs or shorts at spec 601. The earliest forced end of an open buying long is block 12,365,728, about mid-December 2027, unless root shortens the term again. Then every older position ends at once, at most 64 a block.
 
 - **Mechanics.** A buying long lifts TAO from the pool and spends it on the same pool's alpha. Pool TAO ends where it started, pool alpha falls, so the price rises with no money in. A close, a default and an expiry all put the pool back the same way: the price falls by what the long added, in one block. Longs pay a flat 18% a year; shorts pay the measured staker yield, scaled up to 200% as their cap fills. Confidence: high (source, and every open and close tested).
 - **Unwind price.** Exact formula from storage, below. Error against 41 real closes and 12 real opens: under 0.0001% of price where no other trade hit the subnet in that block, bar one at 0.004%. At block 9,780,255 the longs hold 9 prices up by more than 5%; the most is 16.9% (netuid 22), 16.8% (13), 15.0% (Teutonic, 3). Shorts hold prices down by up to 15.4% (netuid 140). Short form: price after the longs close is about `price * (1 - LongLiftTotal / SubnetTAO)^2`, within 0.35 points. Confidence: high.
-- **Why the 8 high-cap subnets look good.** Take the longs out and their 7d price minus Net flow 7d goes from a median +11.3 points to -1.7, the same as the other 131 subnets (-1.2). Teutonic goes from +19.0% to +1.2%, against a flow of 0.0%. One wallet opened 8 of these longs in one block, 30 blocks after the long cap rose to 10%. Confidence: high.
-- **History.** No large long has closed yet: of 11 buying longs that ended, the largest was 0.45% of its pool. So there is no record of a long-held price falling back, only the algebra and the tested small closes. The 12 large opens put the price up 3% to 20% in one block, and it held (median +10.2% at the last pass). Shorts over 1.5% of the pool lifted the price by about the size of the short at the close, then gave the gain back within a day (median +1.9% at 1 hour, -0.5% at 24 hours). Confidence: high for what happened, low as a guide to a first large long close.
+- **Why the 8 high-cap subnets look good.** Take the longs out and their 7d price minus Net flow 7d goes from a median +11.3 points to -1.7, the same as the other 131 subnets (-1.2). Teutonic goes from +19.0% to +1.2%, against a flow of 0.0%. One wallet opened 8 of these longs in one block, right after three parameter changes: long rate cap 100% to 18%, cover halved, long cap 5% to 10%. Confidence: high.
+- **History.** No large long has closed yet: through block 9,780,760, of 11 buying longs that ended, the largest was 0.45% of its pool. So there is no record of a long-held price falling back, only the algebra and the tested small closes. The 12 large opens put the price up 3% to 20% in one block, and it held (median +10.2% at the last pass). Shorts over 1.5% of the pool lifted the price by about the size of the short at the close, then gave the gain back within a day (median +1.9% at 1 hour, -0.5% at 24 hours). Confidence: high for what happened, low as a guide to a first large long close.
 - **Edge figures.** All but one come from the chain: the long-held premium, the short-held discount, carry, cap room, collateral, closeability and term. TaoStats is needed only for the liquidation ratio, already decided in [#9](https://github.com/vanlabs-dev/subnt-dev/issues/9). TaoStats `lifted_tao_long` and `lifted_tao_short` matched the chain to the rao on all 140 subnets (1 call used of 200).
 
 ## 1. Mechanics at spec 601
@@ -26,7 +26,7 @@ Read at the head (`head.py`):
 |---|---|---|
 | `IsShortingEnabled` | true | Shorts open |
 | `IsBuyLongingEnabled` | true | Buying longs open |
-| `IsLongingEnabled` | false | Plain longs (borrow TAO, keep it) are off. None has ever opened in the data |
+| `IsLongingEnabled` | false | Plain longs (borrow TAO, keep it) are off. Off at every daily sample since launch; none open |
 | `ShortFunding` | `Lift` | Every short lifts its alpha out of the pool |
 | `max_long_duration_blocks`, `max_short_duration_blocks` | 2,628,000 | One chain year (`BLOCKS_PER_YEAR`, [st/staking/lending.rs:53][slend]) |
 | Long cap `max_long_share_bps` | 1,000 | Lifted TAO of all longs at most 10% of pool TAO |
@@ -52,6 +52,24 @@ The effect on the pool: pool TAO ends where it started (`L` out, `L` back in by 
 - **Close by the holder:** settles interest, sells locked alpha for exactly `L` (no fee), puts `L` and the lifted alpha back into the pool, and returns the rest to the holder's stake ([ln/buy_longs.rs:244-390][bl]). If all the locked alpha would sell for less than `L`, the close is refused. `close_buy_long_v2` (new in 601) lets the holder add free TAO to cover the gap ([ln/buy_longs.rs:232-242,269-302][bl]).
 - **Expiry or default:** the pool keeps the alpha whose sale would pay `L`, or all of it, plus the lifted alpha. The rest goes back to the holder ([ln/buy_longs.rs:438-553][bl]). The pool ends in the same state as after a close: TAO unchanged, alpha up by the same amount. The holder takes the loss of the kept alpha either way.
 - **What forces a close:** only three things. A charge that leaves no collateral, the end of the term, or the subnet's dissolution ([ln/longs.rs:46-50][longs]; [ln/buy_longs.rs:416-426][bl]). **No price triggers a close.** There is no liquidation price.
+
+### Plain long
+
+Off now (`IsLongingEnabled` false at every daily sample since launch, `params_daily.json`) and none open at the head. It can be switched on by root at any time.
+
+- **Open:** locks collateral, lifts `L` and `a` in the pool's ratio, and pays `L` to the holder ([ln/longs.rs:5-8,819-914][longs]; [st/staking/lending.rs:933-947][slend]). The price does not move, but the pool is thinner. The chain's credited flow counts `L` as outflow ([ln/longs.rs:866-872][longs]; [st/coinbase/credited_flow.rs:269-274][cflow]).
+- **Close:** the holder pays back exactly `L` and the lifted alpha ([ln/longs.rs:922-981][longs]; [st/staking/lending.rs:949-966][slend]). On an unmoved pool the price does not move.
+- **Default or expiry:** the pool keeps the alpha whose sale would pay `L` and gets the lifted alpha back, but the TAO stays with the holder ([ln/longs.rs:46-50,666-708][longs]). This is the one lending path that takes TAO out of a pool for good. The price falls to `(wb / wq) * y / (x + a + kept)`.
+- Interest, cover, cap and term are shared with buying longs.
+
+### The price each trigger reads
+
+- **Long default or expiry** (both kinds): the kept alpha is sized by `sale_value`, the swap's own fee-free simulation of a sale on the live pool ([ln/longs.rs:152-154][longs]; [st/staking/lending.rs:402-431][slend]).
+- **Short expiry:** a full buy-back on the live pool with no slippage bound; a force settle if custody cannot pay ([ln/expiry.rs:16-26][expiry]).
+- **Short charge default:** custody buys back what it can on the live pool ([ln/interest.rs:42-58][interest]).
+- **Short rate stretch:** the slow cover price `ShortSlowPrice`, a 25-block average, never one-block spot ([ln/interest.rs:4-10][interest]).
+- **Dissolution:** shorts settle at the slow buy-back average `ShortSettlePrice`, or spot if it was never seeded ([ln/dissolution.rs:23-31,209-215][dis]).
+- **Opens:** the cap and cover are checked on the pool at the start of the block and on the live pool ([ln/longs.rs:16-22][longs]).
 
 ### Short
 
@@ -178,7 +196,7 @@ The largest short-held discounts: netuid 140 15.4%, 35 10.2%, 95 5.7%. Elsewhere
 
 ### Who holds them
 
-On 2026-12-21 at 23:19 UTC (block 9,774,227), 30 blocks after the long cap rose from 5% to 10%, one coldkey opened buying longs on 8 subnets in one block: 3, 13, 17, 56, 64, 68, 75 and 81. Together with 3 smaller ones it holds 11 of the 24 open buying longs. One decision by that holder would unwind 8 subnets at once.
+On 2026-12-21 at 23:19 UTC (block 9,774,227), one coldkey opened buying longs on 8 subnets in one block: 3, 13, 17, 56, 64, 68, 75 and 81. It came 48 blocks after the long rate cap fell from 100% to 18% and the long cover halved, and 30 blocks after the long cap rose from 5% to 10%. Parameter change, then a large open, then a price jump in the same block: that is the pattern to watch. Together with 3 smaller ones it holds 11 of the 24 open buying longs. One decision by that holder would unwind 8 subnets at once.
 
 ## 3. History since lending went live
 
@@ -189,7 +207,7 @@ Source: an hourly pass of every subnet from block 9,729,400 (2026-12-15 17:52 UT
 | Buying longs | 35 | 11 | 0 | 0.45% of pool (100 TAO, netuid 11) |
 | Shorts | 587 | 495 | 49 | 5.1% of pool |
 
-**No large long has ended.** So there is no record yet of a price held up by longs falling back. The tests above show what a close does: the price falls by the long-held premium of that position, in the block of the close.
+**No large long has ended**, through the last pass and through block 9,780,760 (`head_diff.py`). So there is no record yet of a price held up by longs falling back. The tests above show what a close does: the price falls by the long-held premium of that position, in the block of the close.
 
 **Speed.** A close is one extrinsic. All its effect lands in one block (12 seconds). There is no gradual unwind. An expiry, when one is due, fires at a random block in a one-day window, at most 64 a block.
 
@@ -211,7 +229,11 @@ Most opens are younger than 24 hours. The two older ones (netuid 120 and 97, 202
 
 Most of these were small new subnets (netuid 129 to 141). Read it as: a short close is a one-block push, not a turn.
 
-**Defaults, expiries, liquidations.** None in any block read. Expiry was impossible (see [Is there a 7-day limit?](#is-there-a-7-day-limit)). A default needs collateral exhausted by interest; the soonest any open buying long gets there at today's price is 6.2 years.
+**Defaults, expiries, dissolutions.** None. The 41 end blocks read held none, and none was possible over the window:
+
+- Expiry: no position reached day 7 before the raise (see [Is there a 7-day limit?](#is-there-a-7-day-limit)).
+- Charge default: a short opens with `C >= 3P` (4x cover). At the 200% rate cap, interest takes over 1.5 years to empty that; the window is 7 days. A buying long's interest over 7 days at the old 200% cap is 3.8% of `L`; the thinnest open long's locked alpha sells for 1.11 `L`.
+- Dissolution: `NetworkRegisteredAt` is unchanged on every netuid between blocks 9,729,400 and 9,780,400 (`dissolved.py`). Netuids 140, 141 and 142 were new registrations, not re-registrations.
 
 ## 4. Edge figures
 
@@ -227,11 +249,12 @@ What a trader needs for each trade on one subnet, and where it comes from. "Chai
 | Long | Carry | 18% a year on `L`, plus the 0.05% swap fee on the opening buy. `LendingRuntimeApi.market_v2` gives `long_base_rate_bps` | Chain |
 | Long | Cap room | `market_v2.long_cap_room` | Chain |
 | Long | Collateral needed | `LendingRuntimeApi.quote_open_buy_long(netuid, L, C)`: `required_alpha`, `alpha_bought` | Chain |
-| Long | Liquidation distance | None by price. Two figures replace it: **closeable headroom**, the fall in price before the locked alpha no longer sells for `L` (from 10.5% to 97% on the open longs today, median 79%), and **interest runway**, years until interest eats the collateral (6.2 to 175, median 25) | Chain: `quote_close_buy_long`, or `long_risk.py` |
+| Long | Liquidation distance | None by price. Two figures replace it: **closeable headroom**, the fall in price before the locked alpha no longer sells for `L` (from 10.5% to 97% on the open longs today, median 79%), and **interest runway**, years until interest eats the collateral (6.2 to 175, median 25, so the one-year term comes first) | Chain: `quote_close_buy_long`, or `long_risk.py` |
 | Long | Own exit | A close sells back what the open bought. On an unmoved pool the round trip is flat less fee and interest. The profit is only what others' buying added | Chain |
-| Long | Term left | `opened_at + max_long_duration_blocks - now` | Chain |
+| Long | Term left | `opened_at + max_long_duration_blocks - now`. Today every open long reaches its end before interest empties it. The earliest is block 12,365,728 | Chain |
 | Short | Carry | `market_v2.base_rate_bps` (measured staker yield, scaled up to 200% as the short cap fills), with at least 7 days charged on a holder's close | Chain |
 | Short | Collateral needed | `quote_open_short(netuid, q)`: `cover`, `min_collateral`, `proceeds` | Chain |
+| Short | Liquidation distance | None by price. **Closeable headroom**: the price rise before buying back `q` costs more than custody `C + P`, after which the holder's close is refused (232% to 816% on the open shorts today, median 320%). **Rate stretch**: the rise at which `q * slow price` passes `C + P` and the rate climbs toward 200%, about the same point | Chain: `quote_close_short` cost against `C + P`, or `short_risk.py` |
 | Short | Cap room | `market_v2.cap_room` | Chain |
 | Short | Squeeze limit | The shorts' own buy-back lifts the price by at most the short-held discount | Chain |
 | Short | Long overhang | The long-held premium is downside that a long close releases at once | Chain |
@@ -263,7 +286,7 @@ Scripts and data are in [`leverage/`](leverage/). Python with `substrate-interfa
 - `head.py`: switches, parameters and positions at the head.
 - `params_history.py` (`params_daily.json`), `bisect_field.py` (`field_changes.jsonl`): parameter history, and the block of each change with its event. `block_times.py` (`block_times.txt`): block times.
 - `series.py`, then `fill_nets.py` (netuids 141 to 160, added late), then `merge.py`: the hourly passes, in `series.jsonl.gz`. `ends.py` (`ends.json`): opens and ends between passes. A position is matched by subnet, opening block and size, because a coldkey swap re-keys it.
-- `unwind.py`: the formulas. `unwind_now.py` (`unwind_9780255.json`): every subnet at one block. `evidence.py` (`evidence_9780255.json`): 7d price, 7d price with longs out, Net flow 7d. `long_risk.py` (`long_risk_9780255.json`): closeable headroom and runway.
+- `unwind.py`: the formulas. `unwind_now.py` (`unwind_9780255.json`): every subnet at one block. `evidence.py` (`evidence_9780255.json`): 7d price, 7d price with longs out, Net flow 7d. `long_risk.py` (`long_risk_9780255.json`), `short_risk.py` (`short_risk_9780255.json`): closeable headroom, runway and stretch point. `dissolved.py`: re-registrations. `head_diff.py`: buying longs since the last pass.
 - `test_closes.py`, `test_opens.py`: the tests, each run as workers whose result lines `merge.py` gathers into `tests.jsonl`. `summarize_tests.py` (`test_summary.json`), `history.py` (`history.json`): errors and price paths.
 - `taostats_check.py`, `taostats_compare.py` (`taostats_compare.json`): the one TaoStats call and its comparison. The raw response is not kept.
 
@@ -290,3 +313,5 @@ The OTF archive took about 40 seconds a close test and OnFinality about 25. Neit
 [slend]: https://github.com/RaoFoundation/subtensor/blob/v601/pallets/subtensor/src/staking/lending.rs
 [stlib]: https://github.com/RaoFoundation/subtensor/blob/v601/pallets/subtensor/src/lib.rs
 [bal]: https://github.com/RaoFoundation/subtensor/blob/v601/pallets/swap/src/pallet/balancer.rs
+[dis]: https://github.com/RaoFoundation/subtensor/blob/v601/pallets/lending/src/dissolution.rs
+[cflow]: https://github.com/RaoFoundation/subtensor/blob/v601/pallets/subtensor/src/coinbase/credited_flow.rs

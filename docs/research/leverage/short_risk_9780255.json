@@ -1,0 +1,628 @@
+{
+ "block": 9780255,
+ "rows": [
+  {
+   "netuid": 3,
+   "q_value_pct_pool": 0.0004743179843530208,
+   "holdings_over_cost": 3.370948833978814,
+   "price_rise_to_uncloseable_pct": 237.09354669425915,
+   "price_rise_to_stretch_pct": 237.09648230340306
+  },
+  {
+   "netuid": 4,
+   "q_value_pct_pool": 0.07264143547952355,
+   "holdings_over_cost": 4.138763537272399,
+   "price_rise_to_uncloseable_pct": 313.56537119392664,
+   "price_rise_to_stretch_pct": 314.17721799930234
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.1407490118556514,
+   "holdings_over_cost": 4.039349356608378,
+   "price_rise_to_uncloseable_pct": 303.3608263264872,
+   "price_rise_to_stretch_pct": 304.50427141706075
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.03518725296391285,
+   "holdings_over_cost": 4.051785284142744,
+   "price_rise_to_uncloseable_pct": 305.0341177214768,
+   "price_rise_to_stretch_pct": 305.3211497903561
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.015113838538713006,
+   "holdings_over_cost": 4.202967485516919,
+   "price_rise_to_uncloseable_pct": 320.2300424440957,
+   "price_rise_to_stretch_pct": 320.36028112519614
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.03166852766752156,
+   "holdings_over_cost": 4.092974695941259,
+   "price_rise_to_uncloseable_pct": 309.16485610215665,
+   "price_rise_to_stretch_pct": 309.4271291357772
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.030121879423190404,
+   "holdings_over_cost": 4.217297582174923,
+   "price_rise_to_uncloseable_pct": 321.59591665047236,
+   "price_rise_to_stretch_pct": 321.85682942104796
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.00703745059278257,
+   "holdings_over_cost": 4.043444397737763,
+   "price_rise_to_uncloseable_pct": 304.31567602233815,
+   "price_rise_to_stretch_pct": 304.3728973166342
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.002990916501932592,
+   "holdings_over_cost": 4.043291051126357,
+   "price_rise_to_uncloseable_pct": 304.31688143955597,
+   "price_rise_to_stretch_pct": 304.3411986194913
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.015104699740560472,
+   "holdings_over_cost": 4.2036793909633845,
+   "price_rise_to_uncloseable_pct": 320.3012510081719,
+   "price_rise_to_stretch_pct": 320.43144400268693
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.015130518774482524,
+   "holdings_over_cost": 5.057281733581437,
+   "price_rise_to_uncloseable_pct": 405.632614797082,
+   "price_rise_to_stretch_pct": 405.80470423274033
+  },
+  {
+   "netuid": 5,
+   "q_value_pct_pool": 0.030191141378554016,
+   "holdings_over_cost": 4.203861207172405,
+   "price_rise_to_uncloseable_pct": 320.2528142679247,
+   "price_rise_to_stretch_pct": 320.5130784134154
+  },
+  {
+   "netuid": 9,
+   "q_value_pct_pool": 0.35414304379115796,
+   "holdings_over_cost": 4.307687629069657,
+   "price_rise_to_uncloseable_pct": 329.1282769732907,
+   "price_rise_to_stretch_pct": 332.29972227492175
+  },
+  {
+   "netuid": 10,
+   "q_value_pct_pool": 1.6677261701377533,
+   "holdings_over_cost": 4.060555115557834,
+   "price_rise_to_uncloseable_pct": 299.18284169109046,
+   "price_rise_to_stretch_pct": 312.9422575963948
+  },
+  {
+   "netuid": 10,
+   "q_value_pct_pool": 0.08894539574068017,
+   "holdings_over_cost": 3.9603153977398686,
+   "price_rise_to_uncloseable_pct": 295.68278994059,
+   "price_rise_to_stretch_pct": 296.38410518217563
+  },
+  {
+   "netuid": 12,
+   "q_value_pct_pool": 0.7343468079984113,
+   "holdings_over_cost": 4.035211438303073,
+   "price_rise_to_uncloseable_pct": 300.53200871043754,
+   "price_rise_to_stretch_pct": 306.5063099382677
+  },
+  {
+   "netuid": 13,
+   "q_value_pct_pool": 0.2869338140102979,
+   "holdings_over_cost": 3.325009758792878,
+   "price_rise_to_uncloseable_pct": 231.71514883111266,
+   "price_rise_to_stretch_pct": 233.45777898589284
+  },
+  {
+   "netuid": 15,
+   "q_value_pct_pool": 0.29834777386234285,
+   "holdings_over_cost": 4.051025371010512,
+   "price_rise_to_uncloseable_pct": 303.8785809457056,
+   "price_rise_to_stretch_pct": 306.3147677954084
+  },
+  {
+   "netuid": 22,
+   "q_value_pct_pool": 0.0841486084264553,
+   "holdings_over_cost": 3.961600767774988,
+   "price_rise_to_uncloseable_pct": 295.8299202793513,
+   "price_rise_to_stretch_pct": 296.49372071207824
+  },
+  {
+   "netuid": 24,
+   "q_value_pct_pool": 0.0026678597160122207,
+   "holdings_over_cost": 4.2969121407910595,
+   "price_rise_to_uncloseable_pct": 329.67891484315305,
+   "price_rise_to_stretch_pct": 329.70267794161305
+  },
+  {
+   "netuid": 25,
+   "q_value_pct_pool": 0.1922263277937869,
+   "holdings_over_cost": 3.9720380560262702,
+   "price_rise_to_uncloseable_pct": 296.44561773695295,
+   "price_rise_to_stretch_pct": 297.9688064145156
+  },
+  {
+   "netuid": 26,
+   "q_value_pct_pool": 1.100225956543979,
+   "holdings_over_cost": 3.9769253037082084,
+   "price_rise_to_uncloseable_pct": 293.3422847352836,
+   "price_rise_to_stretch_pct": 302.1167227595048
+  },
+  {
+   "netuid": 33,
+   "q_value_pct_pool": 0.07625100354640248,
+   "holdings_over_cost": 4.701344489828763,
+   "price_rise_to_uncloseable_pct": 369.71567606622386,
+   "price_rise_to_stretch_pct": 370.4932047643385
+  },
+  {
+   "netuid": 34,
+   "q_value_pct_pool": 0.001103866604691962,
+   "holdings_over_cost": 4.26693642364017,
+   "price_rise_to_uncloseable_pct": 326.6886229885371,
+   "price_rise_to_stretch_pct": 326.69835254531085
+  },
+  {
+   "netuid": 34,
+   "q_value_pct_pool": 0.0007170216471590692,
+   "holdings_over_cost": 4.214342520197943,
+   "price_rise_to_uncloseable_pct": 321.43107043247153,
+   "price_rise_to_stretch_pct": 321.4372738115131
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 1.9587425650637431,
+   "holdings_over_cost": 5.520972522996576,
+   "price_rise_to_uncloseable_pct": 437.55369688415635,
+   "price_rise_to_stretch_pct": 463.1274661632108
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.42700587918389604,
+   "holdings_over_cost": 5.319053038908104,
+   "price_rise_to_uncloseable_pct": 428.9402932568035,
+   "price_rise_to_stretch_pct": 434.18631011833406
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.13761649026528874,
+   "holdings_over_cost": 5.936855513694313,
+   "price_rise_to_uncloseable_pct": 492.5122177946678,
+   "price_rise_to_stretch_pct": 494.5036862180086
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.30248133465866245,
+   "holdings_over_cost": 5.448609178792671,
+   "price_rise_to_uncloseable_pct": 442.66309775062507,
+   "price_rise_to_stretch_pct": 446.51402025848404
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.01958742565063743,
+   "holdings_over_cost": 4.176617936132089,
+   "price_rise_to_uncloseable_pct": 317.5764116256595,
+   "price_rise_to_stretch_pct": 317.74361880813393
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.5327779776973381,
+   "holdings_over_cost": 5.224433357888202,
+   "price_rise_to_uncloseable_pct": 418.86739370711,
+   "price_rise_to_stretch_pct": 425.2417070469572
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.32819576026271396,
+   "holdings_over_cost": 4.065169325535215,
+   "price_rise_to_uncloseable_pct": 305.1611531478397,
+   "price_rise_to_stretch_pct": 307.85549657745247
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.15927806422388627,
+   "holdings_over_cost": 4.995163367020875,
+   "price_rise_to_uncloseable_pct": 398.5339425012178,
+   "price_rise_to_stretch_pct": 400.3132256708333
+  },
+  {
+   "netuid": 35,
+   "q_value_pct_pool": 0.5196062612522409,
+   "holdings_over_cost": 4.260352975532874,
+   "price_rise_to_uncloseable_pct": 323.68018774335354,
+   "price_rise_to_stretch_pct": 328.26056556136933
+  },
+  {
+   "netuid": 38,
+   "q_value_pct_pool": 1.6578801029200856,
+   "holdings_over_cost": 4.106413337504653,
+   "price_rise_to_uncloseable_pct": 303.6555055662288,
+   "price_rise_to_stretch_pct": 317.5640432236488
+  },
+  {
+   "netuid": 38,
+   "q_value_pct_pool": 0.2403926149234124,
+   "holdings_over_cost": 4.074139104155369,
+   "price_rise_to_uncloseable_pct": 306.41647216754916,
+   "price_rise_to_stretch_pct": 308.3956631872729
+  },
+  {
+   "netuid": 39,
+   "q_value_pct_pool": 0.6625006733797846,
+   "holdings_over_cost": 4.106881309508487,
+   "price_rise_to_uncloseable_pct": 307.8953752009828,
+   "price_rise_to_stretch_pct": 313.4270881721007
+  },
+  {
+   "netuid": 39,
+   "q_value_pct_pool": 0.2924140903193532,
+   "holdings_over_cost": 4.249384114283476,
+   "price_rise_to_uncloseable_pct": 323.61965447965747,
+   "price_rise_to_stretch_pct": 326.184635342928
+  },
+  {
+   "netuid": 43,
+   "q_value_pct_pool": 0.002358204575854823,
+   "holdings_over_cost": 4.468715817693422,
+   "price_rise_to_uncloseable_pct": 346.85984299165176,
+   "price_rise_to_stretch_pct": 346.8821201653643
+  },
+  {
+   "netuid": 48,
+   "q_value_pct_pool": 0.1014956265584216,
+   "holdings_over_cost": 4.220759907737149,
+   "price_rise_to_uncloseable_pct": 321.62428948994835,
+   "price_rise_to_stretch_pct": 322.5048146694407
+  },
+  {
+   "netuid": 50,
+   "q_value_pct_pool": 0.19581843829897305,
+   "holdings_over_cost": 4.275151021744527,
+   "price_rise_to_uncloseable_pct": 326.62138071812655,
+   "price_rise_to_stretch_pct": 328.35389806153376
+  },
+  {
+   "netuid": 52,
+   "q_value_pct_pool": 1.3384742443101456,
+   "holdings_over_cost": 4.041235072558038,
+   "price_rise_to_uncloseable_pct": 298.65942631204854,
+   "price_rise_to_stretch_pct": 309.60597776643243
+  },
+  {
+   "netuid": 59,
+   "q_value_pct_pool": 1.6399238033540517,
+   "holdings_over_cost": 4.284488593608744,
+   "price_rise_to_uncloseable_pct": 320.9363580132009,
+   "price_rise_to_stretch_pct": 335.5922394027478
+  },
+  {
+   "netuid": 60,
+   "q_value_pct_pool": 0.007253160474625696,
+   "holdings_over_cost": 4.2748461779323454,
+   "price_rise_to_uncloseable_pct": 327.45151664402397,
+   "price_rise_to_stretch_pct": 327.5156261862779
+  },
+  {
+   "netuid": 62,
+   "q_value_pct_pool": 0.10416061636712239,
+   "holdings_over_cost": 4.054062505560894,
+   "price_rise_to_uncloseable_pct": 304.97829190506263,
+   "price_rise_to_stretch_pct": 305.8289645006256
+  },
+  {
+   "netuid": 66,
+   "q_value_pct_pool": 0.030956426438684036,
+   "holdings_over_cost": 4.540744373455173,
+   "price_rise_to_uncloseable_pct": 353.91547506806705,
+   "price_rise_to_stretch_pct": 354.2150460854928
+  },
+  {
+   "netuid": 66,
+   "q_value_pct_pool": 0.004074335333834413,
+   "holdings_over_cost": 4.225049100207525,
+   "price_rise_to_uncloseable_pct": 322.4867405147729,
+   "price_rise_to_stretch_pct": 322.5221249884184
+  },
+  {
+   "netuid": 77,
+   "q_value_pct_pool": 0.7488445164527665,
+   "holdings_over_cost": 4.137469562579903,
+   "price_rise_to_uncloseable_pct": 310.5435094275841,
+   "price_rise_to_stretch_pct": 316.8686542496775
+  },
+  {
+   "netuid": 77,
+   "q_value_pct_pool": 0.09551511807355036,
+   "holdings_over_cost": 4.461612214240707,
+   "price_rise_to_uncloseable_pct": 345.6872588444641,
+   "price_rise_to_stretch_pct": 346.5877802607098
+  },
+  {
+   "netuid": 82,
+   "q_value_pct_pool": 1.7322366668578888,
+   "holdings_over_cost": 4.362140766007687,
+   "price_rise_to_uncloseable_pct": 327.99554148824325,
+   "price_rise_to_stretch_pct": 343.903536273037
+  },
+  {
+   "netuid": 83,
+   "q_value_pct_pool": 0.37581934614675694,
+   "holdings_over_cost": 4.0405296595825995,
+   "price_rise_to_uncloseable_pct": 302.5191441390403,
+   "price_rise_to_stretch_pct": 305.57720349264457
+  },
+  {
+   "netuid": 83,
+   "q_value_pct_pool": 0.015784412538163792,
+   "holdings_over_cost": 4.291223601218888,
+   "price_rise_to_uncloseable_pct": 329.0497812617873,
+   "price_rise_to_stretch_pct": 329.19010525580757
+  },
+  {
+   "netuid": 83,
+   "q_value_pct_pool": 0.04120839121726873,
+   "holdings_over_cost": 4.022127002009383,
+   "price_rise_to_uncloseable_pct": 302.0460394327655,
+   "price_rise_to_stretch_pct": 302.3785139066468
+  },
+  {
+   "netuid": 85,
+   "q_value_pct_pool": 0.02906128727384449,
+   "holdings_over_cost": 4.197438059380757,
+   "price_rise_to_uncloseable_pct": 319.6158754032022,
+   "price_rise_to_stretch_pct": 319.86582434828864
+  },
+  {
+   "netuid": 86,
+   "q_value_pct_pool": 0.31078406562422445,
+   "holdings_over_cost": 5.236982494360976,
+   "price_rise_to_uncloseable_pct": 421.60216229027725,
+   "price_rise_to_stretch_pct": 425.33089353907803
+  },
+  {
+   "netuid": 86,
+   "q_value_pct_pool": 0.15437886795739236,
+   "holdings_over_cost": 5.131415677261074,
+   "price_rise_to_uncloseable_pct": 412.1394560662597,
+   "price_rise_to_stretch_pct": 413.93497442739704
+  },
+  {
+   "netuid": 86,
+   "q_value_pct_pool": 0.09219258680727545,
+   "holdings_over_cost": 4.268143596949549,
+   "price_rise_to_uncloseable_pct": 326.39493152696303,
+   "price_rise_to_stretch_pct": 327.20821385229704
+  },
+  {
+   "netuid": 95,
+   "q_value_pct_pool": 2.070133577248153,
+   "holdings_over_cost": 4.1760983588311404,
+   "price_rise_to_uncloseable_pct": 308.5933625439918,
+   "price_rise_to_stretch_pct": 326.4376651749352
+  },
+  {
+   "netuid": 95,
+   "q_value_pct_pool": 0.04846151811044507,
+   "holdings_over_cost": 6.688270316934409,
+   "price_rise_to_uncloseable_pct": 568.3129897352172,
+   "price_rise_to_stretch_pct": 569.1513125779857
+  },
+  {
+   "netuid": 95,
+   "q_value_pct_pool": 0.01801016212205893,
+   "holdings_over_cost": 6.439608465475481,
+   "price_rise_to_uncloseable_pct": 543.7825223584252,
+   "price_rise_to_stretch_pct": 544.0768458319827
+  },
+  {
+   "netuid": 95,
+   "q_value_pct_pool": 0.008112435550174614,
+   "holdings_over_cost": 4.290268138034597,
+   "price_rise_to_uncloseable_pct": 328.9895279562112,
+   "price_rise_to_stretch_pct": 329.06162115159674
+  },
+  {
+   "netuid": 95,
+   "q_value_pct_pool": 0.013800890514987686,
+   "holdings_over_cost": 4.547271061226422,
+   "price_rise_to_uncloseable_pct": 354.65603935722515,
+   "price_rise_to_stretch_pct": 354.7898711746833
+  },
+  {
+   "netuid": 95,
+   "q_value_pct_pool": 0.2463458956925302,
+   "holdings_over_cost": 4.546072148536758,
+   "price_rise_to_uncloseable_pct": 353.3395194671595,
+   "price_rise_to_stretch_pct": 355.72988672491033
+  },
+  {
+   "netuid": 95,
+   "q_value_pct_pool": 0.22970552425945884,
+   "holdings_over_cost": 6.438779767935661,
+   "price_rise_to_uncloseable_pct": 541.6054240714808,
+   "price_rise_to_stretch_pct": 545.3604052957395
+  },
+  {
+   "netuid": 96,
+   "q_value_pct_pool": 0.053697737562090085,
+   "holdings_over_cost": 4.04148107491585,
+   "price_rise_to_uncloseable_pct": 303.92884507963015,
+   "price_rise_to_stretch_pct": 304.36524244211193
+  },
+  {
+   "netuid": 97,
+   "q_value_pct_pool": 0.290383586052116,
+   "holdings_over_cost": 3.8317840282291393,
+   "price_rise_to_uncloseable_pct": 282.1129481576365,
+   "price_rise_to_stretch_pct": 284.29433019388875
+  },
+  {
+   "netuid": 98,
+   "q_value_pct_pool": 0.010333337308757951,
+   "holdings_over_cost": 4.258171739576621,
+   "price_rise_to_uncloseable_pct": 325.77037743442185,
+   "price_rise_to_stretch_pct": 325.8611796281373
+  },
+  {
+   "netuid": 104,
+   "q_value_pct_pool": 1.3471869058452068,
+   "holdings_over_cost": 4.084138849399069,
+   "price_rise_to_uncloseable_pct": 302.7977103043155,
+   "price_rise_to_stretch_pct": 313.9911189813852
+  },
+  {
+   "netuid": 106,
+   "q_value_pct_pool": 0.1618844131790016,
+   "holdings_over_cost": 4.205361690491597,
+   "price_rise_to_uncloseable_pct": 319.8209022718659,
+   "price_rise_to_stretch_pct": 321.2180553914283
+  },
+  {
+   "netuid": 110,
+   "q_value_pct_pool": 0.3607716539215485,
+   "holdings_over_cost": 4.109246013515422,
+   "price_rise_to_uncloseable_pct": 309.40196586782804,
+   "price_rise_to_stretch_pct": 312.41246827996923
+  },
+  {
+   "netuid": 110,
+   "q_value_pct_pool": 0.08117362213234842,
+   "holdings_over_cost": 3.965151620142314,
+   "price_rise_to_uncloseable_pct": 296.19610565600203,
+   "price_rise_to_stretch_pct": 296.83728913916286
+  },
+  {
+   "netuid": 112,
+   "q_value_pct_pool": 0.3398738940398613,
+   "holdings_over_cost": 4.142676062547961,
+   "price_rise_to_uncloseable_pct": 312.809929614928,
+   "price_rise_to_stretch_pct": 315.6803952871818
+  },
+  {
+   "netuid": 112,
+   "q_value_pct_pool": 0.13594955761594452,
+   "holdings_over_cost": 4.0268213396571495,
+   "price_rise_to_uncloseable_pct": 302.13102759061917,
+   "price_rise_to_stretch_pct": 303.2303237628648
+  },
+  {
+   "netuid": 113,
+   "q_value_pct_pool": 1.7635229115258269,
+   "holdings_over_cost": 4.311106604840516,
+   "price_rise_to_uncloseable_pct": 322.9339011627899,
+   "price_rise_to_stretch_pct": 338.84987831814925
+  },
+  {
+   "netuid": 116,
+   "q_value_pct_pool": 1.4421057913904785,
+   "holdings_over_cost": 4.471062330278932,
+   "price_rise_to_uncloseable_pct": 339.92666626898574,
+   "price_rise_to_stretch_pct": 353.648320999583
+  },
+  {
+   "netuid": 121,
+   "q_value_pct_pool": 0.13309902439671725,
+   "holdings_over_cost": 4.426638760461687,
+   "price_rise_to_uncloseable_pct": 342.01349007546844,
+   "price_rise_to_stretch_pct": 343.2538425720218
+  },
+  {
+   "netuid": 132,
+   "q_value_pct_pool": 0.28513201315038295,
+   "holdings_over_cost": 5.649281268546605,
+   "price_rise_to_uncloseable_pct": 462.7115537446068,
+   "price_rise_to_stretch_pct": 466.5435236331866
+  },
+  {
+   "netuid": 134,
+   "q_value_pct_pool": 0.13182710446208712,
+   "holdings_over_cost": 9.187156910733776,
+   "price_rise_to_uncloseable_pct": 816.2575486448545,
+   "price_rise_to_stretch_pct": 819.928406038147
+  },
+  {
+   "netuid": 135,
+   "q_value_pct_pool": 1.2101197771558556,
+   "holdings_over_cost": 3.8436617659158125,
+   "price_rise_to_uncloseable_pct": 279.8975788860925,
+   "price_rise_to_stretch_pct": 289.0744433073958
+  },
+  {
+   "netuid": 135,
+   "q_value_pct_pool": 0.1420935617065277,
+   "holdings_over_cost": 3.5908021280665308,
+   "price_rise_to_uncloseable_pct": 258.62355320937945,
+   "price_rise_to_stretch_pct": 259.59116869823424
+  },
+  {
+   "netuid": 135,
+   "q_value_pct_pool": 0.03858352912670845,
+   "holdings_over_cost": 3.49827079990029,
+   "price_rise_to_uncloseable_pct": 249.70959879175192,
+   "price_rise_to_stretch_pct": 249.96210771983485
+  },
+  {
+   "netuid": 135,
+   "q_value_pct_pool": 0.1420935617065277,
+   "holdings_over_cost": 3.5919482958997233,
+   "price_rise_to_uncloseable_pct": 258.73786997094595,
+   "price_rise_to_stretch_pct": 259.7059485763681
+  },
+  {
+   "netuid": 136,
+   "q_value_pct_pool": 1.9646361124188216,
+   "holdings_over_cost": 3.5442408013538356,
+   "price_rise_to_uncloseable_pct": 248.27170687353615,
+   "price_rise_to_stretch_pct": 261.5267651974994
+  },
+  {
+   "netuid": 136,
+   "q_value_pct_pool": 0.2217273223209324,
+   "holdings_over_cost": 3.6236962863881805,
+   "price_rise_to_uncloseable_pct": 261.64353345554366,
+   "price_rise_to_stretch_pct": 263.1748865537106
+  },
+  {
+   "netuid": 139,
+   "q_value_pct_pool": 0.2751125627157981,
+   "holdings_over_cost": 3.724346648120392,
+   "price_rise_to_uncloseable_pct": 271.4818299502336,
+   "price_rise_to_stretch_pct": 273.4621059382283
+  },
+  {
+   "netuid": 140,
+   "q_value_pct_pool": 2.543553437871026,
+   "holdings_over_cost": 4.418944453211075,
+   "price_rise_to_uncloseable_pct": 329.52513019438305,
+   "price_rise_to_stretch_pct": 353.42761911537303
+  },
+  {
+   "netuid": 140,
+   "q_value_pct_pool": 4.98759182048258,
+   "holdings_over_cost": 4.374469289193518,
+   "price_rise_to_uncloseable_pct": 313.7034711459103,
+   "price_rise_to_stretch_pct": 360.4103161903187
+  },
+  {
+   "netuid": 140,
+   "q_value_pct_pool": 0.5439099818417635,
+   "holdings_over_cost": 4.156514173884771,
+   "price_rise_to_uncloseable_pct": 313.3033019365451,
+   "price_rise_to_stretch_pct": 317.92455073649603
+  },
+  {
+   "netuid": 141,
+   "q_value_pct_pool": 0.8056064183980544,
+   "holdings_over_cost": 4.018569199997372,
+   "price_rise_to_uncloseable_pct": 298.6046375106967,
+   "price_rise_to_stretch_pct": 305.1205975071601
+  }
+ ]
+}
