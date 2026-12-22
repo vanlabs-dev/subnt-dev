@@ -1,5 +1,6 @@
 // PROTOTYPE, throwaway (issue #15). Screener layouts on one route, switched by ?variant=.
-// Round 2 (D, E, F): attention first, plain-words statements, Apple Stocks feel.
+// Round 3 (G, H, I): whole market, no marking needed, a market map hero, turning points, red flags, network.
+// Round 2 (D, E, F): attention first, plain-words statements, Apple Stocks feel. Rejected as lackluster.
 // Round 1 (A, B, C) stays reachable by URL as the rejected baseline; A doubles as the "All subnets" view.
 import { useEffect, useState } from 'react';
 import { PrototypeSwitcher } from './prototype/PrototypeSwitcher';
@@ -10,17 +11,20 @@ import { VariantC } from './prototype/variants/VariantC';
 import { VariantD } from './prototype/variants/VariantD';
 import { VariantE } from './prototype/variants/VariantE';
 import { VariantF } from './prototype/variants/VariantF';
+import { VariantG } from './prototype/variants/VariantG';
+import { VariantH } from './prototype/variants/VariantH';
+import { VariantI } from './prototype/variants/VariantI';
 
 const VARIANTS = [
-  { key: 'D', name: 'Stocks split' },
-  { key: 'E', name: 'Briefing' },
-  { key: 'F', name: 'Inline list' },
+  { key: 'G', name: 'Map hero' },
+  { key: 'H', name: 'Bento' },
+  { key: 'I', name: 'Map with rail' },
 ];
-const ROUND1 = { A: VariantA, B: VariantB, C: VariantC } as const;
+const EARLIER = { A: VariantA, B: VariantB, C: VariantC, D: VariantD, E: VariantE, F: VariantF } as const;
 
 function readParams() {
   const q = new URLSearchParams(location.search);
-  return { variant: q.get('variant') ?? 'D', view: q.get('view') };
+  return { variant: q.get('variant') ?? 'G', view: q.get('view') };
 }
 
 export default function App() {
@@ -65,13 +69,13 @@ export default function App() {
     );
   }
 
-  const Round1 = ROUND1[variant as keyof typeof ROUND1];
+  const Earlier = EARLIER[variant as keyof typeof EARLIER];
   return (
     <>
-      {Round1 && <Round1 pass={pass} />}
-      {variant === 'D' && <VariantD pass={pass} />}
-      {variant === 'E' && <VariantE pass={pass} />}
-      {variant === 'F' && <VariantF pass={pass} />}
+      {Earlier && <Earlier pass={pass} />}
+      {variant === 'G' && <VariantG pass={pass} />}
+      {variant === 'H' && <VariantH pass={pass} />}
+      {variant === 'I' && <VariantI pass={pass} />}
       {sample && <div className="proto-sample-badge" style={{ position: 'fixed', top: 8, right: 8, zIndex: 9999, padding: '4px 8px', borderRadius: 6, background: '#ff3d7f', color: '#fff', font: '600 10px system-ui', pointerEvents: 'none' }}>SAMPLE DATA</div>}
       <PrototypeSwitcher variants={VARIANTS} current={variant} onChange={change} />
     </>
