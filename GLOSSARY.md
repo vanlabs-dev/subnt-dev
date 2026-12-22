@@ -68,6 +68,10 @@ _Avoid_: Outage, hole, missing data
 Reading a past **Pass** from an archive node, at the block it would have read: to fill a **Gap**, to build history at first start, or to replace a **Pass** on request. A backfilled **Pass** is exact but has no **Cross-check**.
 _Avoid_: Import, rebuild, estimate
 
+**Request**:
+One of three named jobs **Grokbot** can ask **subnt-dev** to carry out: restart the collector, rerun a **Pass**, or **Backfill** a range. They run one at a time, in order.
+_Avoid_: Command, action, job
+
 **Cross-check**:
 A comparison of a **Pass**'s chain readings with TaoStats at the same block. A failed cross-check marks the figure but never hides or replaces it.
 _Avoid_: Validation, conflict check, verification
