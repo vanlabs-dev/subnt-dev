@@ -1,0 +1,5 @@
+/* PROTOTYPE, throwaway (issue #15). Minimal reset; each variant owns its look. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button { font: inherit; }
