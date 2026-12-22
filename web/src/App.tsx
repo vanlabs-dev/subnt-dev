@@ -14,6 +14,7 @@ import { VariantF } from './prototype/variants/VariantF';
 import { VariantG } from './prototype/variants/VariantG';
 import { VariantH } from './prototype/variants/VariantH';
 import { VariantI } from './prototype/variants/VariantI';
+import { Harness } from './prototypes/map-marks/Harness';
 
 const VARIANTS = [
   { key: 'G', name: 'Map hero' },
@@ -52,6 +53,9 @@ export default function App() {
 
   if (error) return <pre style={{ padding: 24 }}>Could not load prototype-pass.json: {error}</pre>;
   if (!pass) return null;
+
+  // Design exploration of the map marks, behind its own picker (?proto=map-marks).
+  if (new URLSearchParams(location.search).get('proto') === 'map-marks') return <Harness pass={pass} />;
 
   // The secondary "All subnets" view (Q3): round 1's wide table, reached from any round 2 variant.
   if (view === 'all') {
