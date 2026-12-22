@@ -17,8 +17,8 @@ The owner's team of Grok Bot agents, which looks after **subnt-dev** from its ow
 _Avoid_: Hermes, the bot, the agent
 
 **Screener**:
-The page that compares every Bittensor subnet side by side, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
-_Avoid_: Dashboard, board
+The front page: the **Market map** under the **Network band**, beside lists of **Turning points**, **Red signals**, the **Change list** and the **Watchlist**. It shows where to look closer, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
+_Avoid_: Dashboard, board, table
 
 ## Chain
 
@@ -53,7 +53,7 @@ _Avoid_: Discontinuity, reset
 ## Screener
 
 **Subnet view**:
-The page for one subnet, opened from its row on the **Screener**. It shows that subnet's history, flags and **Change list** in depth, to judge it on its own.
+The page for one subnet, opened from its mark on the **Market map** or from a list on the **Screener**. It shows that subnet's history, flags and **Change list** in depth, to judge it on its own.
 _Avoid_: Evaluation page, detail page, subnet page
 
 **Pass**:
@@ -76,9 +76,45 @@ _Avoid_: Command, action, job
 A comparison of a **Pass**'s chain readings with TaoStats at the same block. A failed cross-check marks the figure but never hides or replaces it.
 _Avoid_: Validation, conflict check, verification
 
-**Strip**:
-The network-wide figures above the **Screener**'s columns. It holds only what changes a per-subnet decision.
-_Avoid_: Network strip, header, vitals
+**Network band**:
+The network-wide figures across the top of the **Screener**: the live **Spec** and whether it is reviewed, the emission gates, the **Lending caps**, the TAO price, the median 7d change, the subnet count and the latest **Parameter change**. It holds only what changes a per-subnet decision.
+_Avoid_: Strip, header, vitals
+
+**All subnets**:
+The table of every subnet's figures, one link away from the **Screener**. It is for checking, not for the first look.
+_Avoid_: Table view, grid, list
+
+**Market map**:
+Every subnet placed by its 30d price change across and its 7d price change up, sized by its **Pool**. Its four quadrants are **Turning up**, **Strong**, **Turning down** and **Weak**. A subnet too young for both changes is not placed.
+_Avoid_: Bubble chart, scatter, heatmap
+
+**Turning up**:
+The **Market map** quadrant of subnets down over 30 days but up over 7.
+_Avoid_: Recovering, bottoming
+
+**Strong**:
+The **Market map** quadrant of subnets up over both 30 and 7 days.
+_Avoid_: Leaders, winners
+
+**Turning down**:
+The **Market map** quadrant of subnets up over 30 days but down over 7.
+_Avoid_: Topping, fading
+
+**Weak**:
+The **Market map** quadrant of subnets down over both 30 and 7 days.
+_Avoid_: Losers, laggards
+
+**Turning point**:
+A subnet whose latest move runs against its trend by a published rule: price turning up or down, **Flow rank** climbing fast, the **Gate multiplier** opening, or a squeeze on **Open shorts**. It marks a subnet to look into, not a call to buy or sell.
+_Avoid_: Signal, opportunity, setup
+
+**Red signal**:
+One published risk on a subnet: a risk flag, shorts at the **Lending cap**, a **Prune rank** near the front, or the **Gate multiplier** falling below 0.9. Subnets are ordered by how many apply, a count and never a score. Owner share high is not a red signal, because it is too common to stand out.
+_Avoid_: Red flag score, risk score, alert
+
+**Watchlist**:
+The subnets a viewer has starred, kept in that viewer's browser only. **subnt-dev** never shows a wallet or holdings.
+_Avoid_: Favourites, portfolio, holdings
 
 **Change list**:
 What changed on each subnet since the **Pass** of about 24 hours ago: flags set or cleared, owner and name changes, new subnets, and any **Parameter change**.
