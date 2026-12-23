@@ -28,15 +28,17 @@ def test_pass_json_carries_the_pass_and_every_subnet(collect):
         "commit": "abc1234",
     }
     assert [s["netuid"] for s in document["subnets"]] == list(range(1, 143))
-    assert subnet(document, 64) == {
-        "netuid": 64,
-        "registered_at": 4531295,
-        "name": "Chutes",
-        "figures": {
-            "pool_tao": {"value": 179118.600972147, "status": "ok"},
-            "alpha_price": {"value": 0.055148837, "status": "ok"},
-        },
+    chutes = subnet(document, 64)
+    assert (chutes["registered_at"], chutes["name"]) == (4531295, "Chutes")
+    assert readings(chutes) == {
+        "pool_tao": {"value": 179118.600972147, "status": "ok"},
+        "alpha_price": {"value": 0.055148837, "status": "ok"},
     }
+
+
+def readings(subnet: dict) -> dict:
+    """The figures that are chain readings. test_windows.py covers the others."""
+    return {name: subnet["figures"][name] for name in ("pool_tao", "alpha_price")}
 
 
 # Failures. Each test damages a recorded response, so the SDK's real decoding runs on it.
@@ -90,7 +92,7 @@ def test_missing_key_blanks_the_figure_and_no_other(chain, collect):
 
     document = collect.run()
 
-    assert subnet(document, 64)["figures"] == {
+    assert readings(subnet(document, 64)) == {
         "pool_tao": {
             "value": None,
             "status": "blank",
@@ -265,10 +267,14 @@ def test_store_keeps_the_pass_and_every_figure_with_its_status(chain, collect):
         collect,
         "SELECT registered_at, figure, value, status FROM figure WHERE netuid = 64 ORDER BY figure",
     ) == [
+        (4531295, "against_median_7d", None, "blank"),
         (4531295, "alpha_price", 55148837, "ok"),
+        (4531295, "change_30d", None, "blank"),
+        (4531295, "change_7d", None, "blank"),
+        (4531295, "drawdown_90d", None, "blank"),
         (4531295, "pool_tao", None, "blank"),
     ]
-    assert rows(collect, "SELECT count(*) FROM figure") == [(284,)]
+    assert rows(collect, "SELECT count(*) FROM figure") == [(142 * 6,)]
 
 
 def test_store_is_wal_and_tracks_its_migration(collect):
@@ -276,7 +282,7 @@ def test_store_is_wal_and_tracks_its_migration(collect):
     collect.run()  # A second start must not apply the migration again.
 
     assert rows(collect, "PRAGMA journal_mode") == [("wal",)]
-    assert rows(collect, "PRAGMA user_version") == [(1,)]
+    assert rows(collect, "PRAGMA user_version") == [(2,)]
     assert rows(collect, "SELECT count(*) FROM pass") == [(1,)]
 
 

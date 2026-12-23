@@ -4,7 +4,7 @@
   "description": "One pass, as the app reads it. Changes are additive only (ADR 0007).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "pass", "subnets"],
+  "required": ["version", "pass", "times", "subnets"],
   "properties": {
     "version": { "const": 1 },
     "pass": {
@@ -22,6 +22,24 @@
         "commit": { "type": "string", "minLength": 1 }
       }
     },
+    "times": {
+      "description": "The times of the points in every series, oldest first.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hourly", "daily"],
+      "properties": {
+        "hourly": {
+          "description": "The last 7 days, on the hour.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "daily": {
+          "description": "The last 90 days, at midnight UTC.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
     "subnets": {
       "type": "array",
       "items": { "$ref": "#/$defs/subnet" }
@@ -31,7 +49,7 @@
     "subnet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["netuid", "registered_at", "name", "figures"],
+      "required": ["netuid", "registered_at", "name", "figures", "series"],
       "properties": {
         "netuid": { "type": "integer", "minimum": 1 },
         "registered_at": {
@@ -43,12 +61,54 @@
         "figures": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["pool_tao", "alpha_price"],
+          "required": [
+            "pool_tao",
+            "alpha_price",
+            "change_7d",
+            "change_30d",
+            "against_median_7d",
+            "drawdown_90d"
+          ],
           "properties": {
             "pool_tao": { "description": "TAO in the pool.", "$ref": "#/$defs/figure" },
-            "alpha_price": { "description": "TAO per alpha.", "$ref": "#/$defs/figure" }
+            "alpha_price": { "description": "TAO per alpha.", "$ref": "#/$defs/figure" },
+            "change_7d": {
+              "description": "Alpha price change over 7 days, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "change_30d": {
+              "description": "Alpha price change over 30 days, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "against_median_7d": {
+              "description": "change_7d less the median change_7d of all subnets, in points.",
+              "$ref": "#/$defs/figure"
+            },
+            "drawdown_90d": {
+              "description": "How far the price is below its highest daily price of the last 90 days, in percent. 0 at the high.",
+              "$ref": "#/$defs/figure"
+            }
+          }
+        },
+        "series": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hourly", "daily"],
+          "properties": {
+            "hourly": { "$ref": "#/$defs/series" },
+            "daily": { "$ref": "#/$defs/series" }
           }
         }
+      }
+    },
+    "series": {
+      "description": "One value for each time in `times`, to 5 digits. null where there is no reading.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pool_tao", "alpha_price"],
+      "properties": {
+        "pool_tao": { "type": "array", "items": { "type": ["number", "null"] } },
+        "alpha_price": { "type": "array", "items": { "type": ["number", "null"] } }
       }
     },
     "figure": {

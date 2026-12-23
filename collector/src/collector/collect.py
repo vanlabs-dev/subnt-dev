@@ -8,10 +8,10 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from collector import document, store
+from collector import document, store, windows
 from collector.chain import ENDPOINTS, ReadFailure, Readings, take_readings
 from collector.files import replace_file
-from collector.model import Figure, Pass, Subnet
+from collector.model import READ_FIGURES, Figure, Origin, Pass, Subnet
 
 log = logging.getLogger(__name__)
 
@@ -19,9 +19,6 @@ ROOT_NETUID = 0
 
 # A pass takes about 10 seconds. The three endpoints together must fit in a 30 minute slot.
 ENDPOINT_SECONDS = 300
-
-# Figures that are one chain reading as it stands, under the same name in the registry.
-READ_FIGURES = ("pool_tao", "alpha_price")
 
 
 class PassFailed(Exception):
@@ -39,8 +36,11 @@ def run_pass(
 ) -> Pass:
     """Take one pass. `beat` is called before each endpoint is tried."""
     taken = _read_pass(commit, endpoints, connect_factory, beat, now)
-    text = document.dumps(document.build(taken))
-    store.save(db, taken)
+    windows.add_figures(db, taken)
+    with db:
+        store.save(db, taken, store.nearest_slot(taken))
+        # A pass that does not match the schema raises here, and is not stored.
+        text = document.dumps(document.build(taken, windows.read_history(db, taken)))
     replace_file(data / "pass.json", text)
     if not store.truncate_wal(db):
         log.warning("a reader kept the WAL from being truncated")
@@ -55,10 +55,7 @@ def _read_pass(commit: str, endpoints: Sequence[str], connect_factory, beat, now
         reading = take_readings(endpoint, connect_factory=connect_factory)
         try:
             readings = asyncio.run(asyncio.wait_for(reading, ENDPOINT_SECONDS))
-            for result in readings.results.values():
-                if isinstance(result, ReadFailure):
-                    log.warning("read failed on %s: %s", endpoint, result.detail)
-            taken = _assemble(readings, commit)
+            taken = assemble(readings, commit, "live")
             if document.is_old(taken.time_ms / 1000, now()):
                 raise PassFailed(f"its finalized head, block {taken.block}, is over an hour old")
             return taken
@@ -68,7 +65,11 @@ def _read_pass(commit: str, endpoints: Sequence[str], connect_factory, beat, now
     raise PassFailed(f"no endpoint completed the pass, last fault: {fault}") from fault
 
 
-def _assemble(readings: Readings, commit: str) -> Pass:
+def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
+    """The pass that one block's readings make. Raises PassFailed when they do not make one."""
+    for result in readings.results.values():
+        if isinstance(result, ReadFailure):
+            log.warning("read failed at block %d: %s", readings.block, result.detail)
     added = _required(readings, "added")
     registered_at = _required(readings, "registered_at")
     # A dissolving subnet leaves `added` first and keeps its registration block for a while, so
@@ -94,6 +95,7 @@ def _assemble(readings: Readings, commit: str) -> Pass:
         _required(readings, "time_ms"),
         readings.spec,
         commit,
+        origin,
         subnets,
     )
 

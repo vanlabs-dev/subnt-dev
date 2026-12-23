@@ -13,7 +13,7 @@ body {
 }
 
 main {
-  max-width: 720px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 24px 16px;
 }
@@ -53,6 +53,14 @@ td {
 th {
   color: var(--mute);
   font-weight: 500;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.spark {
+  display: block;
 }
 
 .number {

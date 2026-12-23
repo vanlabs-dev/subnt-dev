@@ -1,4 +1,4 @@
-"""Reads the registry at one finalized block.
+"""Reads the registry at one block.
 
 This uses the SDK's transport connection, not its public `Subtensor` client. The client reads
 token symbols on connect, which the registry does not declare, and it has no way to replay
@@ -41,16 +41,21 @@ class Readings:
 async def take_readings(
     endpoint: str = PUBLIC_RPC, block: int | None = None, connect_factory=None
 ) -> Readings:
-    """Read every declared item at `block`, or at the finalized head."""
+    """Connect, then read every declared item at `block`, or at the finalized head."""
     async with SubstrateConnection(endpoint, connect_factory=connect_factory) as connection:
         if block is None:
             block_hash = await connection.get_chain_finalised_head()
         else:
             block_hash = await connection.get_block_hash(block)
-        header = await connection.rpc_request("chain_getHeader", [block_hash])
-        spec = await connection.runtime_spec_version(header["parentHash"])
-        results = {name: await _read(connection, read, block_hash) for name, read in READS.items()}
-        return Readings(int(header["number"], 16), block_hash, spec, results)
+        return await read_block(connection, block_hash)
+
+
+async def read_block(connection: SubstrateConnection, block_hash: str) -> Readings:
+    """Read every declared item at one block. Live and backfilled passes both read here."""
+    header = await connection.rpc_request("chain_getHeader", [block_hash])
+    spec = await connection.runtime_spec_version(header["parentHash"])
+    results = {name: await _read(connection, read, block_hash) for name, read in READS.items()}
+    return Readings(int(header["number"], 16), block_hash, spec, results)
 
 
 async def _read(connection: SubstrateConnection, read: Read, block_hash: str) -> Any | ReadFailure:

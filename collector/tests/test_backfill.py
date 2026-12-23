@@ -1,0 +1,197 @@
+"""The collector starts on an empty store, against a chain with a past. Its store comes out."""
+
+import sqlite3
+import time
+from contextlib import closing
+from datetime import UTC, datetime
+
+import pytest
+from conftest import HANG
+
+from collector.loop import run_loop
+
+HOUR_MS = 60 * 60 * 1000
+DAY_MS = 24 * HOUR_MS
+
+ARCHIVE = "wss://archive.chain.opentensor.ai:443"
+ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
+
+
+class Stopped(BaseException):
+    """Ends the loop from outside, as SIGTERM does."""
+
+
+def ms(time: str) -> int:
+    return round(datetime.fromisoformat(f"{time}+00:00").timestamp() * 1000)
+
+
+def stamp(time_ms: int) -> str:
+    return datetime.fromtimestamp(time_ms / 1000, UTC).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def start(past, data, time: str, ticks: int = 1) -> None:
+    """Start the collector at `time` and stop it after some ticks of its wait for a slot."""
+    past.clock.now = ms(time) / 1000
+
+    def sleep(seconds: float) -> None:
+        nonlocal ticks
+        ticks -= 1
+        past.clock.now += seconds
+        if ticks <= 0:
+            raise Stopped
+
+    with pytest.raises(Stopped):
+        run_loop(
+            data, "abc1234", connect_factory=past.connect, now=lambda: past.clock.now, sleep=sleep
+        )
+
+
+def rows(data, sql: str) -> list[tuple]:
+    with closing(sqlite3.connect(f"file:{data}/store.sqlite3?mode=ro", uri=True)) as db:
+        return db.execute(sql).fetchall()
+
+
+def test_first_start_reads_30_days_hourly_then_60_midnights_newest_first(past, tmp_path):
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    hourly = [ms("2026-12-23T19:00:00") - n * HOUR_MS for n in range(720)]
+    midnights = [ms("2026-11-23T00:00:00") - n * DAY_MS for n in range(60)]
+    assert past.passes_read == hourly + midnights
+    assert stamp(past.passes_read[-1]) == "2026-09-25T00:00:00"
+    assert rows(tmp_path, "SELECT origin, count(*) FROM pass GROUP BY origin") == [
+        ("backfilled", 780)
+    ]
+
+
+@pytest.fixture
+def two_days(monkeypatch):
+    """A shorter history, for tests that do not depend on its length."""
+    monkeypatch.setattr("collector.backfill.HOURLY_DAYS", 1)
+    monkeypatch.setattr("collector.backfill.DAILY_DAYS", 2)
+
+
+def test_interrupted_backfill_resumes_without_reading_stored_passes_again(past, two_days, tmp_path):
+    def stop_in_the_tenth(url, method, params):
+        if len(past.passes_read) == 9 and method == "state_queryStorageAt":
+            raise Stopped
+
+    past.on_request = stop_in_the_tenth
+    start(past, tmp_path, "2026-12-23T19:12:00")
+    assert rows(tmp_path, "SELECT count(*) FROM pass") == [(9,)]
+
+    first = past.passes_read.copy()
+    past.passes_read.clear()
+    past.on_request = lambda *_: None
+    start(past, tmp_path, "2026-12-23T19:14:00")
+
+    assert not set(first) & set(past.passes_read)
+    assert len(first) + len(past.passes_read) == 24 + 1
+    past.dials.clear()
+    start(past, tmp_path, "2026-12-23T19:15:00")
+    assert past.dials == []
+
+
+@pytest.mark.parametrize(
+    ("pause_ms", "nearest"),
+    # The block due at 18:00:00 comes this much early, and the next one at 18:00:12.
+    [(8_000, "2026-12-23T17:59:52"), (20_000, "2026-12-23T18:00:12")],
+)
+def test_pass_is_read_at_the_block_nearest_its_slot(past, two_days, tmp_path, pause_ms, nearest):
+    past.halts = {past.block_at(ms("2026-12-23T18:00:00")): pause_ms}
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    slot = ms("2026-12-23T18:00:00")
+    found = rows(tmp_path, f"SELECT time_ms FROM slot JOIN pass USING (block) WHERE slot_ms={slot}")
+    assert [stamp(time_ms) for (time_ms,) in found] == [nearest]
+
+
+def test_slots_inside_a_chain_halt_share_one_pass(past, two_days, tmp_path):
+    past.halts = {9787326 - 1500: 5 * HOUR_MS}
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    # The halt runs from 08:59 to 13:59. The slots from 09:00 to 11:00 are nearest the block
+    # before it, and those of 12:00 and 13:00 are nearest the block after it.
+    assert rows(tmp_path, "SELECT count(*), count(DISTINCT block) FROM slot") == [(25, 22)]
+    assert len(past.passes_read) == 22
+    past.dials.clear()
+    start(past, tmp_path, "2026-12-23T19:14:00")
+    assert past.dials == []
+
+
+def test_failed_archive_hands_the_rest_to_the_next(past, two_days, tmp_path):
+    def limit_the_first(url, method, params):
+        if url == ARCHIVE and len(past.passes_read) >= 5:
+            return {"error": {"code": -32005, "message": "Too many requests"}}
+
+    past.on_request = limit_the_first
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    assert past.dials == [ARCHIVE, ONFINALITY]
+    assert rows(tmp_path, "SELECT count(*) FROM slot") == [(25,)]
+
+
+def test_live_pass_keeps_its_slot_while_an_archive_hangs(past, two_days, tmp_path, monkeypatch):
+    monkeypatch.setattr("collector.loop.SPARE_SECONDS", 59.5)
+    live = []
+
+    def hang(url, method, params):
+        if url in (ARCHIVE, ONFINALITY):
+            if live:
+                raise Stopped
+            return HANG
+        live.append(stamp(past.clock.now * 1000))
+
+    past.on_request = hang
+    # The backfill gets half a second of real time. The live pass then has the slot.
+    start(past, tmp_path, "2026-12-23T18:59:00", ticks=7)
+
+    assert live[0] == "2026-12-23T19:00:00"
+    assert rows(tmp_path, "SELECT origin, slot_ms FROM pass JOIN slot USING (block)") == [
+        ("live", ms("2026-12-23T19:00:00"))
+    ]
+
+
+def test_unreadable_pass_is_skipped_and_tried_again(past, two_days, tmp_path):
+    bad = ms("2026-12-23T12:00:00")
+
+    def lose_subnets(url, method, params):
+        if method == "state_getKeysPaged" and past.time_ms(int(params[-1], 16)) == bad:
+            return {"result": []}
+
+    past.on_request = lose_subnets
+    start(past, tmp_path, "2026-12-23T19:12:00")
+    assert rows(tmp_path, "SELECT count(*) FROM slot") == [(24,)]
+    assert past.dials == [ARCHIVE]
+
+    past.on_request = lambda *_: None
+    past.passes_read.clear()
+    start(past, tmp_path, "2026-12-23T19:14:00")
+    assert past.passes_read == [bad]
+
+
+def test_backfilled_pass_stores_the_readings_a_live_pass_would(past, two_days, tmp_path):
+    past.price = lambda netuid, time_ms: netuid * 10**6 + time_ms // 60_000 % 1000
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    at = ms("2026-12-23T12:00:00")
+    price = 64 * 10**6 + at // 60_000 % 1000
+    assert rows(
+        tmp_path,
+        "SELECT registered_at, name, figure, value, f.status, spec, origin FROM figure f"
+        " JOIN subnet_pass USING (netuid, registered_at, block) JOIN pass USING (block)"
+        f" WHERE netuid = 64 AND time_ms = {at} ORDER BY figure",
+    ) == [
+        (4531295, "Chutes", "alpha_price", price, "ok", 602, "backfilled"),
+        (4531295, "Chutes", "pool_tao", price * 1000, "ok", 602, "backfilled"),
+    ]
+
+
+def test_archive_calls_are_paced(past, two_days, tmp_path, monkeypatch):
+    monkeypatch.setattr("collector.backfill.CALL_SECONDS", 0.004)
+    sent = []
+    past.on_request = lambda *_: sent.append(time.monotonic())
+
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    assert len(sent) > 100
+    assert min(b - a for a, b in zip(sent, sent[1:], strict=False)) > 0.0035

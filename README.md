@@ -16,7 +16,7 @@ npm --prefix web ci
 npm --prefix web run dev               # serves data/pass.json at /pass.json
 ```
 
-`uv run --project collector run-collector` takes a pass on every :00 and :30 UTC instead. In `data/` it also writes:
+`uv run --project collector run-collector` takes a pass on every :00 and :30 UTC instead. Between passes it reads missing history from the archive nodes, newest first: hourly for 30 days, then daily to 90. On an empty store this takes about 4 hours. You can stop it at any time, and it goes on where it stopped. In `data/` it also writes:
 
 - `health.json`: the running commit, and whether the collector is idle.
 - `heartbeat`: the UTC time it last showed progress. It can be 5 minutes old while an endpoint hangs.

@@ -50,9 +50,11 @@ test('a missing field renders blank, not an error', async () => {
 
   const cells = async (name: string) =>
     (await row(name)).getAllByRole('cell').map((cell) => cell.textContent)
-  expect(await cells('No figures')).toEqual(['7', 'No figures', '', ''])
-  expect(await cells('No price')).toEqual(['8', 'No price', '', '12'])
-  expect(await cells('9')).toEqual(['9', '', '', ''])
+  const blanks = (count: number) => Array(count).fill('')
+  expect(await cells('No figures')).toEqual(['7', 'No figures', ...blanks(8)])
+  expect(await cells('No price')).toEqual(['8', 'No price', ...blanks(7), '12'])
+  expect(await cells('9')).toEqual(['9', ...blanks(9)])
+  expect(screen.queryAllByRole('img')).toEqual([])
   expect(document.body.textContent).not.toMatch(/undefined|NaN|null/)
 })
 
@@ -71,4 +73,63 @@ test('says so when the pass cannot be loaded', async () => {
   render(<App />)
 
   expect(await screen.findByText('The latest pass could not be loaded.')).toBeTruthy()
+})
+
+const ok = (value: number) => ({ value, status: 'ok' })
+
+test('window figures show their sign, and a blank one says why', async () => {
+  const reason = 'This subnet was not registered 30 days ago.'
+  serve({
+    subnets: [
+      {
+        netuid: 7,
+        name: 'Moved',
+        figures: {
+          change_7d: ok(12.34),
+          change_30d: { value: null, status: 'blank', reason },
+          against_median_7d: ok(-3.21),
+          drawdown_90d: ok(40.04),
+        },
+      },
+      { netuid: 8, name: 'Flat', figures: { change_7d: ok(-0.04) } },
+    ],
+  })
+  render(<App />)
+
+  const moved = await row('Moved')
+  expect(moved.getByText('+12.3%')).toBeTruthy()
+  expect(moved.getByText('−3.2%')).toBeTruthy()
+  expect(moved.getByText('40.0%')).toBeTruthy()
+  expect(moved.getByTitle(reason).textContent).toBe('')
+  expect((await row('Flat')).getByText('0.0%')).toBeTruthy()
+})
+
+const lines = (chart: HTMLElement) =>
+  [...chart.querySelectorAll('polyline')].map((line) => line.getAttribute('points')!.split(' '))
+
+test('the price chart covers 30 days up to now and skips days with no reading', async () => {
+  // 90 days at 5, then 10 now. Two of the last 30 days have no reading.
+  const days: (number | null)[] = Array(90).fill(5)
+  days[70] = days[88] = null
+  serve({
+    subnets: [
+      {
+        netuid: 7,
+        name: 'Charted',
+        figures: { alpha_price: ok(10), pool_tao: ok(4) },
+        series: { daily: { alpha_price: days, pool_tao: Array(90).fill(null) } },
+      },
+    ],
+  })
+  render(<App />)
+
+  const charted = await row('Charted')
+  const [older, recent] = lines(charted.getByRole('img', { name: 'Price, 30 days' }))
+  // 30 days and now are 31 points, less the 2 missing, plus the one both lines share.
+  expect(older.length + recent.length).toBe(31 - 2 + 1)
+  expect(older[0]).toBe('1.0,28.0')
+  expect(older.at(-1)).toBe(recent[0])
+  expect(recent.at(-1)).toBe('95.0,2.0')
+  // The pool has one value only, which makes no line.
+  expect(charted.queryByRole('img', { name: 'Pool, 30 days' })).toBeNull()
 })

@@ -1,19 +1,24 @@
-"""The collector's loop: a pass on every :00 and :30 UTC, and the files that show its state."""
+"""The collector's loop: a pass on every :00 and :30 UTC, backfill between them, and the files
+that show its state."""
 
 import json
 import logging
+import sqlite3
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import document, store
+from collector import backfill, document, store
 from collector.collect import run_pass
 from collector.files import replace_file, utc_stamp
 
 log = logging.getLogger(__name__)
 
-SLOT_SECONDS = 30 * 60
+SLOT_SECONDS = store.SLOT_MS // 1000
 TICK_SECONDS = 10
+
+# Backfill stops this long before a slot, so the live pass starts on time.
+SPARE_SECONDS = 30
 
 
 def run_loop(
@@ -32,6 +37,16 @@ def run_loop(
     def show_health(idle: bool) -> None:
         replace_file(data / "health.json", json.dumps({"commit": commit, "idle": idle}))
 
+    def fill_history(db: sqlite3.Connection) -> None:
+        until = (now() // SLOT_SECONDS + 1) * SLOT_SECONDS - SPARE_SECONDS
+        if now() >= until:
+            return
+        try:
+            backfill.run(db, commit, until, beat, now, connect_factory)
+        except Exception:
+            # The next wait tries again.
+            log.exception("backfill failed")
+
     def wait_for_slot() -> None:
         # Read the clock on every tick: the host may correct it while this waits.
         left = SLOT_SECONDS
@@ -45,6 +60,8 @@ def run_loop(
     with store.open_store(data / "store.sqlite3") as db:
         show_health(idle=True)
         while True:
+            # Health stays idle: a deploy may cut a backfill short, and nothing is lost.
+            fill_history(db)
             wait_for_slot()
             show_health(idle=False)
             try:
