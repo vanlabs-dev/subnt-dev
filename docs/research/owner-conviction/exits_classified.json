@@ -1414,7 +1414,7 @@
   "price_7d_after": -0.5109709618602998,
   "price_30d_after": null,
   "price_7d_before": null,
-  "event_class": "not found in the block",
+  "event_class": "burn or recycle",
   "event_block": 9654125,
   "via_multisig": false,
   "via_mev_shield": false

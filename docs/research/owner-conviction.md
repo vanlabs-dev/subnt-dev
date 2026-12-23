@@ -8,13 +8,13 @@ Citations are to Subtensor tag [`v602`][st] (commit `2b776f2`). Paths drop `pall
 
 ## Answer
 
-**The chain shows every owner coldkey's holdings, locks and sales exactly, at about 6 calls a pass. Subnet 12's owner held alpha worth 59% of the pool's reserve, none of it locked, and sold it all in one block (9,780,377), taking 60.5% off the price. Across 150 days, owner sales like that are the collapse itself, not a warning before it.**
+**The chain shows every owner coldkey's holdings, locks and sales exactly, at about 6 calls a pass; subnet 12's owner held alpha worth 59% of the pool's reserve, none of it locked, and sold it all in one block (9,780,377), taking 60.5% off the price.** Across 150 days nothing on the chain warned before such a sale, but after one the price kept falling well above the base rate.
 
 - **Subnet 12.** At block 9,780,377 the owner coldkey sold 1,607,711 alpha, all it held on the subnet, in one `Utility.batch_all` sent through MEV Shield: `remove_stake` on four hotkeys, plus a root claim and a root unstake. It got 4,508.4 TAO. The pool's alpha reserve was 2,719,009, so the sale was 59% of it. The price fell 60.5% in that block (0.004462 to 0.001762 TAO). Seven blocks later, at 9,780,384, the owner sent 4,510.8 TAO to an account created in that transfer. No lock existed, owner-cut auto-lock was off, and no identity or emission setting changed around the exit. In the 150 days before, the owner never sold: holdings grew from 1.145M to 1.609M alpha, every alpha of it unlocked. Confidence: high (extrinsic, events and pool read at each block; TaoStats shows the same four unstakes).
 - **Owner holdings.** One runtime call, `StakeInfoRuntimeApi.get_stake_availability_for_coldkeys`, gives each owner's alpha on its subnet, how much is locked and how much is free, for every owner in 4 calls. At the head: 138 of 142 owners hold alpha on their own subnet. 74 hold none of it locked; 25 hold half or more locked. 13 subnets have owner-cut auto-lock on. The median owner holds alpha worth 24% of the pool's alpha reserve, and could sell alpha worth 13% of the reserve today without touching a lock; for 25 owners it is more than half the reserve, as on subnet 12. Confidence: high (decoded against the `Lock` rows and TaoStats).
 - **Owner Conviction is not a time signal.** A lock on the owner hotkey has Conviction equal to its locked alpha from the first block (`st/staking/lock.rs:470-472`). So the useful figure is the owner locked share. Locks decay by default: a missing `DecayingLock` row means decaying, and auto-lock defaults to off. Secondary sources that say owner locks are perpetual and auto-locked by default are wrong at spec 602. Confidence: high (source, and 64 owner locks read).
 - **Owner moves.** A sale shows as `StakeRemoved` with the owner coldkey, the netuid and a fee, and in storage as a fall in the owner's total with the pool's alpha reserve rising. A transfer to another coldkey also emits `StakeRemoved`, with fee 0, then `StakeTransferred`. Unlocking raises no event: `StakeUnlocked` exists but nothing emits it. Decay frees alpha silently, 5.2% of a decaying lock in 7 days and 50% in 90 days. The one explicit unlock signal is `PerpetualLockUpdated { enabled: false }`. Turning auto-lock off raises no event. A storage diff of the owner coldkey's total and locked alpha each pass catches every change at about 6 extra calls a pass. Confidence: high (source).
-- **History.** Over 150 days (151 daily passes, all subnets), 71 owner exits of 5% of the pool or more, on 46 subnets. 49 were transfers to another coldkey, 16 sales by the owner coldkey, 5 buying-long collateral. The 19 that reached the pool the same day took a median 37% off the price, and the price kept falling faster than the market afterwards (median -12.7% against -2.6% over the next 7 days). Prices did not run up before them. The rest left the price alone. 41 of the 71 were sent through MEV Shield, so they could not be seen before their block. 15% of 7-day falls of 30% or more had an owner exit beside them, 3.4 times chance; 85% had none. Confidence: high for the counts, medium as a guide (19 sales).
+- **History.** Over 150 days (151 daily passes, all subnets), 71 owner outflows of 5% of the pool or more, on 46 subnets: 49 transfers to another coldkey, 16 sales by the owner coldkey, 5 buying-long collateral, 1 burn. The 19 that reached the pool the same day took a median 37% off the price. **Before:** no warning. Prices were not rising before a sale, and only 4 of 151 falls of 30% in 7 days had an owner outflow finished before the fall began, about chance (2.6% against 2.2%). **After:** in the 7 days after a sale, 3 of 15 fell another 30% or more, against 2.8% of all subnet-days; 30 days after, median -19% against -10.6%. A high owner free share is only a weak lead: where it was 50% of the pool or more, an owner sale followed within 30 days 4.5% of the time, against 3.0% elsewhere. Confidence: high for the counts, medium as a guide (19 sales).
 - **Figures.** All owner figures come from the chain. TaoStats is needed for none; it was used 5 times as a cross-check and matched to the rao.
 
 ## 1. Subnet 12
@@ -125,8 +125,9 @@ Checks: on every owner with a lock, the API's rolled `locked` is at or below the
 |---|---|---|
 | Sale | `StakeRemoved(coldkey, hotkey, tao, alpha, netuid, fee)` with a fee above 0; `remove_stake_limit`, `unstake_all` and batches emit the same | Owner total falls; pool alpha reserve rises by about the same |
 | Move to another subnet | `StakeMoved`, `StakeSwapped` | Owner total on this subnet falls, pool reserve rises (it is sold for TAO first) |
-| Transfer to another coldkey | `StakeRemoved` with fee 0 and `StakeAdded` (`st/staking/stake_utils.rs:1811-1828`), then `StakeTransferred(from, to, hotkey, netuid, netuid, tao)`. A reader that counts every `StakeRemoved` as a sale is wrong here | Owner total falls, pool unchanged. Locked alpha moves only to a coldkey that opted in with `set_reject_locked_alpha(false)` (`lock.rs:507-524`), and its lock goes with it |
+| Transfer to another coldkey | `StakeAndHotkeyTransferred`, or `StakeRemoved` with fee 0 and `StakeAdded` (`st/staking/stake_utils.rs:1811-1828`), then `StakeTransferred(from, to, hotkey, netuid, netuid, tao)`. A reader that counts every `StakeRemoved` as a sale is wrong here | Owner total falls, pool unchanged. Locked alpha moves only to a coldkey that opted in with `set_reject_locked_alpha(false)` (`lock.rs:507-524`), and its lock goes with it |
 | Collateral for a buying long | `Lending.BuyLongOpened` | Owner total falls, pool alpha falls (the long buys) |
+| Burn or recycle | `AlphaBurned`, `AlphaRecycled` | Owner total falls, pool flat |
 | Lock or top-up | `StakeLocked` (also on each auto-lock) | `Lock` row up |
 | Lock moved to another hotkey | `LockMoved`; Conviction kept only if both hotkeys belong to the same coldkey (`lock.rs:2104-2113`) | `Lock` key changes |
 | Perpetual on or off | `PerpetualLockUpdated { enabled }` | `DecayingLock` row added or removed |
@@ -135,7 +136,7 @@ Checks: on every owner with a lock, the API's rolled `locked` is at or below the
 | Owner changed | `SubnetOwnerChanged` (by Conviction), `ColdkeySwapped` | `SubnetOwner` |
 | Identity | `SubnetIdentitySet`, `SubnetIdentityRemoved` | `SubnetIdentitiesV3` |
 
-**What to read each pass.** The storage diff is the primary method, because events miss decay and auto-lock, and an owner can act through a proxy or multisig whose call is not signed by the owner coldkey (5 of the exits in section 4 ran through a multisig). Per pass:
+**What to read each pass.** The storage diff is the primary method, because events miss decay and auto-lock, and an owner can act through a proxy or multisig whose call is not signed by the owner coldkey (5 of the outflows in section 4 ran through a multisig). Per pass:
 
 - `get_stake_availability_for_coldkeys` for all owners: 4 `state_call`s of 40 coldkeys.
 - `OwnerCutAutoLockEnabled` and `DecayingLock`: 2 to 3 more paged reads. `SubnetOwner` is read already.
@@ -149,14 +150,14 @@ Source: a daily pass of every subnet from block 8,700,000 (about 2026-07-25) to 
 
 Thresholds, fixed before reading the results (`analyze_history.py`):
 
-- **Exit:** the same owner coldkey's alpha on its own subnet falls by 5% or more of the pool's alpha reserve from one pass to the next (2% for a medium exit). Pairs where the owner coldkey or the registration block changed are skipped.
+- **Outflow (exit in the scripts):** the same owner coldkey's alpha on its own subnet falls by 5% or more of the pool's alpha reserve from one pass to the next (2% for a medium outflow). Pairs where the owner coldkey or the registration block changed are skipped.
 - **Sale or move, by the pool:** a sale if the pool's alpha reserve rose by at least half the drop.
 - **Fall:** price down 30% or more over 7 passes. Overlapping windows on one subnet count as one episode.
 - **Baseline:** the same price change over every subnet-day.
 
-### Owner exits
+### Owner outflows
 
-71 exits of 5% or more, on 46 subnets. 19 were sales into the pool; 52 left the pool flat.
+71 outflows of 5% or more, on 46 subnets. By the daily pool rule, 19 were sales into the pool and 52 left the pool flat.
 
 | Price change, median | 7 days before | Pass to pass (the exit day) | 7 days after the exit pass | 30 days after the exit pass |
 |---|---|---|---|---|
@@ -168,27 +169,32 @@ Share that fell 30% or more: sales 63% on the day, 20% in the 7 days after; move
 
 Read it as:
 
-- **A sale is the collapse.** The median sale took 37% off the price on its own day, as the formula in section 1 says it must. After it, the price kept drifting down faster than the market (median -12.7% against -2.6% in 7 days), but with a wide spread: the 90th percentile was +189%. 11 sales have 30 days after: median -19% against -10.6%.
+- **A sale is the collapse, and more often follows.** The median sale took 37% off the price on its own day, as the formula in section 1 says it must. After it, the price kept falling faster than the market (median -12.7% against -2.6% in 7 days), and 3 of 15 fell another 30% or more in those 7 days, against 2.8% of all subnet-days. The spread is wide: the 90th percentile was +189%. 11 sales have 30 days after: median -19% against -10.6%. Small sample.
 - **Owners did not sell into strength.** Before a sale the price was a little weaker than the market (median -7.4% against -2.6% over 7 days). There is no run-up to warn of it.
 - **A move is not a sale.** On the day the pool did not move. Afterwards moves track the market closely.
-- **The 2% to 5% exits** (51) took a median 1.6% off on the day; over 30 days from the pass before, median -20% against -10.6%.
+- **The 2% to 5% outflows** (51) took a median 1.6% off on the day; over 30 days from the pass before, median -20% against -10.6%.
 
-**What the exits were, from the events.** For each of the 71, the block where the owner's total crossed half its drop was found by bisection, and the owner's events in it read (`exit_events.py`, `exit_events.jsonl`, `exit_events_b.jsonl`; `classify_exits.py`, `exits_classified.json`).
+**What the outflows were, from the events.** For each of the 71, the block where the owner's total crossed half its drop was found by bisection, and the owner's events in it read (`exit_events.py`, `exit_events.jsonl`, `exit_events_b.jsonl`; `classify_exits.py`, `exits_classified.json`).
 
 | Class | Exits | Pool rose (sold that day) | Price on the day, median | 7 days after the exit pass | 30 days after the exit pass |
 |---|---|---|---|---|---|
 | Sale signed by the owner coldkey (`StakeRemoved`, fee above 0) | 16 | 10 | -33.9% | -8.1% (13) | -57.3% (8) |
 | Transfer to another coldkey (`StakeTransferred`, `StakeAndHotkeyTransferred`) | 49 | 9 | +0.3% | -5.0% (43) | -12.4% (32) |
 | Buying-long collateral (`Lending.BuyLongOpened`) | 5 | 0 | +10.2% | too recent | too recent |
-| No owner event in the block | 1 | 0 | | | |
+| Burn (`AlphaBurned`) | 1 | 0 | +6.7% | -51.1% (1) | |
 
-- **Most owner exits are transfers, not sales.** 49 of 71 moved the alpha to another coldkey. In 9 of them the pool's reserve rose the same day: the alpha was sold from the new coldkey. An owner-coldkey reader sees those as transfers. Only a pool check, or following the new coldkey, shows the sale.
-- **Owners hide their exits from the mempool.** 41 of the 71 went through MEV Shield (`EncryptedSubmitted`), as subnet 12 did; 5 through a multisig. Nothing can be seen before the block.
+- **Most owner outflows are transfers, not sales.** 49 of 71 moved the alpha to another coldkey. In 9 of them the pool's reserve rose the same day: the alpha was sold from the new coldkey. An owner-coldkey reader sees those as transfers. Only a pool check, or following the new coldkey, shows the sale.
+- **MEV Shield.** 41 of the 71 were sent through MEV Shield (`EncryptedSubmitted`), as subnet 12's was; 5 through a multisig. An encrypted call cannot be read before its block. How often other stake calls use MEV Shield was not measured, so this is not evidence of intent.
+- **The class is the class of the block that crossed half the drop.** 6 owner-signed sales did not lift the pool's reserve by half the drop that day; the sale in the block was real (13,570 to 249,874 alpha), and buyers or the chain's own pool injection offset it by the next pass. So by events 25 outflows reached the pool (16 sales and 9 transfers sold the same day); by the daily pool rule 19.
 - **Buying-long collateral lifts the price.** The 5 owners who put alpha into a buying long on their own subnet raised its price a median 10% that day, with no TAO coming in.
 
 ### Falls
 
-151 fall episodes (30% or more in 7 days) on 59 subnets. 23 of them (15%) had an owner exit of 5% or more inside the window or in the 7 days before; in 19 of those 23 the pool's reserve rose, a sale. A random 7-day window on a random subnet has such an exit 4.5% of the time (805 of 17,943). So a fall is about 3.4 times as likely as chance to have an owner exit beside it, but 85% of falls had none. Owner exits explain some collapses, not most.
+151 fall episodes (30% or more in 7 days) on 59 subnets.
+
+- **Beside the fall:** 23 (15%) had an owner outflow of 5% or more inside the window or in the 7 days before; in 19 the pool's reserve rose, a sale. A random 7-day window has one 4.5% of the time (805 of 17,943). Most of these 23 are the sale that made the fall.
+- **Before the fall only:** 4 (2.6%) had an outflow that finished before the window's first pass, 2 of them sales. A random window has one 2.2% of the time (395 of 17,943). So owner outflows did not lead falls by more than chance. When an owner sale is part of a collapse, it is the collapse.
+- 85% of falls had no owner outflow at all.
 
 ### Unlocks
 
@@ -212,7 +218,7 @@ All from the chain, at about 6 extra calls a pass (section 3). History windows (
 | **Owner free alpha, % of pool** | available / `SubnetAlphaIn` | 59% | 13% (0 to 217%) | Chain |
 | **Owner exit impact** | `(x / (x + A))^(1 + wb/wq) - 1`, `A` = free alpha | -60.5% | -22% | Chain |
 | Owner unlock in 7d, 30d | decaying lock x 5.2% and 20.6%; 0 if perpetual | 0 | 19 owners have a decaying lock | Chain |
-| Owner alpha sold or moved, 7d and 30d | fall in owner total over the window, split into sale (pool reserve rose) and move | 0 before, 1.6M on the day | 71 exits of 5% in 150 days | Chain, from the pass store |
+| Owner alpha sold or moved, 7d and 30d | fall in owner total over the window, split into sale (pool reserve rose) and move | 0 before, 1.6M on the day | 71 outflows of 5% in 150 days | Chain, from the pass store |
 | Auto-lock | `OwnerCutAutoLockEnabled` | off | on for 13 | Chain |
 | Perpetual | `DecayingLock` row false | none | 45 of 64 locks | Chain |
 | Owner holdings, % of pool | owner total / `SubnetAlphaIn` | 59% | 24% | Chain |
@@ -223,8 +229,8 @@ TaoStats is not needed for any of them. `GET /v1/subnets/conviction` and `/v1/su
 ## Open questions for the owner
 
 1. **Red signal or flag?** The owner exit impact (or owner free alpha as a share of the pool) is the figure that would have stood out on subnet 12 before the sale: -60%, 59%. Show it as a Red signal with a published threshold (for example impact worse than -50%: 30 subnets today), or as a flag like Owner share high?
-2. **Which threshold?** "Owner free alpha 50% or more of the pool" holds on 25 subnets today and would have caught subnet 12. "Owner locked share under 50%" holds on 113 of 138, too common to stand out, like Owner share high. Which, or both?
-3. **Owner exit in the Change list.** A fall in the owner's total of 2% of the pool or more between passes, marked sale (pool rose) or transfer (pool flat). Show it as a Change list entry, as owner changes are? Naming transfer against buying-long collateral needs the events, about 30 calls per exit.
+2. **Which threshold?** "Owner free alpha 50% or more of the pool" holds on 25 subnets today and would have caught subnet 12. Tested on the history it is a weak lead: owner sale within 30 days 4.5% against 3.0%, price 30 days later median -13.3% against -10.4% (`history_summary.json`, `threshold_free_50pct`). It sizes the damage an owner can do, not the odds. "Owner locked share under 50%" holds on 113 of 138, too common to stand out, like Owner share high. Which, or both?
+3. **Owner outflow in the Change list.** A fall in the owner's total of 2% of the pool or more between passes, marked sale (pool rose) or transfer (pool flat). Show it as a Change list entry, as owner changes are? Naming transfer against buying-long collateral needs the events, about 30 calls per exit.
 4. **Owners in lending.** 7 owners hold a buying long on their own subnet and can drop its price at will by closing it. Mark that on the Subnet view, or count it in the long-held premium of #23?
 5. **const's comment.** Not found on the web. Can you paste the link?
 
@@ -236,7 +242,7 @@ TaoStats is not needed for any of them. `GET /v1/subnets/conviction` and `/v1/su
 - Owner alpha held on other coldkeys, on any subnet. Not linkable on the chain.
 - That tag `v602` is the code the chain runs. Matched by spec number and release note, not by code hash.
 - History before spec 438 (about 150 days back): the availability call does not exist there, and reading `AlphaV2` shares by hand was not attempted.
-- Exits inside one day. The daily passes see the net change between passes; an owner that sold and bought back within a day is missed.
+- Outflows inside one day. The daily passes see the net change between passes; an owner that sold and bought back within a day is missed.
 
 ## Method
 

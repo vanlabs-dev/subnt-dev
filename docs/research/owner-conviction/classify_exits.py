@@ -11,21 +11,25 @@ for p in ["exit_events.jsonl", "exit_events_b.jsonl"]:
         ev[(x["netuid"], x["block_after"])] = x
 
 
-def cls(x):
-    names = {e["event"] for e in x["events"]}
-    out_transfer = any(e["event"] == "StakeTransferred" and e["accounts"][:1] == ["owner"] and e["accounts"][1] != "owner"
-                       for e in x["events"])
+def cls(x, n):
+    """Name an exit by the owner's events on its own subnet. StakeRemoved numbers are [tao, alpha, netuid, fee]."""
+    evs = x["events"]
+    names = {e["event"] for e in evs}
+    on_net = lambda e: n in e["numbers"][:3]
     if "BuyLongOpened" in names:
         return "lending collateral"
     if "ColdkeySwapped" in names:
         return "coldkey swap"
-    if out_transfer or "StakeAndHotkeyTransferred" in names:
+    if "StakeAndHotkeyTransferred" in names or any(
+            e["event"] == "StakeTransferred" and e["accounts"][:1] == ["owner"] and e["accounts"][1] != "owner" for e in evs):
         return "transfer to another coldkey"
-    if "StakeRemoved" in names:
+    if any(e["event"] == "StakeRemoved" and len(e["numbers"]) >= 4 and e["numbers"][2] == n and e["numbers"][3] > 0 for e in evs):
         return "sale"
-    if names & {"StakeMoved", "StakeSwapped"}:
+    if any(e["event"] in ("AlphaBurned", "AlphaRecycled") and on_net(e) for e in evs):
+        return "burn or recycle"
+    if any(e["event"] in ("StakeMoved", "StakeSwapped") for e in evs):
         return "moved to another subnet"
-    return "not found in the block"
+    return "other"
 
 
 rows = []
@@ -33,7 +37,7 @@ for e in json.load(open("exits.json")):
     if e["drop_pool_share"] < 0.05:
         continue
     x = ev.get((e["netuid"], e["block_after"]))
-    rows.append(dict(e, event_class=cls(x) if x else "not read", event_block=x["block"] if x else None,
+    rows.append(dict(e, event_class=cls(x, e["netuid"]) if x else "not read", event_block=x["block"] if x else None,
                      via_multisig=bool(x and any(v["event"] == "MultisigExecuted" for v in x["events"])),
                      via_mev_shield=bool(x and any(v["event"] == "EncryptedSubmitted" for v in x["events"]))))
 json.dump(rows, open("exits_classified.json", "w"), indent=1)
@@ -49,5 +53,10 @@ for c in sorted({r["event_class"] for r in rows}):
     rs = [r for r in rows if r["event_class"] == c]
     print(c, len(rs), sum(r["kind"] == "sale" for r in rs), med([r["price_day"] for r in rs]),
           med([r["price_7d_after"] for r in rs]), med([r["price_30d_after"] for r in rs]))
+for r in rows:
+    if r["event_class"] == "sale" and r["kind"] != "sale":
+        print("  sale without a daily pool rise:", r["netuid"], r["event_block"], round(r["drop_pool_share"] * 100, 1), r["price_day"])
+    if r["event_class"] in ("other", "burn or recycle"):
+        print("  ", r["event_class"], r["netuid"], r["event_block"], sorted({e["event"] for e in ev[(r["netuid"], r["block_after"])]["events"]}))
 print("transfer then sold the same day (pool rose):", sum(r["event_class"] == "transfer to another coldkey" and r["kind"] == "sale" for r in rows))
 print("multisig:", sum(r["via_multisig"] for r in rows), "mev shield:", sum(r["via_mev_shield"] for r in rows))

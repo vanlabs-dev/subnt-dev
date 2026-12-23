@@ -97,8 +97,14 @@ def q(xs):
             "share_down_30": sum(x <= -0.30 for x in xs) / len(xs)}
 
 
+def exit_before(n, i, before=7, kind=None):
+    """Lead only: an exit (5% or more) finished by the fall window's first pass and at most `before` passes earlier."""
+    return any(e["netuid"] == n and e["drop_pool_share"] >= 0.05 and (kind is None or e["kind"] == kind)
+               and B[max(0, i - before)] <= e["block_before"] and e["block_after"] <= B[i] for e in exits)
+
+
 # chance that a random 7-pass window has a 5% exit within it or the 7 passes before (base rate for falls)
-win_hits, win_all = 0, 0
+win_hits, win_all, win_lead = 0, 0, 0
 for n in nets:
     s = series(n)
     for i in range(len(s) - 7):
@@ -106,6 +112,7 @@ for n in nets:
             continue
         win_all += 1
         win_hits += exit_near(n, i)
+        win_lead += exit_before(n, i)
 
 # fall episodes: runs of consecutive fall windows on one subnet count once, dated by their first window
 episodes = []
@@ -131,6 +138,9 @@ summary = {
     "fall_episodes": len(episodes),
     "fall_episodes_with_exit_near": sum(exit_near(f["netuid"], f["i"]) for f in episodes),
     "fall_episodes_with_sale_near": sum(exit_near(f["netuid"], f["i"], kind="sale") for f in episodes),
+    "fall_episodes_with_exit_before": sum(exit_before(f["netuid"], f["i"]) for f in episodes),
+    "fall_episodes_with_sale_before": sum(exit_before(f["netuid"], f["i"], kind="sale") for f in episodes),
+    "random_windows_with_exit_before": {"hits": win_lead, "windows": win_all},
     "falls_with_exit_near": sum(exit_near(f["netuid"], f["i"]) for f in falls),
     "falls_with_sale_near": sum(exit_near(f["netuid"], f["i"], kind="sale") for f in falls),
     "falls_with_move_near": sum(exit_near(f["netuid"], f["i"], kind="move") for f in falls),
@@ -145,3 +155,35 @@ json.dump(summary, open("history_summary.json", "w"), indent=1)
 print(json.dumps({k: v for k, v in summary.items() if k != "owners_with_lock_by_pass"}, indent=1))
 for e in sorted(large, key=lambda e: -e["drop_pool_share"]):
     print(e["netuid"], e["block_after"], e["kind"], round(e["drop_pool_share"] * 100, 1), round((e["drop_holding_share"] or 0) * 100), e["price_day"], e["price_7d"], e["price_30d"])
+
+
+# Threshold test: subnet-passes where the owner's free alpha (total less locked) is 50% or more of the pool's
+# alpha reserve, against the rest. What followed within 30 passes: an owner exit or sale of 5% or more, and price.
+def threshold_test(cut=0.5, horizon=30):
+    groups = {"at_or_above": {"passes": 0, "exit": 0, "sale": 0, "ret30": []}, "below": {"passes": 0, "exit": 0, "sale": 0, "ret30": []}}
+    by_net = {}
+    for e in large:
+        by_net.setdefault(e["netuid"], []).append(e)
+    for n in nets:
+        s_ = series(n)
+        for i, x in enumerate(s_):
+            if not x or x["owner_total"] is None or not x["alpha_in"] or i + horizon >= len(s_):
+                continue
+            free = (x["owner_total"] - (x["owner_locked"] or 0)) / x["alpha_in"]
+            g = groups["at_or_above" if free >= cut else "below"]
+            g["passes"] += 1
+            nxt = [e for e in by_net.get(n, []) if B[i] <= e["block_before"] < B[i + horizon]]
+            g["exit"] += bool(nxt)
+            g["sale"] += any(e["kind"] == "sale" for e in nxt)
+            g["ret30"].append(ret(s_, i, horizon))
+    out = {}
+    for k, g in groups.items():
+        out[k] = {"passes": g["passes"], "exit_within_30": g["exit"] / g["passes"], "sale_within_30": g["sale"] / g["passes"],
+                  "price_30d": q(g["ret30"])}
+    return out
+
+
+summary["threshold_free_50pct"] = threshold_test()
+json.dump(summary, open("history_summary.json", "w"), indent=1)
+print(json.dumps(summary["threshold_free_50pct"], indent=1))
+print("lead-only:", summary["fall_episodes_with_exit_before"], summary["fall_episodes_with_sale_before"], summary["random_windows_with_exit_before"])

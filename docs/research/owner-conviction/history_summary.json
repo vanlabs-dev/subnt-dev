@@ -188,6 +188,12 @@
  "fall_episodes": 151,
  "fall_episodes_with_exit_near": 23,
  "fall_episodes_with_sale_near": 19,
+ "fall_episodes_with_exit_before": 4,
+ "fall_episodes_with_sale_before": 2,
+ "random_windows_with_exit_before": {
+  "hits": 395,
+  "windows": 17943
+ },
  "falls_with_exit_near": 93,
  "falls_with_sale_near": 80,
  "falls_with_move_near": 13,
@@ -263,5 +269,31 @@
    "owners_locked": 63,
    "subnets": 139
   }
- ]
+ ],
+ "threshold_free_50pct": {
+  "at_or_above": {
+   "passes": 1547,
+   "exit_within_30": 0.11700064641241112,
+   "sale_within_30": 0.04524886877828054,
+   "price_30d": {
+    "n": 1385,
+    "p10": -0.3750936638227108,
+    "median": -0.13317182421908946,
+    "p90": 0.048556204107094825,
+    "share_down_30": 0.16895306859205775
+   }
+  },
+  "below": {
+   "passes": 13687,
+   "exit_within_30": 0.095272886680792,
+   "sale_within_30": 0.029736246072915907,
+   "price_30d": {
+    "n": 12046,
+    "p10": -0.3522273140542457,
+    "median": -0.10385519486504285,
+    "p90": 0.1449700118587176,
+    "share_down_30": 0.1430350323758924
+   }
+  }
+ }
 }
