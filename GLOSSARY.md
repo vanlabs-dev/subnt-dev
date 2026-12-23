@@ -64,6 +64,10 @@ _Avoid_: Poll, snapshot, run
 Chain readings that were missed: a **Pass** that did not run, or blocks whose events were not read, because the host was offline or no chain endpoint answered.
 _Avoid_: Outage, hole, missing data
 
+**Late**:
+The state of the **Screener** when the newest **Pass** it shows is more than 90 minutes old. The page still shows that **Pass**, marked.
+_Avoid_: Stale, outdated, offline
+
 **Backfill**:
 Reading a past **Pass** from an archive node, at the block it would have read: to fill a **Gap**, to build history at first start, or to replace a **Pass** on request. A backfilled **Pass** is exact but has no **Cross-check**.
 _Avoid_: Import, rebuild, estimate
