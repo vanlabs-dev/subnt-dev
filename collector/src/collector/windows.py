@@ -15,7 +15,7 @@ CHANGE_DAYS = {"change_7d": 7, "change_30d": 30}
 REACH_MS = 6 * HOUR_MS
 
 DRAWDOWN_DAYS = 90
-SERIES_SLOTS = {"hourly": (HOUR_MS, 7 * 24), "daily": (DAY_MS, 90)}
+SERIES_SLOTS = {"hourly": (HOUR_MS, 7 * 24), "daily": (DAY_MS, DRAWDOWN_DAYS)}
 
 
 @dataclass(frozen=True)

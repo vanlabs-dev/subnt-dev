@@ -8,7 +8,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from collector.files import utc_stamp
-from collector.model import PRECEDENCE, READ_FIGURES, Figure, Pass
+from collector.model import PRECEDENCE, READ_FIGURES, Figure, Pass, Subnet
 from collector.windows import History
 
 VERSION = 1
@@ -39,12 +39,8 @@ def build(taken: Pass, history: History) -> dict[str, Any]:
                 "name": subnet.name,
                 "figures": {n: _figure(n, figure) for n, figure in subnet.figures.items()},
                 "series": {
-                    step: {
-                        name: [_point(values.get(slot_ms)) for slot_ms in slots]
-                        for name in READ_FIGURES
-                        for values in [history.values[step, name].get(subnet.identity, {})]
-                    }
-                    for step, slots in history.slots.items()
+                    step: {name: _series(history, step, name, subnet) for name in READ_FIGURES}
+                    for step in history.slots
                 },
             }
             for subnet in taken.subnets
@@ -78,9 +74,13 @@ def mark_stale(document: dict[str, Any], now: float) -> bool:
     return bool(figures)
 
 
-def _point(rao: int | None) -> float | None:
-    """Five digits are more than a chart can show, and keep the file small."""
-    return None if rao is None else float(f"{rao / RAO:.5g}")
+def _series(history: History, step: str, name: str, subnet: Subnet) -> list[float | None]:
+    """A value for each slot. Five digits are more than a chart shows, and keep the file small."""
+    values = history.values[step, name].get(subnet.identity, {})
+    return [
+        float(f"{values[slot_ms] / RAO:.5g}") if slot_ms in values else None
+        for slot_ms in history.slots[step]
+    ]
 
 
 def _figure(name: str, figure: Figure) -> dict[str, Any]:

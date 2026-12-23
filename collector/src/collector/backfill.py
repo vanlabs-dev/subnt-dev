@@ -17,13 +17,14 @@ from collector import store
 from collector.chain import ENDPOINTS, read_block
 from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble
 from collector.model import DAY_MS, HOUR_MS
+from collector.windows import DRAWDOWN_DAYS
 
 log = logging.getLogger(__name__)
 
 ARCHIVES = ENDPOINTS[1:]
 
 HOURLY_DAYS = 30
-DAILY_DAYS = 90
+DAILY_DAYS = DRAWDOWN_DAYS
 
 # The archives ask for about one call a second.
 CALL_SECONDS = 1.0
@@ -32,6 +33,9 @@ CALL_SECONDS = 1.0
 SETTLED_MS = 10 * 60 * 1000
 
 BLOCK_MS = 12_000
+
+# Guesses at a slot's block before the search halves the gap instead. A chain halt fools a guess.
+GUESSES = 4
 
 # The storage key of Timestamp.Now. A raw read costs one call where the SDK's costs three.
 TIME_KEY = "0xf0c365c3cf59d671eb72da0e7a4113c49f1f0515f462cdcf84e0f1d6045dfcbb"
@@ -101,13 +105,15 @@ async def _try_archives(db, commit, slots, until, beat, now, connect_factory) ->
 
 async def _fill(connection, db, commit, slots, until, progress, now) -> None:
     """Fill the slots in order, and take each one off the list once it was tried."""
-    head = await connection.rpc_request("chain_getFinalizedHead")
-    header = await connection.rpc_request("chain_getHeader", [head])
-    block = await _block(connection, int(header["number"], 16))
+    head_hash = await connection.rpc_request("chain_getFinalizedHead")
+    header = await connection.rpc_request("chain_getHeader", [head_hash])
+    block = head = await _block(connection, int(header["number"], 16))
+    # An archive can lag. The slots it has not reached wait for the next run.
+    slots[:] = [slot for slot in slots if slot <= head.time_ms]
     while slots and now() < until:
         progress()
         slot = slots[0]
-        block = await _nearest_block(connection, slot, block)
+        block = await _nearest_block(connection, slot, block, head)
         if store.has_pass(db, block.number):
             with db:
                 store.fill_slot(db, slot, block.number)
@@ -123,22 +129,25 @@ async def _fill(connection, db, commit, slots, until, progress, now) -> None:
         slots.pop(0)
 
 
-async def _nearest_block(connection, slot_ms: int, start: Block) -> Block:
-    """The block whose own time is nearest the slot, searched for from `start`."""
-    at, below, above = start, None, None
+async def _nearest_block(connection, slot_ms: int, start: Block, head: Block) -> Block:
+    """The block whose own time is nearest a slot before the head, searched for from `start`."""
+    at, below, above = start, None, head
+    guesses = 0
     while abs(at.time_ms - slot_ms) > BLOCK_MS / 2:
         if at.time_ms < slot_ms:
             below = at
         else:
             above = at
-        if below and above and above.number - below.number == 1:
+        if below and above.number - below.number == 1:
             return min(below, above, key=lambda block: abs(block.time_ms - slot_ms))
-        # Blocks are 12 seconds apart or more, so the guess can miss. It always narrows the gap.
-        number = at.number + round((slot_ms - at.time_ms) / BLOCK_MS)
-        if below:
-            number = max(number, below.number + 1)
-        if above:
+        guesses += 1
+        if below and guesses > GUESSES:
+            number = (below.number + above.number) // 2
+        else:
+            number = at.number + round((slot_ms - at.time_ms) / BLOCK_MS)
             number = min(number, above.number - 1)
+            if below:
+                number = max(number, below.number + 1)
         at = await _block(connection, number)
     return at
 

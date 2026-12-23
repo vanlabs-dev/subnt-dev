@@ -59,6 +59,13 @@ th {
   overflow-x: auto;
 }
 
+/* From 820 px the table fits without a sideways scroll. Below, a name keeps a readable width. */
+@media (max-width: 819px) {
+  .name {
+    min-width: 120px;
+  }
+}
+
 .spark {
   display: block;
 }

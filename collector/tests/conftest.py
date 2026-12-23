@@ -1,5 +1,6 @@
 import asyncio
 import json
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,6 +16,7 @@ from collector.store import open_store
 FIXTURE = Path(__file__).parent / "fixtures" / "spec-602.json.gz"
 RECORDED = wire.load(FIXTURE)["responses"]
 
+RECORDED_BLOCK = 9787326
 RECORDED_AT = 1798052364  # The block's own time, 2026-12-23T18:59:24Z.
 
 # Requests that carry no chain state: block headers, runtime versions and metadata.
@@ -25,6 +27,10 @@ TRANSPORT = {
     "state_getMetadata",
     "state_getRuntimeVersion",
 }
+
+
+def ms(time: str) -> int:
+    return round(datetime.fromisoformat(f"{time}+00:00").timestamp() * 1000)
 
 
 def prefix(container: str, item: str) -> str:
@@ -121,11 +127,11 @@ class PastChain(wire.Replay):
 
     def time_ms(self, block: int) -> int:
         halted = sum(ms for after, ms in self.halts.items() if block <= after)
-        return RECORDED_AT * 1000 - (9787326 - block) * 12_000 - halted
+        return RECORDED_AT * 1000 - (RECORDED_BLOCK - block) * 12_000 - halted
 
     def block_at(self, time_ms: int) -> int:
         """The block due at a time, when the chain never stood still."""
-        return 9787326 + (time_ms - RECORDED_AT * 1000) // 12_000
+        return RECORDED_BLOCK + (time_ms - RECORDED_AT * 1000) // 12_000
 
     async def connect(self, url: str) -> "PastSocket":
         self.dials.append(url)

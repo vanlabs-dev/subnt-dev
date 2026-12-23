@@ -33,7 +33,7 @@ export function Spark({ label, days = [], now }: Props) {
   const rose = recent.length > 0 && recent[recent.length - 1].value >= recent[0].value
   return (
     <svg className="spark" width={WIDTH} height={HEIGHT} role="img" aria-label={`${label}, 30 days`}>
-      <polyline points={line(older)} fill="none" stroke="var(--ring)" />
+      <polyline points={line(older)} fill="none" stroke="var(--faint)" />
       <polyline points={line(recent)} fill="none" stroke={rose ? 'var(--up)' : 'var(--down)'} />
     </svg>
   )

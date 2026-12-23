@@ -6,23 +6,15 @@ Prices are set per block, so every expected value is worked out by hand from the
 import json
 import sqlite3
 from contextlib import closing
-from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
-from conftest import subnet
+from conftest import ms, subnet
 
 from collector import backfill
 from collector.collect import run_pass
+from collector.model import DAY_MS, HOUR_MS
 from collector.store import open_store
-
-HOUR_MS = 60 * 60 * 1000
-DAY_MS = 24 * HOUR_MS
-
-
-def ms(time: str) -> int:
-    return round(datetime.fromisoformat(f"{time}+00:00").timestamp() * 1000)
-
 
 NOW = ms("2026-12-23T19:00:00")
 
@@ -188,6 +180,19 @@ def test_no_window_or_series_crosses_a_reregistration(past, screen):
     # The other subnets keep their history.
     assert figure(document, "change_7d", 7)["status"] == "ok"
     assert None not in subnet(document, 7)["series"]["daily"]["pool_tao"]
+
+
+def test_subnet_missing_from_the_pass_nearest_the_window_start_has_no_change(past, screen):
+    """It was registered 4.5 hours into the window, so later passes within 6 hours do have it."""
+    late = past.block_at(ms("2026-12-16T23:30:00"))
+    past.registered_at[64] = lambda block: late if block >= late else 4531295
+    screen.fill()
+
+    assert figure(screen.live(), "change_7d") == {
+        "value": None,
+        "status": "blank",
+        "reason": "This subnet was not registered 7 days ago.",
+    }
 
 
 def test_subnet_registered_today_has_no_daily_price(past, screen):

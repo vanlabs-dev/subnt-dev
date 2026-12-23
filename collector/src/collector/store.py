@@ -85,15 +85,11 @@ def has_pass(db: sqlite3.Connection, block: int) -> bool:
 def values_near(
     db: sqlite3.Connection, figure: str, time_ms: int, reach_ms: int
 ) -> dict[Identity, int | None]:
-    """Each subnet's value in the pass nearest a time. Passes further away than `reach_ms` do not
-    count, and a pass where the value is blank counts only when no other pass is in reach."""
-    # The last row of each subnet wins. CROSS JOIN makes SQLite pick the passes first: it would
-    # read every figure ever stored.
+    """Each subnet's value in the pass nearest a time. Empty when none is within `reach_ms`."""
     found = db.execute(
-        "SELECT netuid, registered_at, value FROM pass CROSS JOIN figure USING (block)"
-        " WHERE time_ms BETWEEN ? AND ? AND figure = ?"
-        " ORDER BY value IS NOT NULL, abs(time_ms - ?) DESC",
-        (time_ms - reach_ms, time_ms + reach_ms, figure, time_ms),
+        "SELECT netuid, registered_at, value FROM figure WHERE figure = ? AND block ="
+        " (SELECT block FROM pass WHERE time_ms BETWEEN ? AND ? ORDER BY abs(time_ms - ?) LIMIT 1)",
+        (figure, time_ms - reach_ms, time_ms + reach_ms, time_ms),
     )
     return {(netuid, registered_at): value for netuid, registered_at, value in found}
 
@@ -103,6 +99,7 @@ def values_at_slots(
 ) -> dict[Identity, dict[int, int]]:
     """Each subnet's values in the passes that stand for these slots. Blanks are left out."""
     values: dict[Identity, dict[int, int]] = {}
+    # CROSS JOIN makes SQLite pick the slots first, not read every figure ever stored.
     for netuid, registered_at, slot_ms, value in db.execute(
         "SELECT netuid, registered_at, slot_ms, value FROM slot CROSS JOIN figure USING (block)"
         " WHERE slot_ms BETWEEN ? AND ? AND (slot_ms - ?) % ? = 0"

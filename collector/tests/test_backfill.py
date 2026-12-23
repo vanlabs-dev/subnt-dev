@@ -6,12 +6,10 @@ from contextlib import closing
 from datetime import UTC, datetime
 
 import pytest
-from conftest import HANG
+from conftest import HANG, RECORDED_BLOCK, ms
 
 from collector.loop import run_loop
-
-HOUR_MS = 60 * 60 * 1000
-DAY_MS = 24 * HOUR_MS
+from collector.model import DAY_MS, HOUR_MS
 
 ARCHIVE = "wss://archive.chain.opentensor.ai:443"
 ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
@@ -19,10 +17,6 @@ ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
 
 class Stopped(BaseException):
     """Ends the loop from outside, as SIGTERM does."""
-
-
-def ms(time: str) -> int:
-    return round(datetime.fromisoformat(f"{time}+00:00").timestamp() * 1000)
 
 
 def stamp(time_ms: int) -> str:
@@ -106,7 +100,7 @@ def test_pass_is_read_at_the_block_nearest_its_slot(past, two_days, tmp_path, pa
 
 
 def test_slots_inside_a_chain_halt_share_one_pass(past, two_days, tmp_path):
-    past.halts = {9787326 - 1500: 5 * HOUR_MS}
+    past.halts = {RECORDED_BLOCK - 1500: 5 * HOUR_MS}
     start(past, tmp_path, "2026-12-23T19:12:00")
 
     # The halt runs from 08:59 to 13:59. The slots from 09:00 to 11:00 are nearest the block
@@ -116,6 +110,35 @@ def test_slots_inside_a_chain_halt_share_one_pass(past, two_days, tmp_path):
     past.dials.clear()
     start(past, tmp_path, "2026-12-23T19:14:00")
     assert past.dials == []
+
+
+def test_slot_inside_a_halt_is_found_in_few_calls(past, two_days, tmp_path):
+    """At one call a second, a search block by block would outlast the time an archive gets."""
+    past.halts = {past.block_at(ms("2026-12-23T15:30:00")): HOUR_MS}
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    assert rows(tmp_path, "SELECT count(*) FROM slot") == [(25,)]
+    searched = [params for method, params in past.requests if method == "chain_getBlockHash"]
+    assert len(searched) < 25 * 4
+
+
+def test_archive_behind_the_clock_still_fills_the_older_slots(past, two_days, tmp_path):
+    head = past.block_at(ms("2026-12-23T16:35:00"))
+
+    def stand_still(url, method, params):
+        if method == "chain_getFinalizedHead":
+            return {"result": f"0x{head:064x}"}
+        if method == "chain_getBlockHash" and params[0] > head:
+            return {"result": None}
+
+    past.on_request = stand_still
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    # The slots of 19:00, 18:00 and 17:00 wait until the archive has them.
+    assert rows(tmp_path, "SELECT count(*), max(slot_ms) FROM slot") == [
+        (22, ms("2026-12-23T16:00:00"))
+    ]
+    assert past.dials == [ARCHIVE]
 
 
 def test_failed_archive_hands_the_rest_to_the_next(past, two_days, tmp_path):

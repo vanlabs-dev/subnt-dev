@@ -29,7 +29,7 @@ export default function App() {
           <thead>
             <tr>
               <th className="number">Netuid</th>
-              <th>Subnet</th>
+              <th className="name">Subnet</th>
               <th>Price, 30d</th>
               <th className="number">Alpha price, TAO</th>
               <th className="number">7d change</th>
