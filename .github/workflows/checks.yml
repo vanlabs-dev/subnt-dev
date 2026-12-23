@@ -5,8 +5,9 @@ name: checks
 on:
   pull_request_target:
     branches: [main]
-  push:
-    branches: [main]
+  # main.yml calls this on every push to main. A `push` trigger here would need an Actions policy
+  # that also lets a branch run its own edited copy of this file.
+  workflow_call:
 
 permissions:
   contents: read
