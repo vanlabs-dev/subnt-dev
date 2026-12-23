@@ -368,12 +368,20 @@ body.ph-posting .proto-switcher { display: none !important; }
 }
 .ph-g-switch button {
   min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 2px;
-  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; cursor: pointer; color: var(--mm-faint);
+  border: 0; border-radius: 0; background: none; cursor: pointer; color: var(--mm-faint);
 }
 .ph-g-switch button + button { border-left: 1px solid var(--mm-rule); }
 .ph-g-switch button span { font-size: 12px; font-weight: 500; white-space: nowrap; }
 .ph-g-switch button b { font-size: 18px; font-weight: 500; }
-.ph-g-switch button.is-on { color: var(--mm-ink); background: var(--mm-elev); border-bottom-color: var(--mm-ink); }
+/* the selected quadrant: an indicator that slides with the swipe, not a jump */
+.ph-g-ind {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 25%; background: var(--mm-elev); border-bottom: 2px solid var(--mm-ink);
+  transform: translateX(calc(var(--i) * 100%)); transition: transform 280ms var(--mm-ease); pointer-events: none;
+}
+.ph-g-switch button { position: relative; }
+.ph-g-switch button.is-on { color: var(--mm-ink); }
+.ph-g-pane { touch-action: pan-y; overflow: hidden; min-height: 60vh; will-change: transform; }
+.ph-c.is-doc { overflow-x: clip; }
 .ph-big {
   width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--mm-rule);
   border-radius: 0; background: none; text-align: left; cursor: pointer;
@@ -404,8 +412,10 @@ body.ph-posting .proto-switcher { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .ph-layer { animation: none; }
+  .ph-g-ind { transition: none; }
   .ph-a-sheet, .ph-a-layer, .ph-b-push, .ph-sub-compact { transition: none !important; }
 }
 
 /* H: marks from the other quadrants stay as faint context */
 .ph-root .mm-dot.is-out { opacity: 0.22; }
+.ph-g-pane.is-swiping .ph-big:active { background: none; } /* no row press while the list is swiped */
