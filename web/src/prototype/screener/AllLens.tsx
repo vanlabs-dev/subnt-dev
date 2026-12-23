@@ -1,6 +1,8 @@
-// PROTOTYPE, throwaway (issue #28). Layout B, "Lens": one column group at a time behind a switch, so the table
-// never scrolls sideways. The name, a wide 30-day chart, price and 7d stay; the group's figures follow.
+// PROTOTYPE, throwaway (issue #28). All subnets, "Lens" as picked by the owner on 2026-12-23: one column group
+// at a time behind a switch, so the table never scrolls sideways. The name, a wide 30-day chart, price and 7d stay;
+// the group's figures follow. The header is pinned in two rows like the rejected Sheet: group over column.
 // On a phone it narrows to one figure at a time: pick a group, then a figure; the list sorts by it.
+// The group switch and the figure picker stay pinned while the list scrolls.
 import { useEffect, useState } from 'react';
 import type { MarketRow } from '../market';
 import type { BodyProps } from './AllSubnets';
@@ -12,8 +14,16 @@ const ANCHORS = ['price', 'ch7'];
 export function AllLens(p: BodyProps) {
   const [gi, setGi] = useState(0);
   const g = AGROUPS[gi];
+  const fig = g.cols.find((c) => c.key === p.sort.key) ?? g.cols[0];
+  const { phone, sort, setSort } = p;
+  // on a phone a figure from this group drives the order; picking the group alone sorts by its first figure
+  useEffect(() => {
+    if (phone && sort.key !== fig.key) setSort({ key: fig.key, desc: firstDesc(fig.key) });
+  }, [phone, sort.key, fig.key, setSort]);
+  const pick = (c: ACol) => setSort(sort.key === c.key ? { key: c.key, desc: !sort.desc } : { key: c.key, desc: firstDesc(c.key) });
   return (
     <>
+      <div className="as-lens-pin">
       <div className="as-lens-bar">
         <div className="as-lens-tabs" role="tablist" aria-label="Column group">
           {AGROUPS.map((x, i) => (
@@ -24,12 +34,29 @@ export function AllLens(p: BodyProps) {
           ))}
         </div>
       </div>
-      {p.phone ? <LensPhone {...p} cols={g.cols} /> : <LensTable {...p} cols={g.cols} />}
+      {phone && (
+        <>
+          <div className="as-figs" role="radiogroup" aria-label="Figure">
+            {g.cols.map((c) => (
+              <button key={c.key} type="button" role="radio" aria-checked={c.key === fig.key} className={c.key === fig.key ? 'is-on' : ''} onClick={() => pick(c)}>
+                {c.short}{c.key === fig.key && <SortGlyph on desc={sort.desc} />}
+              </button>
+            ))}
+          </div>
+          <p className="as-fig-help">{fig.label}: {fig.help}.</p>
+        </>
+      )}
+      </div>
+      {phone ? (
+        <ul className="as-plist">
+          {p.rows.map((r) => <PhoneLensRow key={r.s.netuid} r={r} logos={p.logos} fig={fig} open={p.open} />)}
+        </ul>
+      ) : <LensTable {...p} cols={g.cols} group={g.group} />}
     </>
   );
 }
 
-function LensTable({ rows, pass, logos, watch, sort, onSort, open, sel, cols }: BodyProps & { cols: ACol[] }) {
+function LensTable({ rows, pass, logos, watch, sort, onSort, open, sel, cols, group }: BodyProps & { cols: ACol[]; group: string }) {
   const anchors = cols.some((c) => c.group === 'Price') ? [] : ANCHORS.map((k) => ACOL[k]);
   const shown = [...anchors, ...cols];
   const ariaSort = (k: string) => (sort.key === k ? (sort.desc ? 'descending' : 'ascending') : undefined);
@@ -39,15 +66,19 @@ function LensTable({ rows, pass, logos, watch, sort, onSort, open, sel, cols }: 
       {hidden && <p className="as-sorted">Sorted by {ACOL[sort.key].label}, in another group. <button type="button" onClick={() => onSort('poolTao')}>Sort by pool</button></p>}
       <table className="as-table is-lens">
         <thead>
-          <tr className="as-colh">
-            <th className="as-stick" scope="col" aria-sort={ariaSort('name')}>
+          <tr className="as-grp">
+            <th className="as-stick" rowSpan={2} scope="col" aria-sort={ariaSort('name')}>
               <button type="button" className="as-th" onClick={() => onSort('name')}>Subnet <SortGlyph on={sort.key === 'name'} desc={sort.desc} /></button>
             </th>
-            <th scope="col" className="as-chart-h">30 days</th>
+            <th rowSpan={2} scope="col" className="as-chart-h">30 days</th>
+            {anchors.length > 0 && <th colSpan={anchors.length} scope="colgroup" className="as-g is-anchor">Price</th>}
+            <th colSpan={cols.length} scope="colgroup" className="as-g">{group}</th>
+          </tr>
+          <tr className="as-colh">
             {shown.map((c, i) => (
               <th key={c.key} scope="col" aria-sort={ariaSort(c.key)} className={`${i === anchors.length && anchors.length ? 'is-gs' : ''}${anchors.includes(c) ? ' is-anchor' : ''}`}>
-                <button type="button" className="as-th" onClick={() => onSort(c.key)} title={c.help}>
-                  {c.label} <SortGlyph on={sort.key === c.key} desc={sort.desc} />
+                <button type="button" className="as-th" onClick={() => onSort(c.key)} title={`${c.label}: ${c.help}`}>
+                  <span className="as-l">{c.label}</span><span className="as-s">{c.short}</span> <SortGlyph on={sort.key === c.key} desc={sort.desc} />
                 </button>
               </th>
             ))}
@@ -69,28 +100,6 @@ function LensTable({ rows, pass, logos, watch, sort, onSort, open, sel, cols }: 
         </tbody>
       </table>
     </div>
-  );
-}
-
-function LensPhone({ rows, logos, sort, setSort, open, cols }: BodyProps & { cols: ACol[] }) {
-  const fig = cols.find((c) => c.key === sort.key) ?? cols[0];
-  const pick = (c: ACol) => setSort(sort.key === c.key ? { key: c.key, desc: !sort.desc } : { key: c.key, desc: firstDesc(c.key) });
-  // a figure from this group drives the order; picking the group alone sorts by its first figure
-  useEffect(() => { if (sort.key !== fig.key) setSort({ key: fig.key, desc: firstDesc(fig.key) }); }, [sort.key, fig.key, setSort]);
-  return (
-    <>
-      <div className="as-figs" role="radiogroup" aria-label="Figure">
-        {cols.map((c) => (
-          <button key={c.key} type="button" role="radio" aria-checked={c.key === fig.key} className={c.key === fig.key ? 'is-on' : ''} onClick={() => pick(c)}>
-            {c.short}{c.key === fig.key && <SortGlyph on desc={sort.desc} />}
-          </button>
-        ))}
-      </div>
-      <p className="as-fig-help">{fig.label}: {fig.help}.</p>
-      <ul className="as-plist">
-        {rows.map((r) => <PhoneLensRow key={r.s.netuid} r={r} logos={logos} fig={fig} open={open} />)}
-      </ul>
-    </>
   );
 }
 

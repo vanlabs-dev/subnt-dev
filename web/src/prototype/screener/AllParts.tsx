@@ -1,5 +1,5 @@
 // PROTOTYPE, throwaway (issue #28). All subnets on the screener design: the 26 columns, their groups,
-// sorting and the shared name cell. Shared by the three layouts behind ?view=all&tv=.
+// sorting and the shared name cell. Used by the All subnets page at ?view=all.
 import { fmt, type Fmt } from '../columns';
 import { RED_LABEL, type MarketRow } from '../market';
 import type { Fig, Pass, Subnet } from '../types';
@@ -78,9 +78,8 @@ export const ownerFlags = (s: Subnet) => OWNER_FLAGS.filter((f) => (s.flags as s
 
 // ---------- sorting ----------
 export type Sort = { key: string; desc: boolean };
-export const RED_SORT = 'reds';
 export function sortRows(rows: MarketRow[], sort: Sort): MarketRow[] {
-  const val = (r: MarketRow) => (sort.key === RED_SORT ? r.reds.length : sort.key === 'name' ? null : ACOL[sort.key].fig(r.s).v);
+  const val = (r: MarketRow) => (sort.key === 'name' ? null : ACOL[sort.key].fig(r.s).v);
   return [...rows].sort((a, b) => {
     if (sort.key === 'name') return (sort.desc ? -1 : 1) * a.s.name.localeCompare(b.s.name);
     const va = val(a), vb = val(b);

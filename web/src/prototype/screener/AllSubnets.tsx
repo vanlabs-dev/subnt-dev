@@ -1,11 +1,10 @@
-// PROTOTYPE, throwaway (issue #28). All subnets on the screener design, three layouts on ?view=all&tv=:
-// A "Sheet" every column at once, B "Lens" one group (phone: one figure) at a time, C "Chart rows" that open
-// to every figure. Search, the watchlist filter, sort and the open subnet are shared; only the body differs.
+// PROTOTYPE, throwaway (issue #28). All subnets on the screener design, at ?view=all. The owner picked "Lens"
+// with Sheet's pinned headers; the three layouts are kept on branch prototype/all-subnets-variants.
+// This shell holds search, the watchlist filter, sort and the open subnet; AllLens draws the body.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { market } from '../market';
 import type { Pass } from '../types';
 import { useWatchlist } from '../useWatchlist';
-import { PrototypeSwitcher } from '../PrototypeSwitcher';
 import { wantsPhone } from '../phone/Phone';
 import { PhoneSubnet, type Period } from '../phone/PhoneSubnet';
 import '../phone/phone.css';
@@ -16,26 +15,13 @@ import { useLogos } from './Marks';
 import { SubnetView } from './Subnet';
 import { tokenVars } from './tokens';
 import { firstDesc, sortRows, type Sort } from './AllParts';
-import { AllSheet } from './AllSheet';
 import { AllLens } from './AllLens';
-import { AllRows } from './AllRows';
-
-const LAYOUTS = [
-  { key: 'A', name: 'Sheet' },
-  { key: 'B', name: 'Lens' },
-  { key: 'C', name: 'Chart rows' },
-];
-const readTv = () => {
-  const v = new URLSearchParams(location.search).get('tv');
-  return LAYOUTS.some((l) => l.key === v) ? v! : 'A';
-};
 
 export function AllSubnets({ pass }: { pass: Pass }) {
   const logos = useLogos();
   const m = useMemo(() => market(pass), [pass]);
   const watch = useWatchlist();
   const phone = useMemo(() => wantsPhone(), []);
-  const [tv, setTv] = useState(readTv);
   const [query, setQuery] = useState('');
   const [watchOnly, setWatchOnly] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: 'poolTao', desc: true });
@@ -43,13 +29,6 @@ export function AllSubnets({ pass }: { pass: Pass }) {
   const [period, setPeriod] = useState<Period>('7D');
   const opener = useRef<HTMLElement | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  const changeTv = (k: string) => {
-    const url = new URL(location.href);
-    url.searchParams.set('tv', k);
-    history.replaceState(history.state, '', url);
-    setTv(k);
-  };
 
   const onSort = useCallback((key: string) => {
     setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: firstDesc(key) }));
@@ -119,12 +98,10 @@ export function AllSubnets({ pass }: { pass: Pass }) {
         </div>
       </header>
 
-      <main className={`as-main is-${tv}`}>
+      <main className="as-main">
         {rows.length === 0 ? (
           <p className="as-none">{watchOnly && !query ? 'Nothing on your watchlist yet. Star a subnet to add it.' : `No subnet matches “${query}”.`}</p>
-        ) : tv === 'A' ? <AllSheet {...body} />
-          : tv === 'B' ? <AllLens {...body} />
-          : <AllRows {...body} />}
+        ) : <AllLens {...body} />}
       </main>
 
       {selRow && !phone && (
@@ -142,7 +119,6 @@ export function AllSubnets({ pass }: { pass: Pass }) {
             onPost={() => {}} period={period} setPeriod={setPeriod} />
         </div>
       )}
-      <PrototypeSwitcher variants={LAYOUTS} current={tv} onChange={changeTv} />
     </div>
   );
 }
