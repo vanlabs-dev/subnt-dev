@@ -32,6 +32,15 @@ In `web/`:
 npm run lint && npm run build && npm test && npm run check:design
 ```
 
+CI runs these on every PR, plus two checks against `main`. After you commit, in `collector/`:
+
+```sh
+python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed or retyped
+python3 checks/migrations.py main HEAD    # no migration edited, new ones only additive
+```
+
+PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts (ADR 0008), so an edit to them takes effect after the merge.
+
 ## Add a figure
 
 1. Declare its chain reads in `collector/src/collector/registry.py`.
