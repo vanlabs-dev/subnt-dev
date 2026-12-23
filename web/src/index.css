@@ -1,0 +1,65 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--map);
+  color: var(--ink);
+  font: 400 14px/1.5 'IBM Plex Sans', sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.message {
+  padding: 24px 16px;
+  color: var(--mute);
+}
+
+header p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0 16px;
+  color: var(--mute);
+}
+
+h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+th {
+  color: var(--mute);
+  font-weight: 500;
+}
+
+.number {
+  text-align: right;
+  overflow-wrap: normal;
+}
+
+.netuid {
+  color: var(--faint);
+}

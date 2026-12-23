@@ -1,0 +1,15 @@
+// The only place a colour value is written (DESIGN.md › Color).
+export const tokens = {
+  map: '#111111',
+  rule: '#2a2a2a',
+  ink: '#eeeeee',
+  mute: '#b4b4b4',
+  faint: '#808080',
+} as const
+
+/** Sets each token as a CSS custom property, such as `--ink`, on the document. */
+export function applyTokens() {
+  for (const [name, value] of Object.entries(tokens)) {
+    document.documentElement.style.setProperty(`--${name}`, value)
+  }
+}

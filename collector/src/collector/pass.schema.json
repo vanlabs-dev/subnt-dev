@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pass JSON",
+  "description": "One pass, as the app reads it. Changes are additive only (ADR 0007).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "pass", "subnets"],
+  "properties": {
+    "version": { "const": 1 },
+    "pass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["block", "time", "spec", "commit"],
+      "properties": {
+        "block": { "type": "integer", "minimum": 1 },
+        "time": {
+          "description": "The block's own time, in UTC.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        },
+        "spec": { "type": "integer", "minimum": 1 },
+        "commit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "subnets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/subnet" }
+    }
+  },
+  "$defs": {
+    "subnet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["netuid", "registered_at", "name", "figures"],
+      "properties": {
+        "netuid": { "type": "integer", "minimum": 1 },
+        "registered_at": {
+          "description": "Registration block. With the netuid, this identifies the subnet.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": { "type": ["string", "null"] },
+        "figures": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pool_tao", "alpha_price"],
+          "properties": {
+            "pool_tao": { "description": "TAO in the pool.", "$ref": "#/$defs/figure" },
+            "alpha_price": { "description": "TAO per alpha.", "$ref": "#/$defs/figure" }
+          }
+        }
+      }
+    },
+    "figure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "status"],
+      "properties": {
+        "value": { "type": ["number", "null"] },
+        "status": { "enum": ["blank", "stale", "mismatch", "unreviewed", "break", "ok"] },
+        "reason": { "description": "Why the figure is blank.", "type": "string" }
+      },
+      "if": { "properties": { "status": { "const": "blank" } } },
+      "then": { "required": ["reason"], "properties": { "value": { "type": "null" } } },
+      "else": { "properties": { "value": { "type": "number" } } }
+    }
+  }
+}

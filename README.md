@@ -1,0 +1,38 @@
+# subnt-dev
+
+One platform for everything Bittensor. Terms are in `GLOSSARY.md`, decisions in `docs/adr/`, UI rules in `DESIGN.md`.
+
+- `collector/`: Python. Reads a pass from the chain, stores it in SQLite and writes the pass JSON.
+- `web/`: the static React app that renders the pass JSON.
+- `collector/src/collector/pass.schema.json`: the contract between the two.
+
+## Run it
+
+From the repo root, with `uv` and Node 24:
+
+```sh
+uv run --project collector run-pass    # writes data/store.sqlite3 and data/pass.json
+npm --prefix web ci
+npm --prefix web run dev               # serves data/pass.json at /pass.json
+```
+
+`VITE_DATA_URL` points a build at another pass JSON.
+
+## Check it
+
+In `collector/`:
+
+```sh
+uv run ruff check && uv run ruff format --check && uv lock --check && uv run pytest
+```
+
+In `web/`:
+
+```sh
+npm run lint && npm run build && npm test && npm run check:design
+```
+
+## Add a chain read
+
+1. Declare it in `collector/src/collector/registry.py`.
+2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
