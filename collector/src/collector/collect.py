@@ -8,8 +8,11 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from collector import document, store, windows
-from collector.chain import ENDPOINTS, ReadFailure, Readings, take_readings
+from bittensor._transport import SubstrateConnection
+
+from collector import document, events, store, windows
+from collector.chain import ENDPOINTS, ReadFailure, Readings, read_block
+from collector.events import Event
 from collector.files import replace_file
 from collector.model import READ_FIGURES, Figure, Origin, Pass, Subnet
 
@@ -17,8 +20,13 @@ log = logging.getLogger(__name__)
 
 ROOT_NETUID = 0
 
-# A pass takes about 10 seconds. The three endpoints together must fit in a 30 minute slot.
+# A pass takes about 10 seconds, and its events 30. The three endpoints and one read of events
+# together must fit in a 30 minute slot.
 ENDPOINT_SECONDS = 300
+EVENT_SECONDS = 120
+
+# The public RPC drops a block's state after 256 blocks. The head moves on while a pass reads.
+RECENT_BLOCKS = 240
 
 
 class PassFailed(Exception):
@@ -34,11 +42,13 @@ def run_pass(
     beat: Callable[[], None] = lambda: None,
     now: Callable[[], float] = time.time,
 ) -> Pass:
-    """Take one pass. `beat` is called before each endpoint is tried."""
-    taken = _read_pass(commit, endpoints, connect_factory, beat, now)
+    """Take one pass. `beat` is called before each endpoint is tried, and before the events."""
+    previous = store.newest_live_block(db)
+    taken, found = _read_pass(commit, previous, endpoints, connect_factory, beat, now)
     windows.add_figures(db, taken)
     with db:
         store.save(db, taken, store.nearest_slot(taken))
+        store.save_events(db, found)
         # A pass that does not match the schema raises here, and is not stored.
         text = document.dumps(document.build(taken, windows.read_history(db, taken)))
     replace_file(data / "pass.json", text)
@@ -47,22 +57,53 @@ def run_pass(
     return taken
 
 
-def _read_pass(commit: str, endpoints: Sequence[str], connect_factory, beat, now) -> Pass:
+def _read_pass(
+    commit: str, previous: int | None, endpoints: Sequence[str], connect_factory, beat, now
+) -> tuple[Pass, dict[int, list[Event]]]:
     """The pass from the first endpoint that completes it. Endpoints never share a pass."""
     fault: Exception | None = None
     for endpoint in endpoints:
         beat()
-        reading = take_readings(endpoint, connect_factory=connect_factory)
         try:
-            readings = asyncio.run(asyncio.wait_for(reading, ENDPOINT_SECONDS))
-            taken = assemble(readings, commit, "live")
-            if document.is_old(taken.time_ms / 1000, now()):
-                raise PassFailed(f"its finalized head, block {taken.block}, is over an hour old")
-            return taken
+            return asyncio.run(
+                _try_endpoint(endpoint, commit, previous, connect_factory, beat, now)
+            )
         except Exception as error:
             log.warning("endpoint failed: %s: %s: %s", endpoint, type(error).__name__, error)
             fault = error
     raise PassFailed(f"no endpoint completed the pass, last fault: {fault}") from fault
+
+
+async def _try_endpoint(
+    endpoint: str, commit: str, previous: int | None, connect_factory, beat, now
+) -> tuple[Pass, dict[int, list[Event]]]:
+    async with (
+        asyncio.timeout(ENDPOINT_SECONDS) as limit,
+        SubstrateConnection(endpoint, connect_factory=connect_factory) as connection,
+    ):
+        readings = await read_block(connection, await connection.get_chain_finalised_head())
+        taken = assemble(readings, commit, "live")
+        if document.is_old(taken.time_ms / 1000, now()):
+            raise PassFailed(f"its finalized head, block {taken.block}, is over an hour old")
+        beat()
+        # The pass is complete here, so the events have their own time and cannot fail it.
+        limit.reschedule(asyncio.get_running_loop().time() + 2 * EVENT_SECONDS)
+        return taken, await _new_events(connection, previous, taken.block)
+
+
+async def _new_events(
+    connection: SubstrateConnection, previous: int | None, head: int
+) -> dict[int, list[Event]]:
+    """The events since the previous pass. What this misses is a gap, and backfill reads it."""
+    first = head if previous is None else max(previous + 1, head - RECENT_BLOCKS + 1)
+    found = {}
+    try:
+        async with asyncio.timeout(EVENT_SECONDS):
+            async for part in events.read(connection, range(first, head + 1)):
+                found.update(part)
+    except Exception as error:
+        log.warning("events failed: %s: %s", type(error).__name__, error)
+    return found
 
 
 def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:

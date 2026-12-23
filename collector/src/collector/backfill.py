@@ -1,7 +1,8 @@
-"""Reads past passes from the archive nodes, to build history at first start.
+"""Reads past passes and block events from the archive nodes, to build history at first start and
+to fill gaps.
 
-It keeps no record of its own progress. A slot with no stored pass is read, so a backfill that
-was cut short goes on where it stopped.
+It keeps no record of its own progress. A slot with no stored pass is read, and so is a block with
+no stored events, so a backfill that was cut short goes on where it stopped.
 """
 
 import asyncio
@@ -13,7 +14,7 @@ from typing import NamedTuple
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
-from collector import store
+from collector import events, store
 from collector.chain import ENDPOINTS, read_block
 from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble
 from collector.model import DAY_MS, HOUR_MS
@@ -55,25 +56,37 @@ def run(
     now: Callable[[], float],
     connect_factory=None,
 ) -> None:
-    """Read missing passes until none is left, no archive answers, or the time is `until`.
+    """Read what is missing until nothing is left, no archive answers, or the time is `until`.
 
     A pass cut short stores nothing.
     """
     slots = missing_slots(db, round(now() * 1000))
-    if not slots:
+    if not slots and not store.unread_blocks(db):
         return
-    log.info("backfill: %d passes to read", len(slots))
+    _log_missing(db, now, "to read")
     try:
         work = _try_archives(db, commit, slots, until, beat, now, connect_factory)
         asyncio.run(asyncio.wait_for(work, until - now()))
     except TimeoutError:
         pass  # The next live pass is due.
-    log.info("backfill: %d passes left", len(missing_slots(db, round(now() * 1000))))
+    _log_missing(db, now, "left")
+
+
+def _log_missing(db: sqlite3.Connection, now: Callable[[], float], state: str) -> None:
+    passes = len(missing_slots(db, round(now() * 1000)))
+    blocks = sum(len(run) for run in store.unread_blocks(db))
+    log.info("backfill: %d passes and the events of %d blocks %s", passes, blocks, state)
 
 
 def missing_slots(db: sqlite3.Connection, now_ms: int) -> list[int]:
-    """The slots with no stored pass, newest first: hourly for 30 days, then midnight UTC."""
+    """The slots with no stored pass, newest first: hourly for 30 days, then midnight UTC.
+
+    Every hour since the first live pass counts too, for as long as the 90 days hold it.
+    """
     hourly_from, daily_from = now_ms - HOURLY_DAYS * DAY_MS, now_ms - DAILY_DAYS * DAY_MS
+    live_from = store.first_live_time(db)
+    if live_from is not None:
+        hourly_from = max(daily_from, min(hourly_from, live_from))
     newest = (now_ms - SETTLED_MS) // HOUR_MS * HOUR_MS
     hourly = range(newest, hourly_from, -HOUR_MS)
     daily = range(hourly_from // DAY_MS * DAY_MS, daily_from, -DAY_MS)
@@ -82,7 +95,7 @@ def missing_slots(db: sqlite3.Connection, now_ms: int) -> list[int]:
 
 
 async def _try_archives(db, commit, slots, until, beat, now, connect_factory) -> None:
-    """Fill the slots from the first archive. A fault moves the rest to the next one."""
+    """Fill all from the first archive. A fault moves the rest to the next one."""
     for endpoint in ARCHIVES:
         beat()
         try:
@@ -97,17 +110,33 @@ async def _try_archives(db, commit, slots, until, beat, now, connect_factory) ->
                     beat()
                     limit.reschedule(asyncio.get_running_loop().time() + ENDPOINT_SECONDS)
 
-                await _fill(connection, db, commit, slots, until, progress, now)
+                head = await _head(connection)
+                await _fill_slots(connection, db, commit, slots, head, until, progress, now)
+                await _fill_events(connection, db, head, progress)
             return
         except Exception as error:
             log.warning("archive failed: %s: %s: %s", endpoint, type(error).__name__, error)
 
 
-async def _fill(connection, db, commit, slots, until, progress, now) -> None:
-    """Fill the slots in order, and take each one off the list once it was tried."""
+async def _head(connection) -> Block:
     head_hash = await connection.rpc_request("chain_getFinalizedHead")
     header = await connection.rpc_request("chain_getHeader", [head_hash])
-    block = head = await _block(connection, int(header["number"], 16))
+    return await _block(connection, int(header["number"], 16))
+
+
+async def _fill_events(connection, db, head, progress) -> None:
+    """Read the events of every block that has none, up to the archive's head."""
+    for run in store.unread_blocks(db):
+        blocks = range(run.start, min(run.stop, head.number + 1))
+        async for part in events.read(connection, blocks):
+            progress()
+            with db:
+                store.save_events(db, part)
+
+
+async def _fill_slots(connection, db, commit, slots, head, until, progress, now) -> None:
+    """Fill the slots in order, and take each one off the list once it was tried."""
+    block = head
     # An archive can lag. The slots it has not reached wait for the next run.
     slots[:] = [slot for slot in slots if slot <= head.time_ms]
     while slots and now() < until:

@@ -10,11 +10,16 @@ from bittensor._transport import SubstrateConnection
 
 from collector import wire
 from collector.collect import run_pass
+from collector.registry import EVENTS as EVENTS_READ
 from collector.registry import READS
 from collector.store import open_store
 
 FIXTURE = Path(__file__).parent / "fixtures" / "spec-602.json.gz"
 RECORDED = wire.load(FIXTURE)["responses"]
+
+# Raw `System.Events` of real blocks, by spec and block, and the metadata of the older spec.
+EVENTS = wire.load(FIXTURE.with_name("events.json.gz"))["specs"]
+NO_EVENTS = "0x00"
 
 RECORDED_BLOCK = 9787326
 RECORDED_AT = 1798052364  # The block's own time, 2026-12-23T18:59:24Z.
@@ -45,7 +50,8 @@ def prefix(container: str, item: str) -> str:
 
 def undeclared(requests: list[tuple[str, list]]) -> list[str]:
     """What the requests read from chain state that the registry does not declare."""
-    storage = {prefix(r.container, r.item) for r in READS.values() if r.kind != "view"}
+    declared = [*READS.values(), EVENTS_READ]
+    storage = {prefix(r.container, r.item) for r in declared if r.kind != "view"}
     views = {f"{r.container}_{r.item}" for r in READS.values() if r.kind == "view"}
     found = []
     for method, params in requests:
@@ -121,6 +127,11 @@ class PastChain(wire.Replay):
         self.registered_at = {1: 1497824, 7: 9568319, 64: 4531295}
         # Block numbers after which the chain stood still, with for how long in ms.
         self.halts: dict[int, int] = {}
+        # The raw events of each block that has any, and the blocks whose events were asked for.
+        self.events: dict[int, str] = {}
+        self.events_read: list[int] = []
+        # The first block that spec 602 runs. The blocks before it run spec 492.
+        self.upgraded_at = 0
         self.dials: list[str] = []
         self.passes_read: list[int] = []
         self.on_request = lambda url, method, params: None
@@ -142,12 +153,19 @@ class PastChain(wire.Replay):
         if method == "chain_getFinalizedHead":
             return self._hash(self.block_at(int(self.clock.now * 1000) - HEAD_LAG_MS))
         if method == "chain_getBlockHash" and params != [0]:
-            return self._hash(params[0])
+            asked = params[0]
+            return [self._hash(n) for n in asked] if isinstance(asked, list) else self._hash(asked)
         if method == "chain_getHeader":
             block = int(params[0], 16)
             return {"number": hex(block), "parentHash": self._hash(block - 1)}
         if method == "state_getRuntimeVersion":
+            if params[0] is not None and int(params[0], 16) + 1 < self.upgraded_at:
+                return EVENTS["492"]["version"]
             return self._recorded(method, [None])
+        if params[0] == "Metadata_metadata_at_version" and params[-1] is not None:
+            if int(params[-1], 16) + 1 < self.upgraded_at:
+                return EVENTS["492"]["metadata"]
+            return self._recorded(method, [*params[:-1], None])
         if not params or not isinstance(params[-1], str) or len(params[-1]) != 66:
             return self._recorded(method, params)
         return self._state(method, params[:-1], int(params[-1], 16))
@@ -163,6 +181,9 @@ class PastChain(wire.Replay):
             return "0x" + (bytes([len(rows) << 2]) + b"".join(rows)).hex()
         if params == [prefix("Timestamp", "Now")]:
             return "0x" + self.time_ms(block).to_bytes(8, "little").hex()
+        if params == [prefix("System", "Events")]:
+            self.events_read.append(block)
+            return self.events.get(block, NO_EVENTS)
         head = RECORDED_HEAD
         if method == "state_getKeysPaged":
             return [k for k in self._recorded(method, [*params, head]) if self._ours(k)]
@@ -198,14 +219,18 @@ class PastSocket:
         self.queue: asyncio.Queue[str] = asyncio.Queue()
 
     async def send(self, message: str) -> None:
-        frame = json.loads(message)
+        sent = json.loads(message)
+        answers = [self._answer(frame) for frame in (sent if isinstance(sent, list) else [sent])]
+        if HANG not in answers:
+            await self.queue.put(json.dumps(answers if isinstance(sent, list) else answers[0]))
+
+    def _answer(self, frame: dict) -> dict:
         method, params = frame["method"], frame["params"]
         self.chain.requests.append((method, params))
         answer = self.chain.on_request(self.url, method, params)
         if answer is None:
             answer = {"result": self.chain.answer(method, params)}
-        if answer is not HANG:
-            await self.queue.put(json.dumps({"jsonrpc": "2.0", "id": frame["id"], **answer}))
+        return answer if answer is HANG else {"jsonrpc": "2.0", "id": frame["id"], **answer}
 
     async def recv(self) -> str:
         return await self.queue.get()

@@ -38,18 +38,6 @@ class Readings:
     results: dict[str, Any | ReadFailure]
 
 
-async def take_readings(
-    endpoint: str = PUBLIC_RPC, block: int | None = None, connect_factory=None
-) -> Readings:
-    """Connect, then read every declared item at `block`, or at the finalized head."""
-    async with SubstrateConnection(endpoint, connect_factory=connect_factory) as connection:
-        if block is None:
-            block_hash = await connection.get_chain_finalised_head()
-        else:
-            block_hash = await connection.get_block_hash(block)
-        return await read_block(connection, block_hash)
-
-
 async def read_block(connection: SubstrateConnection, block_hash: str) -> Readings:
     """Read every declared item at one block. Live and backfilled passes both read here."""
     header = await connection.rpc_request("chain_getHeader", [block_hash])
