@@ -1,7 +1,10 @@
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
 
 Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
+
+# A figure carries the first of these that applies to it.
+PRECEDENCE: tuple[Status, ...] = get_args(Status)
 
 
 @dataclass(frozen=True)

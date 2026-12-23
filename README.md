@@ -16,6 +16,13 @@ npm --prefix web ci
 npm --prefix web run dev               # serves data/pass.json at /pass.json
 ```
 
+`uv run --project collector run-collector` takes a pass on every :00 and :30 UTC instead. In `data/` it also writes:
+
+- `health.json`: the running commit, and whether the collector is idle.
+- `heartbeat`: the UTC time it last showed progress. It can be 5 minutes old while an endpoint hangs.
+- `logs/collector.log`: today's log. Earlier days carry their date, for 30 days.
+- `logs/alerts.log`: one line per **Alert**. Nothing in the collector raises one yet.
+
 `VITE_DATA_URL` points a build at another pass JSON.
 
 ## Check it

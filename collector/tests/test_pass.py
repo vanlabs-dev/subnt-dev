@@ -14,6 +14,7 @@ from bittensor._transport.errors import SubstrateRequestException
 from conftest import prefix, subnet, undeclared
 
 from collector.collect import PassFailed
+from collector.wire import Replay
 
 
 def test_pass_json_carries_the_pass_and_every_subnet(collect):
@@ -179,9 +180,46 @@ def test_endpoint_lost_during_a_pass_fails_the_pass(chain, collect, monkeypatch)
     monkeypatch.setattr(chain, "connect", connect)
     monkeypatch.setattr(chain, "recv", recv)
 
-    with pytest.raises(SubstrateRequestException, match="503"):
+    with pytest.raises(PassFailed, match="503"):
         collect.run()
     assert not (collect.data / "pass.json").exists()
+
+
+PUBLIC = "wss://entrypoint-finney.opentensor.ai:443"
+ARCHIVE = "wss://archive.chain.opentensor.ai:443"
+ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
+
+
+def test_failed_endpoints_move_the_pass_to_the_next_in_order(chain, collect, monkeypatch):
+    dialled = []
+    replay_connect = chain.connect
+
+    async def connect(url):
+        dialled.append(url)
+        if url != ONFINALITY:
+            raise ConnectionRefusedError("refused")
+        return await replay_connect(url)
+
+    monkeypatch.setattr(chain, "connect", connect)
+
+    assert subnet(collect.run(), 64)["name"] == "Chutes"
+    assert dialled == [PUBLIC, ARCHIVE, ONFINALITY]
+
+
+def test_silent_endpoint_is_given_up(chain, collect, monkeypatch):
+    replay_connect = chain.connect
+
+    class Silent(Replay):
+        async def recv(self):
+            await asyncio.Event().wait()
+
+    async def connect(url):
+        return await (Silent({}).connect(url) if url == PUBLIC else replay_connect(url))
+
+    monkeypatch.setattr(chain, "connect", connect)
+    monkeypatch.setattr("collector.collect.ENDPOINT_SECONDS", 1)
+
+    assert subnet(collect.run(), 64)["name"] == "Chutes"
 
 
 def test_undeclared_reads_are_caught(chain):

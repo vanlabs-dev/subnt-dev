@@ -1,24 +1,44 @@
 import argparse
+import logging
 import os
+import signal
 import subprocess
+import sys
 from pathlib import Path
 
-from collector import collect, wire
-from collector.chain import PUBLIC_RPC
+from collector import collect, logs, loop, store, wire
+from collector.chain import ENDPOINTS, PUBLIC_RPC
 
 
 def run_pass() -> None:
     parser = argparse.ArgumentParser(description="Run one pass at the finalized head.")
     parser.add_argument("--data", type=Path, default=Path("data"), help="default: ./data")
-    parser.add_argument("--endpoint", default=PUBLIC_RPC)
+    parser.add_argument("--endpoint", help="default: each known endpoint in turn")
     args = parser.parse_args()
 
-    taken = collect.run_pass(args.data, _commit(), args.endpoint)
+    logging.basicConfig(format="%(message)s")
+    args.data.mkdir(parents=True, exist_ok=True)
+    endpoints = [args.endpoint] if args.endpoint else ENDPOINTS
+    with store.open_store(args.data / "store.sqlite3") as db:
+        taken = collect.run_pass(db, args.data, _commit(), endpoints)
     blank = sum(f.value is None for s in taken.subnets for f in s.figures.values())
     print(
         f"pass at block {taken.block}, spec {taken.spec}: {len(taken.subnets)} subnets, "
         f"{blank} blank figures, written to {args.data / 'pass.json'}"
     )
+
+
+def run_collector() -> None:
+    parser = argparse.ArgumentParser(description="Run a pass on every :00 and :30 UTC.")
+    parser.add_argument("--data", type=Path, default=Path("data"), help="default: ./data")
+    args = parser.parse_args()
+
+    # `ops` reads these files as another user.
+    os.umask(0o022)
+    # As a container's first process, Python would ignore the stop signal.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    logs.start(args.data)
+    loop.run_loop(args.data, _commit())
 
 
 def record_fixture() -> None:

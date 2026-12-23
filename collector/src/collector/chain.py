@@ -9,14 +9,18 @@ from dataclasses import dataclass
 from typing import Any
 
 from bittensor._transport import SubstrateConnection
-from bittensor._transport.errors import (
-    RpcPolicyRejection,
-    SubstrateRequestException,
-)
+from bittensor._transport.errors import SubstrateRequestException
 
 from collector.registry import READS, Read
 
 PUBLIC_RPC = "wss://entrypoint-finney.opentensor.ai:443"
+
+# In the order a pass tries them. The last two are archives.
+ENDPOINTS = (
+    PUBLIC_RPC,
+    "wss://archive.chain.opentensor.ai:443",
+    "wss://bittensor-finney.api.onfinality.io/public-ws",
+)
 
 
 @dataclass(frozen=True)
@@ -53,9 +57,9 @@ async def _read(connection: SubstrateConnection, read: Read, block_hash: str) ->
     try:
         return read.parse(await _fetch(connection, read, block_hash))
     except SubstrateRequestException as error:
-        # Only an error reply from the node carries a payload. Without one the connection or the
-        # endpoint's state is gone, so no read can be trusted and the whole pass fails.
-        if error.payload is None or isinstance(error, RpcPolicyRejection):
+        # A view that failed inside the runtime fails the same on every endpoint. Any other error
+        # is the endpoint's own, such as a rate limit, so the whole pass moves on.
+        if error.payload is None or "Execution failed" not in str(error):
             raise
         return _failure(read, error)
     except (ValueError, LookupError, TypeError, AttributeError) as error:
