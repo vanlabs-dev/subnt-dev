@@ -1,12 +1,13 @@
 """The pass JSON: the contract between the collector and the app."""
 
 import json
-from datetime import UTC, datetime
+from datetime import datetime
 from importlib.resources import files
 from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from collector.files import utc_stamp
 from collector.model import PRECEDENCE, Figure, Pass
 
 VERSION = 1
@@ -18,12 +19,11 @@ SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
 def build(taken: Pass) -> dict[str, Any]:
     """The pass as JSON data. Raises when it does not match the schema."""
-    time = datetime.fromtimestamp(taken.time_ms / 1000, UTC)
     document = {
         "version": VERSION,
         "pass": {
             "block": taken.block,
-            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "time": utc_stamp(taken.time_ms / 1000),
             "spec": taken.spec,
             "commit": taken.commit,
         },
@@ -45,9 +45,13 @@ def dumps(document: dict[str, Any]) -> str:
     return json.dumps(document, ensure_ascii=False, separators=(",", ":"))
 
 
+def is_old(pass_time: float, now: float) -> bool:
+    return now - pass_time > FRESH_SECONDS
+
+
 def mark_stale(document: dict[str, Any], now: float) -> bool:
     """Mark the figures of a pass over an hour old. True when that changed any."""
-    if now - datetime.fromisoformat(document["pass"]["time"]).timestamp() <= FRESH_SECONDS:
+    if not is_old(datetime.fromisoformat(document["pass"]["time"]).timestamp(), now):
         return False
     outranked = PRECEDENCE[PRECEDENCE.index("stale") + 1 :]
     figures = [

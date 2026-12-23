@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from conftest import prefix, subnet
+from conftest import subnet
 from jsonschema import Draft202012Validator
 
 from collector.document import SCHEMA
@@ -27,7 +27,9 @@ def at(time: str) -> float:
 def collector(tmp_path, chain, monkeypatch):
     """Run the collector over a stretch of time. `on_connect` sees every dial."""
     clock = SimpleNamespace(now=0.0)
-    this = SimpleNamespace(data=tmp_path, dials=[], on_connect=lambda: None, on_wait=lambda: None)
+    this = SimpleNamespace(
+        clock=clock, data=tmp_path, dials=[], on_connect=lambda: None, on_wait=lambda: None
+    )
     replay_connect = chain.connect
 
     async def connect(url):
@@ -35,13 +37,14 @@ def collector(tmp_path, chain, monkeypatch):
         this.on_connect()
         return await replay_connect(url)
 
-    def run(start: str, stop: str, commit: str = "abc1234") -> None:
+    def run(start: str, stop: str | None, commit: str = "abc1234") -> None:
         clock.now = at(start)
 
         def sleep(seconds: float) -> None:
             this.on_wait()
             clock.now += seconds
-            if clock.now >= at(stop):
+            # Without a stop time, end after the first pass.
+            if clock.now >= at(stop) if stop else this.dials:
                 raise Stopped
 
         with pytest.raises(Stopped):
@@ -59,22 +62,22 @@ def refuse():
 
 
 def test_passes_run_on_the_half_hour_slots(collector):
-    collector.run("18:47:13", "20:10:00")
+    collector.run("18:17:13", "19:40:00")
 
-    assert collector.dials == ["19:00:00", "19:30:00", "20:00:00"]
+    assert collector.dials == ["18:30:00", "19:00:00", "19:30:00"]
     assert collector.read("pass.json")["pass"]["block"] == 9787326
 
 
 def test_failed_pass_leaves_the_last_one_and_the_next_slot_runs(collector):
-    collector.run("18:50:00", "19:10:00", commit="first")
+    collector.run("18:20:00", "18:40:00", commit="first")
     collector.on_connect = refuse
-    collector.run("19:20:00", "19:40:00", commit="second")
+    collector.run("18:50:00", "19:10:00", commit="second")
     assert collector.read("pass.json")["pass"]["commit"] == "first"
 
     collector.on_connect = lambda: None
     collector.dials.clear()
-    collector.run("19:50:00", "20:10:00", commit="third")
-    assert collector.dials == ["20:00:00"]
+    collector.run("19:20:00", "19:40:00", commit="third")
+    assert collector.dials == ["19:30:00"]
     assert collector.read("pass.json")["pass"]["commit"] == "third"
 
 
@@ -108,18 +111,15 @@ def test_startup_that_fails_leaves_no_health_file(collector):
 
 
 def test_heartbeat_is_fresh_at_each_endpoint_of_a_pass(collector):
-    missing = []
-
     def lose_endpoint():
         # Raises if the pass has not written it again since the last endpoint.
         (collector.data / "heartbeat").unlink()
-        missing.append(True)
         refuse()
 
     collector.on_connect = lose_endpoint
     collector.run("18:59:55", "19:00:05")
 
-    assert len(missing) == 3
+    assert len(collector.dials) == 3
 
 
 def test_heartbeat_is_fresh_while_waiting(collector):
@@ -196,23 +196,83 @@ def test_stale_outranks_every_status_but_blank(collector):
     assert [figure["status"] for figure in after[1:]] == ["stale"] * 3
 
 
-def test_unreadable_pass_json_does_not_stop_the_loop(collector):
+def test_figures_turn_stale_while_a_pass_tries_its_endpoints(collector):
+    collector.run("18:59:55", "19:00:05")
+    seen = []
+
+    def fail_slowly():
+        seen.append(statuses(collector))
+        collector.clock.now += 300
+        refuse()
+
+    document = collector.read("pass.json")
+    document["pass"]["time"] = "2026-12-23T19:02:00Z"
+    (collector.data / "pass.json").write_text(json.dumps(document))
+    collector.on_connect = fail_slowly
+    collector.run("19:59:55", "20:15:05")
+
+    assert seen == [{"ok"}, {"stale"}, {"stale"}]
+
+
+@pytest.mark.parametrize(
+    ("stepped_to", "dials"),
+    [("13:40:00", ["14:00:00"]), ("20:17:00", ["20:30:00"])],
+)
+def test_clock_step_keeps_passes_on_the_slots(collector, stepped_to, dials):
+    collector.on_connect = refuse
+
+    def step():
+        collector.on_wait = lambda: None
+        collector.clock.now = at(stepped_to)
+
+    collector.on_wait = step
+    collector.run("18:40:00", stop=None)
+
+    assert sorted(set(collector.dials)) == dials
+
+
+def test_endpoint_stuck_on_an_old_head_is_a_failed_endpoint(collector):
+    collector.run("19:59:55", "20:00:05")
+
+    assert len(collector.dials) == 3
+    assert not (collector.data / "pass.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [(-32005, "Too many requests"), (-32603, "Internal error"), (-32601, "Method not found")],
+)
+def test_node_error_moves_the_pass_to_the_next_endpoint(collector, chain, code, message):
+    key = next(k for k in chain.responses if "current_alpha_price_all" in k)
+    good = chain.responses[key]
+
+    def fail_first_endpoint():
+        first = len(collector.dials) == 1
+        chain.responses[key] = {"error": {"code": code, "message": message}} if first else good
+
+    collector.on_connect = fail_first_endpoint
+    collector.run("18:59:55", "19:00:05")
+
+    assert len(collector.dials) == 2
+    assert statuses(collector) == {"ok"}
+
+
+def test_unreadable_pass_json_is_set_aside_and_the_loop_goes_on(collector, caplog):
     (collector.data / "pass.json").write_text("")
 
     collector.run("18:59:35", "19:00:05")
 
     assert statuses(collector) == {"ok"}
+    assert (collector.data / "pass.json.damaged").read_text() == ""
+    assert len([r for r in caplog.records if "pass.json" in r.getMessage()]) == 1
 
 
 def test_failed_chain_read_blanks_its_figure_and_the_pass_counts(collector, chain):
-    start = prefix("SubtensorModule", "SubnetTAO")
-    for request, answer in chain.responses.items():
-        if json.loads(request)[0] == "state_queryStorageAt" and start in request:
-            del answer["result"]
-            answer["error"] = {"code": 4003, "message": "Client error: Execution failed"}
+    key = next(k for k in chain.responses if "current_alpha_price_all" in k)
+    chain.responses[key] = {"error": {"code": 4003, "message": "Client error: Execution failed"}}
 
     collector.run("18:59:55", "19:00:05")
 
     assert len(collector.dials) == 1
     figures = subnet(collector.read("pass.json"), 64)["figures"]
-    assert (figures["pool_tao"]["status"], figures["alpha_price"]["status"]) == ("blank", "ok")
+    assert (figures["pool_tao"]["status"], figures["alpha_price"]["status"]) == ("ok", "blank")

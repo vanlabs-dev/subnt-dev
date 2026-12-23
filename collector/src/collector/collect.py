@@ -2,14 +2,15 @@
 
 import asyncio
 import logging
-import os
 import sqlite3
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 from collector import document, store
 from collector.chain import ENDPOINTS, ReadFailure, Readings, take_readings
+from collector.files import replace_file
 from collector.model import Figure, Pass, Subnet
 
 log = logging.getLogger(__name__)
@@ -34,9 +35,10 @@ def run_pass(
     endpoints: Sequence[str] = ENDPOINTS,
     connect_factory=None,
     beat: Callable[[], None] = lambda: None,
+    now: Callable[[], float] = time.time,
 ) -> Pass:
     """Take one pass. `beat` is called before each endpoint is tried."""
-    taken = _read_pass(commit, endpoints, connect_factory, beat)
+    taken = _read_pass(commit, endpoints, connect_factory, beat, now)
     text = document.dumps(document.build(taken))
     store.save(db, taken)
     replace_file(data / "pass.json", text)
@@ -45,14 +47,7 @@ def run_pass(
     return taken
 
 
-def replace_file(path: Path, text: str) -> None:
-    """Write a file so that readers never see half of it."""
-    partial = path.with_name(f"{path.name}.tmp")
-    partial.write_text(text)
-    os.replace(partial, path)
-
-
-def _read_pass(commit: str, endpoints: Sequence[str], connect_factory, beat) -> Pass:
+def _read_pass(commit: str, endpoints: Sequence[str], connect_factory, beat, now) -> Pass:
     """The pass from the first endpoint that completes it. Endpoints never share a pass."""
     fault: Exception | None = None
     for endpoint in endpoints:
@@ -63,7 +58,10 @@ def _read_pass(commit: str, endpoints: Sequence[str], connect_factory, beat) -> 
             for result in readings.results.values():
                 if isinstance(result, ReadFailure):
                     log.warning("read failed on %s: %s", endpoint, result.detail)
-            return _assemble(readings, commit)
+            taken = _assemble(readings, commit)
+            if document.is_old(taken.time_ms / 1000, now()):
+                raise PassFailed(f"its finalized head, block {taken.block}, is over an hour old")
+            return taken
         except Exception as error:
             log.warning("endpoint failed: %s: %s: %s", endpoint, type(error).__name__, error)
             fault = error

@@ -4,11 +4,11 @@ import json
 import logging
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
 from pathlib import Path
 
 from collector import document, store
-from collector.collect import replace_file, run_pass
+from collector.collect import run_pass
+from collector.files import replace_file, utc_stamp
 
 log = logging.getLogger(__name__)
 
@@ -26,24 +26,31 @@ def run_loop(
     """Run until the process is stopped."""
 
     def beat() -> None:
-        replace_file(data / "heartbeat", f"{datetime.fromtimestamp(now(), UTC):%Y-%m-%dT%H:%M:%SZ}")
+        replace_file(data / "heartbeat", utc_stamp(now()))
+        _mark_stale(data / "pass.json", now())
 
     def show_health(idle: bool) -> None:
         replace_file(data / "health.json", json.dumps({"commit": commit, "idle": idle}))
+
+    def wait_for_slot() -> None:
+        # Read the clock on every tick: the host may correct it while this waits.
+        left = SLOT_SECONDS
+        while left > TICK_SECONDS:
+            beat()
+            left = SLOT_SECONDS - now() % SLOT_SECONDS
+            sleep(min(TICK_SECONDS, left))
 
     # A start that fails must not leave the last run's health behind.
     (data / "health.json").unlink(missing_ok=True)
     with store.open_store(data / "store.sqlite3") as db:
         show_health(idle=True)
         while True:
-            slot = (now() // SLOT_SECONDS + 1) * SLOT_SECONDS
-            while (left := slot - now()) > 0:
-                beat()
-                _mark_stale(data / "pass.json", now())
-                sleep(min(TICK_SECONDS, left))
+            wait_for_slot()
             show_health(idle=False)
             try:
-                taken = run_pass(db, data, commit, connect_factory=connect_factory, beat=beat)
+                taken = run_pass(
+                    db, data, commit, connect_factory=connect_factory, beat=beat, now=now
+                )
                 log.info("pass at block %d, spec %d", taken.block, taken.spec)
             except Exception:
                 # The pass does not count. The next slot tries again.
@@ -54,11 +61,13 @@ def run_loop(
 def _mark_stale(path: Path, now: float) -> None:
     try:
         last = json.loads(path.read_text())
-        if document.mark_stale(last, now):
-            replace_file(path, document.dumps(last))
-            log.warning("the last pass is over an hour old, its figures are now stale")
+        changed = document.mark_stale(last, now)
     except FileNotFoundError:
-        pass  # No pass yet.
-    except Exception:
-        # The next pass replaces the file, so a damaged one must not stop the loop.
-        log.exception("could not check the age of the last pass")
+        return  # No pass yet.
+    except (ValueError, LookupError, TypeError):
+        log.exception("pass.json is damaged, set aside until the next pass")
+        path.replace(path.with_name("pass.json.damaged"))
+        return
+    if changed:
+        replace_file(path, document.dumps(last))
+        log.warning("the last pass is over an hour old, its figures are now stale")
