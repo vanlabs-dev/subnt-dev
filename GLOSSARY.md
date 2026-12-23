@@ -85,7 +85,7 @@ The table of every subnet's figures, one link away from the **Screener**. It is 
 _Avoid_: Table view, grid, list
 
 **Market map**:
-Every subnet placed by its 30d price change across and its 7d price change up, sized by its **Pool**. Its four quadrants are **Turning up**, **Strong**, **Turning down** and **Weak**. A subnet too young for both changes is not placed.
+Every subnet placed by its 30d price change across and a 7d change up, sized by its **Pool**. The viewer picks the up axis: 7d price change (the default), 7d change of the **Longs-out price**, or **Net flow** over 7 days. With the Longs-out price up, the 30d change across is on it too. Its four quadrants are **Turning up**, **Strong**, **Turning down** and **Weak**, read on the axes shown, so a subnet can change quadrant with the axis. A subnet with a large **Long-held premium** or **Short-held discount** carries a line to where it would sit without them. A subnet too young for both changes is not placed.
 _Avoid_: Bubble chart, scatter, heatmap
 
 **Turning up**:
@@ -231,6 +231,10 @@ _Avoid_: Real price, fair price, unleveraged price
 **Short-held discount**:
 How much open shorts hold a subnet's alpha price down: the rise if every one bought back now.
 _Avoid_: Squeeze potential, short pressure
+
+**Shorts-out price**:
+The alpha price with every open short bought back: the price plus its **Short-held discount**. The price does not tend to return to it: a short's close lifts the price in one block, and the lift fades within a day.
+_Avoid_: Real price, fair price, squeeze price
 
 **Cap used**:
 How much of its **Lending cap** a subnet has taken on one side, as the chain counts it. The short side can stay high for weeks after shorts close.
