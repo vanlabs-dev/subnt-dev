@@ -58,3 +58,30 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 - **Hovering a rail item flies the map to that subnet at about 1.5x zoom.** The fly can be interrupted, and the map returns when the pointer leaves. Keep this whenever the map or the rail is rebuilt.
   Why: the owner called it "perfect".
   <!-- 2026-12-22: "THe little zoom on I is also perfect I like it." -->
+
+## Responsive layout
+
+- **Up to 1024 px wide, the screener uses the sheet layout: the map fills the width and the rail is a bottom sheet.** Above 1024 the rail sits on the right.
+  Why (*inferred*): beside a 384 px rail, a tablet's map got about 410 px and its text collided.
+  <!-- 2026-12-23: owner picked "Sheet up to 1024" over a narrower rail. -->
+- **The network band never runs off the right edge on desktop.** Below 1600 px it drops Last change, which the Changes tab carries. Below 1280 px it also drops Gates and Subnets. On the sheet layout it scrolls sideways.
+  Why (*inferred*): a cut-off cell reads as broken.
+  <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
+- **The up-axis picker has its own strip above the map on every width.**
+  Why (*inferred*): centred over the map it covered the quadrant names, and phones had no picker at all.
+  <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
+
+## Map text
+
+- **Fixed text claims its space first: quadrant names, ticks, the axis title and the map controls. A map label goes beside its mark, then above or below, and is dropped rather than drawn over another subnet's logo.** Quadrant names stay inside the visible map.
+  Why (*inferred*): labels over logos and axis titles were the first thing a new viewer saw.
+  <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
+- **Ticks sit on the map's left and bottom edges, behind the marks. "30d price change →" takes the bottom centre.**
+  Why (*inferred*): ticks on the axes sat under the dense centre of the cloud.
+  <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
+
+## Interaction (focus)
+
+- **Focus moves only when the viewer acts.** A page opened on `?sn=` leaves focus alone; opening a subnet by click or key moves focus to Back.
+  Why (*inferred*): a focus ring on load looks like a fault.
+  <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
