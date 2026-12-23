@@ -11,16 +11,20 @@ on:
 permissions:
   contents: read
 
+# Every job skips fork PRs by failing its first step, before any PR code is fetched. A job skipped
+# with `if:` would count as passed, for the fork's PR and for any other PR at the same commit.
 jobs:
   python:
-    # Every job skips fork PRs.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
         working-directory: collector
     steps:
+      - name: Skip fork PRs
+        if: github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository
+        working-directory: ${{ github.workspace }}
+        run: echo "::error::Fork PRs get no checks (ADR 0008)" && exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -36,13 +40,16 @@ jobs:
       - run: uv run --no-sync pytest
 
   web:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
         working-directory: web
     steps:
+      - name: Skip fork PRs
+        if: github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository
+        working-directory: ${{ github.workspace }}
+        run: echo "::error::Fork PRs get no checks (ADR 0008)" && exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -60,10 +67,13 @@ jobs:
   # The two jobs below check out main and read the PR as git objects, so they run no PR code.
   # MAIN tests the event name because a PR event also has a `before`: the PR's own last commit.
   schema:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Skip fork PRs
+        if: github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository
+        working-directory: ${{ github.workspace }}
+        run: echo "::error::Fork PRs get no checks (ADR 0008)" && exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -74,10 +84,13 @@ jobs:
           CHANGED: ${{ github.event.pull_request.head.sha || github.sha }}
 
   migrations:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - name: Skip fork PRs
+        if: github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository
+        working-directory: ${{ github.workspace }}
+        run: echo "::error::Fork PRs get no checks (ADR 0008)" && exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

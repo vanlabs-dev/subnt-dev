@@ -36,11 +36,11 @@ class Repo:
         self.git("add", "--all")
         self.git("commit", "--quiet", "--allow-empty", "--message=change")
 
-    def check(self, name: str) -> tuple[bool, str]:
+    def check(self, name: str, folder: str = ".") -> tuple[bool, str]:
         """Whether the check passes on `pr`, and what it printed."""
         done = subprocess.run(
             [sys.executable, COLLECTOR / "checks" / f"{name}.py", "main", "pr"],
-            cwd=self.root,
+            cwd=self.root / folder,
             capture_output=True,
             text=True,
         )
@@ -135,7 +135,7 @@ def test_schema_fails_on_a_field_removed_from_a_keyed_object(repo):
     edit_schema(repo, "pr", by_key("price"))
     passed, output = repo.check("schema")
     assert not passed
-    assert "band.*.volume: removed or renamed" in output
+    assert "band{*}.volume: removed or renamed" in output
 
 
 def test_schema_fails_on_a_keyword_it_cannot_follow(repo):
@@ -158,6 +158,46 @@ def test_schema_fails_when_the_file_is_gone(repo):
     assert not passed
 
 
+def swap_for_a_lookalike(schema):
+    del schema["properties"]["pass"]["properties"]["spec"]
+    schema["properties"]["pass.spec"] = {"type": "integer"}
+
+
+def make_optional_through_a_branch(schema):
+    whole = schema["properties"]["pass"]
+    part = json.loads(json.dumps(whole))
+    del part["properties"]["spec"]
+    schema["properties"]["pass"] = {"anyOf": [part, whole]}
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        (swap_for_a_lookalike, "pass.spec: removed or renamed"),
+        (make_optional_through_a_branch, "pass.spec: removed or renamed"),
+        (
+            lambda s: s["$defs"]["figure"]["else"]["properties"]["value"].update(type="null"),
+            "subnets[].figures.pool_tao(else).value: type changed",
+        ),
+        (lambda s: s["properties"]["subnets"].update(maxItems=0), "does not support maxItems"),
+        (lambda s: s["properties"]["version"].update({"not": {}}), "does not support not"),
+    ],
+)
+def test_schema_fails_on_a_hidden_removal(repo, edit, message):
+    edit_schema(repo, "pr", edit)
+    passed, output = repo.check("schema")
+    assert not passed
+    assert message in output
+
+
+def test_schema_fails_when_a_field_gains_a_type_through_a_branch(repo):
+    either = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
+    edit_schema(repo, "pr", lambda s: s["properties"]["pass"]["properties"].update(spec=either))
+    passed, output = repo.check("schema")
+    assert not passed
+    assert "pass.spec: type changed from integer to integer or null" in output
+
+
 # migrations
 
 
@@ -174,9 +214,10 @@ ALTER TABLE "pass" ADD COLUMN backfilled INTEGER NOT NULL DEFAULT 0;
 """
 
 
-def test_migrations_pass_on_an_additive_migration(repo):
+@pytest.mark.parametrize("folder", [".", "collector"])
+def test_migrations_pass_on_an_additive_migration(repo, folder):
     repo.commit("pr", {migration("0002_cross_check.sql"): ADDITIVE})
-    passed, output = repo.check("migrations")
+    passed, output = repo.check("migrations", folder)
     assert passed, output
 
 
@@ -214,6 +255,12 @@ def test_migrations_fail_on_a_removed_or_renamed_migration(repo, files):
         "ALTER TABLE pass RENAME COLUMN spec TO version",
         'ALTER TABLE "pass ADD COLUMN x" DROP COLUMN y',
         "CREATE UNIQUE INDEX one_spec ON pass (spec)",
+        # These depend on the rows, so they can fail on the real store or reject new passes.
+        "ALTER TABLE pass ADD COLUMN x INTEGER CHECK (spec < 100)",
+        "ALTER TABLE pass ADD COLUMN x TEXT DEFAULT 'a' CHECK (commit_id <> 'b')",
+        "ALTER TABLE pass ADD COLUMN x INTEGER NOT NULL AS (nullif(spec, 602))",
+        "CREATE INDEX i ON pass (json_extract(commit_id, '$'))",
+        "CREATE INDEX i ON pass (spec) WHERE json(commit_id)",
         "CREATE TRIGGER t AFTER INSERT ON pass BEGIN DELETE FROM pass; END",
         "CREATE VIEW v AS SELECT * FROM pass",
         "PRAGMA user_version = 9",

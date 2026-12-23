@@ -32,7 +32,7 @@ In `web/`:
 npm run lint && npm run build && npm test && npm run check:design
 ```
 
-CI runs these on every PR, plus two checks against `main`. After you commit, in `collector/`:
+CI runs these on every PR from this repo, plus two checks against `main`. After you commit, in `collector/`:
 
 ```sh
 python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed or retyped

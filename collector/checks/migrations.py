@@ -1,7 +1,7 @@
 """Fail when a change edits a migration, or adds one that is not purely additive.
 
-The previous image must still run on a migrated store (ADR 0006), so a new migration may only
-create tables and indexes and add columns.
+The previous image must still run on a migrated store (spec #39), so a new migration may only
+create tables and indexes and add columns, with no rule that depends on the rows already there.
 
 Usage: python3 checks/migrations.py <main commit> <changed commit>
 """
@@ -17,14 +17,21 @@ FILE_NAME = re.compile(r"\d{4}_\w+\.sql")
 
 QUOTED = r"""'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]"""
 COMMENT = r"--[^\n]*|/\*.*?\*/"
+NAME = rf"(?:{QUOTED}|\w+)"
+INDEXED = rf"\s*{NAME}(?:\s+(?:ASC|DESC))?\s*"
+# A character outside quotes that does not start a rule on the rows.
+PLAIN = r"""(?!\b(?:CHECK|GENERATED|AS)\b)[^'"`\[]"""
 ALLOWED = re.compile(
-    rf"CREATE\s+(TABLE|INDEX)\b|ALTER\s+TABLE\s+({QUOTED}|\w+)\s+ADD\s+COLUMN\b", re.IGNORECASE
+    rf"CREATE\s+TABLE\b.*"
+    rf"|CREATE\s+INDEX\s+{NAME}\s+ON\s+{NAME}\s*\({INDEXED}(?:,{INDEXED})*\)"
+    rf"|ALTER\s+TABLE\s+{NAME}\s+ADD\s+COLUMN\b(?:{QUOTED}|{PLAIN})*",
+    re.IGNORECASE | re.DOTALL,
 )
 
 
 def entries(tree: str) -> dict[str, str]:
     """Each file in the migrations folder, with its mode and content hash."""
-    lines = git("ls-tree", "-z", tree, FOLDER).split("\0")
+    lines = git("ls-tree", "-z", "--full-tree", tree, FOLDER).split("\0")
     pairs = (line.split("\t") for line in lines if line)
     return {path.removeprefix(FOLDER): entry for entry, path in pairs}
 
@@ -42,7 +49,7 @@ def statements(sql: str) -> list[str]:
 
 def statement_faults(sql: str) -> list[str]:
     *complete, rest = statements(sql)
-    faults = [f"not allowed: {s}" for s in complete if s and not ALLOWED.match(s)]
+    faults = [f"not allowed: {s}" for s in complete if s and not ALLOWED.fullmatch(s)]
     if rest:
         faults.append(f"not closed with a semicolon: {rest}")
     return faults
