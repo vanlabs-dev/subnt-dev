@@ -1,22 +1,16 @@
 """The collector starts on an empty store, against a chain with a past. Its store comes out."""
 
-import sqlite3
 import time
-from contextlib import closing
 from datetime import UTC, datetime
 
 import pytest
-from conftest import HANG, RECORDED_BLOCK, ms
+from conftest import HANG, RECORDED_BLOCK, Stopped, ms, rows
 
 from collector.loop import run_loop
 from collector.model import DAY_MS, HOUR_MS
 
 ARCHIVE = "wss://archive.chain.opentensor.ai:443"
 ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
-
-
-class Stopped(BaseException):
-    """Ends the loop from outside, as SIGTERM does."""
 
 
 def stamp(time_ms: int) -> str:
@@ -38,11 +32,6 @@ def start(past, data, time: str, ticks: int = 1) -> None:
         run_loop(
             data, "abc1234", connect_factory=past.connect, now=lambda: past.clock.now, sleep=sleep
         )
-
-
-def rows(data, sql: str) -> list[tuple]:
-    with closing(sqlite3.connect(f"file:{data}/store.sqlite3?mode=ro", uri=True)) as db:
-        return db.execute(sql).fetchall()
 
 
 def test_first_start_reads_30_days_hourly_then_60_midnights_newest_first(past, tmp_path):

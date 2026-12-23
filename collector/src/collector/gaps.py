@@ -7,8 +7,7 @@ from pathlib import Path
 
 from collector import backfill, logs, store
 from collector.files import utc_stamp
-from collector.model import DAY_MS, HOUR_MS
-from collector.store import Gap
+from collector.model import DAY_MS, HOUR_MS, Gap
 
 
 def watch(db: sqlite3.Connection, data: Path, now: float) -> None:

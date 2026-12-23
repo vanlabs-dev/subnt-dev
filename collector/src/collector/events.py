@@ -1,12 +1,16 @@
-"""Reads the events of a range of blocks, and keeps the few that are stored."""
+"""Reads the events of a range of blocks, and keeps the few that are stored.
+
+The SDK has no public way to send a batch or to get a block's runtime, so this uses its internals.
+The SDK version is pinned.
+"""
 
 import logging
 from collections.abc import AsyncIterator, Sequence
-from typing import NamedTuple
 
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 
+from collector.model import BlockEvents, Event
 from collector.registry import EVENTS, STORED_EVENTS
 
 log = logging.getLogger(__name__)
@@ -19,19 +23,7 @@ CHUNK = 100
 BATCH = 4
 
 
-class Event(NamedTuple):
-    # Its place among all the events of its block.
-    position: int
-    name: str
-    netuid: int
-    # The subnet whose Gamma an emission bought. None for a mint by a user.
-    target: int | None
-    tao: int
-
-
-async def read(
-    connection: SubstrateConnection, blocks: range
-) -> AsyncIterator[dict[int, list[Event]]]:
+async def read(connection: SubstrateConnection, blocks: range) -> AsyncIterator[BlockEvents]:
     """The stored events of each block, a batch of blocks at a time.
 
     A block whose events do not decode is left out, so it stays unread.

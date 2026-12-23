@@ -12,9 +12,8 @@ from bittensor._transport import SubstrateConnection
 
 from collector import document, events, store, windows
 from collector.chain import ENDPOINTS, ReadFailure, Readings, read_block
-from collector.events import Event
 from collector.files import replace_file
-from collector.model import READ_FIGURES, Figure, Origin, Pass, Subnet
+from collector.model import READ_FIGURES, BlockEvents, Figure, Origin, Pass, Subnet
 
 log = logging.getLogger(__name__)
 
@@ -59,7 +58,7 @@ def run_pass(
 
 def _read_pass(
     commit: str, previous: int | None, endpoints: Sequence[str], connect_factory, beat, now
-) -> tuple[Pass, dict[int, list[Event]]]:
+) -> tuple[Pass, BlockEvents]:
     """The pass from the first endpoint that completes it. Endpoints never share a pass."""
     fault: Exception | None = None
     for endpoint in endpoints:
@@ -76,7 +75,7 @@ def _read_pass(
 
 async def _try_endpoint(
     endpoint: str, commit: str, previous: int | None, connect_factory, beat, now
-) -> tuple[Pass, dict[int, list[Event]]]:
+) -> tuple[Pass, BlockEvents]:
     async with (
         asyncio.timeout(ENDPOINT_SECONDS) as limit,
         SubstrateConnection(endpoint, connect_factory=connect_factory) as connection,
@@ -93,7 +92,7 @@ async def _try_endpoint(
 
 async def _new_events(
     connection: SubstrateConnection, previous: int | None, head: int
-) -> dict[int, list[Event]]:
+) -> BlockEvents:
     """The events since the previous pass. What this misses is a gap, and backfill reads it."""
     first = head if previous is None else max(previous + 1, head - RECENT_BLOCKS + 1)
     found = {}

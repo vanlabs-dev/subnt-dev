@@ -1,4 +1,4 @@
--- Each block whose events were read, so that a missed one shows as a hole.
+-- Each block whose events were read, so that a missed one can be found.
 CREATE TABLE event_block (
     block INTEGER PRIMARY KEY
 );

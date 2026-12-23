@@ -1,5 +1,7 @@
 import asyncio
 import json
+import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,6 +34,15 @@ TRANSPORT = {
     "state_getMetadata",
     "state_getRuntimeVersion",
 }
+
+
+class Stopped(BaseException):
+    """Ends the loop from outside, as SIGTERM does."""
+
+
+def rows(data: Path, sql: str) -> list[tuple]:
+    with closing(sqlite3.connect(f"file:{data}/store.sqlite3?mode=ro", uri=True)) as db:
+        return db.execute(sql).fetchall()
 
 
 def ms(time: str) -> int:
@@ -219,10 +230,9 @@ class PastSocket:
         self.queue: asyncio.Queue[str] = asyncio.Queue()
 
     async def send(self, message: str) -> None:
-        sent = json.loads(message)
-        answers = [self._answer(frame) for frame in (sent if isinstance(sent, list) else [sent])]
+        answers = [self._answer(frame) for frame in wire.frames(message)]
         if HANG not in answers:
-            await self.queue.put(json.dumps(answers if isinstance(sent, list) else answers[0]))
+            await self.queue.put(wire.reply(message, answers))
 
     def _answer(self, frame: dict) -> dict:
         method, params = frame["method"], frame["params"]

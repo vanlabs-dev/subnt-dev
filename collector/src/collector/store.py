@@ -1,27 +1,16 @@
-"""Every pass, in one SQLite file."""
+"""Every pass, the stored events and the gaps, in one SQLite file."""
 
 import sqlite3
 from contextlib import closing
 from importlib.resources import files
 from pathlib import Path
-from typing import Literal, NamedTuple
 
-from collector.events import Event
-from collector.model import Identity, Pass
+from collector.model import BlockEvents, Gap, Identity, Pass
 
 SLOT_MS = 30 * 60 * 1000
 
 # How far from a slot a live pass may be and still stand for it.
 SLOT_REACH_MS = 5 * 60 * 1000
-
-
-class Gap(NamedTuple):
-    kind: Literal["passes", "events"]
-    # Slots in ms for passes, block numbers for events. Both ends are missing.
-    first: int
-    last: int
-    found_ms: int
-    alerted: bool
 
 
 def open_store(path: Path) -> closing[sqlite3.Connection]:
@@ -74,7 +63,7 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
         fill_slot(db, slot_ms, taken.block)
 
 
-def save_events(db: sqlite3.Connection, events: dict[int, list[Event]]) -> None:
+def save_events(db: sqlite3.Connection, events: BlockEvents) -> None:
     """Store the events of each block read, in the caller's transaction."""
     db.executemany("INSERT OR IGNORE INTO event_block (block) VALUES (?)", [(b,) for b in events])
     db.executemany(
@@ -98,7 +87,7 @@ def unread_blocks(db: sqlite3.Connection) -> list[range]:
     read = db.execute("SELECT count(*) FROM event_block WHERE block BETWEEN ? AND ?", (first, last))
     if read.fetchone()[0] == last - first + 1:
         return []  # The usual case. The search below takes seconds on a year of blocks.
-    holes = db.execute(
+    missed = db.execute(
         "SELECT block + 1, next FROM ("
         " SELECT block, lead(block) OVER (ORDER BY block) AS next FROM ("
         "  SELECT block FROM event_block WHERE block BETWEEN ? AND ?"
@@ -106,7 +95,7 @@ def unread_blocks(db: sqlite3.Connection) -> list[range]:
         " WHERE next > block + 1 ORDER BY block",
         (first, last, first - 1, last + 1),
     )
-    return [range(start, stop) for start, stop in holes]
+    return [range(start, stop) for start, stop in missed]
 
 
 def gaps(db: sqlite3.Connection) -> list[Gap]:

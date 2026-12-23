@@ -4,21 +4,14 @@ The events in `fixtures/events.json.gz` are real: `state_getStorageAt` of `Syste
 block, and the V15 metadata of spec 492, from the OTF archive.
 """
 
-import sqlite3
-from contextlib import closing
-
 import pytest
-from conftest import EVENTS, HANG, ms
+from conftest import EVENTS, HANG, Stopped, ms, rows
 
 from collector.chain import PUBLIC_RPC
 from collector.loop import run_loop
 
 USER_MINT = EVENTS["602"]["events"]["9788673"]
 EMISSION_MINT = EVENTS["602"]["events"]["9788633"]
-
-
-class Stopped(BaseException):
-    """Ends the loop from outside, as SIGTERM does."""
 
 
 @pytest.fixture(autouse=True)
@@ -42,11 +35,6 @@ def run(past, data, start: str, stop: str) -> None:
         run_loop(
             data, "abc1234", connect_factory=past.connect, now=lambda: past.clock.now, sleep=sleep
         )
-
-
-def rows(data, sql: str) -> list[tuple]:
-    with closing(sqlite3.connect(f"file:{data}/store.sqlite3?mode=ro", uri=True)) as db:
-        return db.execute(sql).fetchall()
 
 
 def alerts(data) -> list[str]:
@@ -93,14 +81,14 @@ def refuse_events(url, method, params):
         return {"error": {"code": -32005, "message": "Too many requests"}}
 
 
-def outage(past, data) -> None:
+def host_off(past, data) -> None:
     """The collector runs, is off from 14:05 to 18:20, and runs again."""
     run(past, data, "2026-12-23T13:29:55", "2026-12-23T14:05:00")
     past.events_read.clear()
     run(past, data, "2026-12-23T18:20:00", "2026-12-23T19:00:05")
 
 
-def test_an_outage_is_filled_from_the_archives(past, tmp_path):
+def test_a_gap_is_filled_from_the_archives(past, tmp_path):
     at = past.block_at(ms("2026-12-23T16:00:00"))
     past.events = {at: USER_MINT}
     asked = {}
@@ -110,7 +98,7 @@ def test_an_outage_is_filled_from_the_archives(past, tmp_path):
             asked.setdefault(url, set()).add(int(params[-1], 16))
 
     past.on_request = note
-    outage(past, tmp_path)
+    host_off(past, tmp_path)
 
     assert unread(tmp_path) == set()
     assert len(past.events_read) == len(set(past.events_read))
@@ -120,8 +108,8 @@ def test_an_outage_is_filled_from_the_archives(past, tmp_path):
     assert min(b for b in asked[PUBLIC_RPC] if b > at) > head - 256
 
 
-def test_an_outage_fills_the_hourly_passes_and_not_the_half_hours(past, tmp_path):
-    outage(past, tmp_path)
+def test_a_gap_fills_the_hourly_passes_and_not_the_half_hours(past, tmp_path):
+    host_off(past, tmp_path)
 
     since = ms("2026-12-23T13:00:00")
     found = rows(
@@ -158,7 +146,7 @@ def test_each_block_in_a_gap_is_decoded_with_its_own_runtime(past, tmp_path):
     # Spec 602 cannot decode the first block, and spec 492 cannot decode the second.
     past.events = {before: EVENTS["492"]["events"]["9549407"], after: USER_MINT}
 
-    outage(past, tmp_path)
+    host_off(past, tmp_path)
 
     assert rows(tmp_path, "SELECT block, netuid, tao FROM gamma_event") == [
         (before, 80, 146700000),
@@ -226,7 +214,7 @@ def lose_the_archives(url, method, params):
 
 def test_gap_still_unfilled_after_24_hours_is_one_alert(past, tmp_path):
     past.on_request = lose_the_archives
-    outage(past, tmp_path)
+    host_off(past, tmp_path)
     missed = unread(tmp_path)
     assert missed
 
@@ -246,7 +234,7 @@ def test_gap_still_unfilled_after_24_hours_is_one_alert(past, tmp_path):
 
 def test_gap_filled_within_24_hours_is_no_alert(past, tmp_path):
     past.on_request = lose_the_archives
-    outage(past, tmp_path)
+    host_off(past, tmp_path)
     past.on_request = lambda *_: None
     run(past, tmp_path, "2026-12-23T19:02:00", "2026-12-23T19:03:00")
     assert unread(tmp_path) == set()
@@ -258,7 +246,7 @@ def test_gap_filled_within_24_hours_is_no_alert(past, tmp_path):
 def test_part_left_of_a_gap_keeps_the_age_of_the_gap(past, tmp_path):
     """One pass that cannot be read must not start a new 24 hours when the rest is filled."""
     past.on_request = lose_the_archives
-    outage(past, tmp_path)
+    host_off(past, tmp_path)
     bad = ms("2026-12-23T16:00:00")
 
     def lose_subnets(url, method, params):
@@ -282,3 +270,32 @@ def test_history_before_the_first_live_pass_is_no_gap(past, tmp_path, monkeypatc
     run(past, tmp_path, "2026-12-24T18:40:00", "2026-12-24T18:41:00")
 
     assert alerts(tmp_path) == []
+
+
+def test_block_that_no_archive_serves_does_not_stop_the_rest(past, tmp_path):
+    bad = past.block_at(ms("2026-12-23T14:10:00"))
+
+    def fail_one(url, method, params):
+        if method == "state_getStorageAt" and params[-1] == f"0x{bad:064x}":
+            return {"error": {"code": -32603, "message": "Internal error"}}
+
+    past.on_request = fail_one
+    host_off(past, tmp_path)
+
+    assert unread(tmp_path) == {bad}
+
+
+def test_slot_that_no_archive_serves_does_not_stop_the_rest(past, tmp_path):
+    bad = ms("2026-12-23T17:00:00")
+
+    def fail_one(url, method, params):
+        if method == "state_getKeysPaged" and past.time_ms(int(params[-1], 16)) == bad:
+            return {"error": {"code": -32603, "message": "Internal error"}}
+
+    past.on_request = fail_one
+    host_off(past, tmp_path)
+
+    assert unread(tmp_path) == set()
+    filled = {s for (s,) in rows(tmp_path, "SELECT slot_ms FROM slot")}
+    hours = range(ms("2026-12-23T14:00:00"), ms("2026-12-23T19:00:00") + 1, 3_600_000)
+    assert set(hours) - filled == {bad}

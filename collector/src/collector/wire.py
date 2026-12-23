@@ -25,10 +25,15 @@ def _key(method: str, params: list) -> str:
     return json.dumps([method, params])
 
 
-def _frames(message: str | bytes) -> list[dict[str, Any]]:
+def frames(message: str | bytes) -> list[dict[str, Any]]:
     """The requests or responses in a message. A batch holds more than one."""
     sent = json.loads(message)
     return sent if isinstance(sent, list) else [sent]
+
+
+def reply(message: str, answers: list[dict[str, Any]]) -> str:
+    """The answers in the form of the request: a list only when it was a batch."""
+    return json.dumps(answers if message.startswith("[") else answers[0])
 
 
 class Recorder:
@@ -43,13 +48,13 @@ class Recorder:
         return self
 
     async def send(self, message: str) -> None:
-        for frame in _frames(message):
+        for frame in frames(message):
             self._asked[frame["id"]] = _key(frame["method"], frame["params"])
         await self._socket.send(message)
 
     async def recv(self) -> str | bytes:
         message = await self._socket.recv()
-        for frame in _frames(message):
+        for frame in frames(message):
             answer = {name: frame[name] for name in ("result", "error") if name in frame}
             self.responses.setdefault(self._asked[frame["id"]], answer)
         return message
@@ -71,9 +76,8 @@ class Replay:
         return self
 
     async def send(self, message: str) -> None:
-        answers = [self._answer(frame) for frame in _frames(message)]
-        batch = isinstance(json.loads(message), list)
-        await self._queue.put(json.dumps(answers if batch else answers[0]))
+        answers = [self._answer(frame) for frame in frames(message)]
+        await self._queue.put(reply(message, answers))
 
     def _answer(self, frame: dict[str, Any]) -> dict[str, Any]:
         self.requests.append((frame["method"], frame["params"]))

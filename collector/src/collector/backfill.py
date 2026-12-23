@@ -35,6 +35,9 @@ SETTLED_MS = 10 * 60 * 1000
 
 BLOCK_MS = 12_000
 
+# This many faults in a row are the archive's own, not those of one bad slot or block.
+FAULTS = 3
+
 # Guesses at a slot's block before the search halves the gap instead. A chain halt fools a guess.
 GUESSES = 4
 
@@ -74,7 +77,7 @@ def run(
 
 def _log_missing(db: sqlite3.Connection, now: Callable[[], float], state: str) -> None:
     passes = len(missing_slots(db, round(now() * 1000)))
-    blocks = sum(len(run) for run in store.unread_blocks(db))
+    blocks = sum(len(missed) for missed in store.unread_blocks(db))
     log.info("backfill: %d passes and the events of %d blocks %s", passes, blocks, state)
 
 
@@ -95,7 +98,7 @@ def missing_slots(db: sqlite3.Connection, now_ms: int) -> list[int]:
 
 
 async def _try_archives(db, commit, slots, until, beat, now, connect_factory) -> None:
-    """Fill all from the first archive. A fault moves the rest to the next one."""
+    """Fill all from the first archive. The next one gets what it failed on."""
     for endpoint in ARCHIVES:
         beat()
         try:
@@ -111,9 +114,12 @@ async def _try_archives(db, commit, slots, until, beat, now, connect_factory) ->
                     limit.reschedule(asyncio.get_running_loop().time() + ENDPOINT_SECONDS)
 
                 head = await _head(connection)
-                await _fill_slots(connection, db, commit, slots, head, until, progress, now)
-                await _fill_events(connection, db, head, progress)
-            return
+                passes = await _fill_slots(
+                    connection, db, commit, slots, head, until, progress, now
+                )
+                blocks = await _fill_events(connection, db, head, progress)
+            if passes and blocks:
+                return
         except Exception as error:
             log.warning("archive failed: %s: %s: %s", endpoint, type(error).__name__, error)
 
@@ -124,38 +130,76 @@ async def _head(connection) -> Block:
     return await _block(connection, int(header["number"], 16))
 
 
-async def _fill_events(connection, db, head, progress) -> None:
-    """Read the events of every block that has none, up to the archive's head."""
-    for run in store.unread_blocks(db):
-        blocks = range(run.start, min(run.stop, head.number + 1))
-        async for part in events.read(connection, blocks):
-            progress()
-            with db:
-                store.save_events(db, part)
-
-
-async def _fill_slots(connection, db, commit, slots, head, until, progress, now) -> None:
-    """Fill the slots in order, and take each one off the list once it was tried."""
-    block = head
+async def _fill_slots(connection, db, commit, slots, head, until, progress, now) -> bool:
+    """Fill the slots in order. A slot stays on the list only when the archive failed on it."""
     # An archive can lag. The slots it has not reached wait for the next run.
     slots[:] = [slot for slot in slots if slot <= head.time_ms]
-    while slots and now() < until:
+    block = head
+    faults = 0
+    for slot in slots.copy():
+        if now() >= until:
+            break
         progress()
-        slot = slots[0]
-        block = await _nearest_block(connection, slot, block, head)
-        if store.has_pass(db, block.number):
-            with db:
-                store.fill_slot(db, slot, block.number)
+        try:
+            block = await _nearest_block(connection, slot, block, head)
+            await _fill_slot(connection, db, commit, slot, block)
+        except Exception as error:
+            faults += 1
+            if faults == FAULTS:
+                raise
+            log.warning("slot %d failed: %s: %s", slot, type(error).__name__, error)
         else:
+            faults = 0
+            slots.remove(slot)
+    return not slots
+
+
+async def _fill_slot(connection, db, commit, slot, block) -> None:
+    if store.has_pass(db, block.number):
+        with db:
+            store.fill_slot(db, slot, block.number)
+        return
+    try:
+        taken = assemble(await read_block(connection, block.hash), commit, "backfilled")
+    except PassFailed as error:
+        # Another archive would hold the same state, so the slot waits for the next run.
+        log.warning("no pass at block %d: %s", block.number, error)
+        return
+    with db:
+        store.save(db, taken, slot)
+
+
+async def _fill_events(connection, db, head, progress) -> bool:
+    """Read the events of the blocks that have none, up to the archive's head, newest gap first.
+
+    When a batch fails, its blocks are read one by one, so one bad block costs only itself.
+    False when the archive failed on any.
+    """
+    faults = 0
+    complete = True
+    for missed in reversed(store.unread_blocks(db)):
+        at, stop = missed.start, min(missed.stop, head.number + 1)
+        singly_until = at
+        while at < stop:
+            blocks = range(at, at + 1 if at < singly_until else stop)
             try:
-                taken = assemble(await read_block(connection, block.hash), commit, "backfilled")
-            except PassFailed as error:
-                # Another archive would hold the same state, so the slot waits for the next run.
-                log.warning("no pass at block %d: %s", block.number, error)
-            else:
-                with db:
-                    store.save(db, taken, slot)
-        slots.pop(0)
+                async for part in events.read(connection, blocks):
+                    progress()
+                    with db:
+                        store.save_events(db, part)
+                    at = min(at + events.BATCH, blocks.stop)
+                    faults = 0
+            except Exception as error:
+                if len(blocks) > 1:
+                    singly_until = at + events.BATCH
+                    continue
+                faults += 1
+                if faults == FAULTS:
+                    raise
+                log.warning("events failed at block %d: %s: %s", at, type(error).__name__, error)
+                complete = False
+                at += 1
+    return complete
 
 
 async def _nearest_block(connection, slot_ms: int, start: Block, head: Block) -> Block:
@@ -192,7 +236,7 @@ async def _block(connection, number: int) -> Block:
 
 
 def _paced(connect_factory):
-    """Dial connections that send at most one call every CALL_SECONDS."""
+    """Dial connections that send at most one call, or one batch, every CALL_SECONDS."""
 
     async def connect(url: str) -> "_PacedSocket":
         return _PacedSocket(await connect_factory(url))
