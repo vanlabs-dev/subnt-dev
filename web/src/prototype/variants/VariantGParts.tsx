@@ -14,6 +14,7 @@ export function heat(n: number) { return Math.min(3, n); }
 // ---------- Icons ----------
 const ICON: Record<RedKind, ReactNode> = {
   ownerShareHigh: <><circle cx="8" cy="8" r="5.5" /><path d="M8 8V2.5A5.5 5.5 0 0 1 13.5 8Z" fill="currentColor" /></>,
+  ownerFreeAlphaHigh: <><circle cx="8" cy="8" r="5.5" /><path d="M8 8V2.5A5.5 5.5 0 0 1 13.5 8Z" fill="currentColor" /></>,
   gammaDiverted: <><path d="M3 13V8.5C3 6 5 4 7.5 4H13" /><path d="M10.5 1.5 13 4l-2.5 2.5" /><path d="M3 8.5h4" strokeDasharray="1.5 1.5" /></>,
   emissionBurnHigh: <path d="M8 14.5c-2.8 0-4.5-1.9-4.5-4.4 0-2.9 2.6-4.3 2.9-7.6 2.5 1.4 3.4 3.4 3.3 5.2.8-.4 1.3-1.3 1.4-2.2 1.2 1 1.9 2.8 1.9 4.6 0 2.5-2 4.4-5 4.4Z" />,
   emissionOff: <><path d="M8 1.8v5.4" /><path d="M4.4 4.2a5.2 5.2 0 1 0 7.2 0" /></>,

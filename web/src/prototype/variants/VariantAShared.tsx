@@ -145,6 +145,7 @@ export const firstDesc = (k: SortKey) => k !== 'netuid' && k !== 'name' && COL[k
 
 const P: Record<FlagKey, string> = {
   ownerShareHigh: 'M2 9.5h8M2.5 8 2 3.5l2.5 2L6 2.5l1.5 3 2.5-2L9.5 8z',
+  ownerFreeAlphaHigh: 'M2 9.5h8M2.5 8 2 3.5l2.5 2L6 2.5l1.5 3 2.5-2L9.5 8z',
   gammaDiverted: 'M2 6h6M6 3.5 8.5 6 6 8.5M9.8 2v8',
   emissionBurnHigh: 'M6 1.5c.4 2 2.8 3 2.8 5.4A2.8 2.8 0 0 1 3.2 7c0-1.2.6-2 1.4-2.6.1 1 .6 1.5 1.1 1.6C5.4 4.6 5.6 3 6 1.5z',
   emissionOff: 'M6 1.8v3.6M3.6 3.4a3.6 3.6 0 1 0 4.8 0',

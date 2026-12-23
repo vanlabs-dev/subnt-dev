@@ -71,8 +71,8 @@ export function toneOf(col: ACol, s: Subnet): string {
 // ---------- owner flags: negative, never amber (DESIGN.md › Color, issue #26) ----------
 // Owner share high reads the pass's flag (still the old 18% rule there). Owner free alpha high has no data yet.
 export const OWNER_FLAGS = [
-  { key: 'ownerShareHigh', label: 'Owner share high', rule: 'Owner emission share 30% or more' },
-  { key: 'ownerFreeAlphaHigh', label: 'Owner free alpha high', rule: "Over 30% of the owner's alpha free and Owner exit drop 20% or more" },
+  { key: 'ownerShareHigh', label: 'Owner share high', short: 'Owner share', rule: 'Owner emission share 30% or more' },
+  { key: 'ownerFreeAlphaHigh', label: 'Owner free alpha high', short: 'Owner free alpha', rule: "Over 30% of the owner's alpha free and Owner exit drop 20% or more" },
 ] as const;
 export const ownerFlags = (s: Subnet) => OWNER_FLAGS.filter((f) => (s.flags as string[]).includes(f.key));
 
@@ -128,14 +128,25 @@ export function NameCell({ row, logos, watch, onOpen, star = true }: {
         <button type="button" className="as-name-n" onClick={(e) => { e.stopPropagation(); onOpen(s.netuid, e.currentTarget); }}>{s.name}</button>
         <span className="as-name-sub">
           <span>SN{s.netuid}</span>
+          {flags.length > 0 && <OwnerTag flags={flags} />}
           {row.reds.length > 0 && (
             <span className="as-reds" title={row.reds.map((k) => RED_LABEL[k]).join(', ')}>
               <RiskPips n={Math.min(3, row.reds.length)} /><span className="as-reds-t">{row.reds.length > 1 ? row.reds.length : RED_LABEL[row.reds[0]]}</span>
             </span>
           )}
-          {flags.map((f) => <span key={f.key} className="as-flag" title={f.rule}>{f.label}</span>)}
         </span>
       </span>
+    </span>
+  );
+}
+
+// Owner flags as one grey tag that fits any width: the flag's short name, or "Owner" with a count when both apply.
+// Below 1024 px only "Owner" shows; the full rule is in the title.
+export function OwnerTag({ flags }: { flags: ReturnType<typeof ownerFlags> }) {
+  const text = flags.length === 1 ? flags[0].short : `Owner ×${flags.length}`;
+  return (
+    <span className="as-flag" title={flags.map((f) => `${f.label}: ${f.rule}`).join('\n')}>
+      <span className="as-flag-l">{text}</span><span className="as-flag-s">{flags.length === 1 ? 'Owner' : `Owner ×${flags.length}`}</span>
     </span>
   );
 }

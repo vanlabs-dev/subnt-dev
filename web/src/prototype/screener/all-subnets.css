@@ -55,8 +55,10 @@
 }
 .as-name-sub { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; color: var(--mm-faint); white-space: nowrap; overflow: hidden; }
 .as-name-sub > span { flex: none; }
-.as-reds { display: inline-flex; align-items: center; gap: 4px; color: var(--mm-warn); }
-.as-name-sub > .as-flag { flex: 0 1 auto; min-width: 24px; overflow: hidden; text-overflow: ellipsis; }
+.as-reds { display: inline-flex; align-items: center; gap: 4px; min-width: 0; color: var(--mm-warn); }
+.as-name-sub > .as-reds { flex: 0 1 auto; overflow: hidden; }
+.as-reds-t { overflow: hidden; text-overflow: ellipsis; }
+.as-flag-s { display: none; }
 .as-flag { padding: 0 4px; border: 1px solid var(--mm-rule); color: var(--mm-mute); line-height: 15px; }
 .as-v { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .as-v .mm-st { margin-left: 0; }
@@ -142,12 +144,15 @@
 @media (max-width: 1024px) {
   .as-pass { display: none; }
   .as-search { width: 200px; }
-  /* the Price group's six columns fit at 820 px with no sideways scroll */
+}
+/* the compact table: up to 1199 px the widest group (Price, six columns) needs it to avoid a sideways scroll */
+@media (max-width: 1199px) {
   .as-table.is-lens .as-l { display: none; }
   .as-table.is-lens .as-s { display: inline; }
   .as-table.is-lens .as-stick { width: 184px; }
   .as-table.is-lens .as-name-txt { max-width: 104px; }
-  .as-table.is-lens .as-reds-t, .as-table.is-lens .as-flag { display: none; }
+  .as-table.is-lens .as-reds-t, .as-table.is-lens .as-flag-l { display: none; }
+  .as-table.is-lens .as-flag-s { display: inline; }
   .as-table.is-lens .as-chart { width: 96px; }
   .as-table.is-lens .as-chart svg { width: 80px; height: auto; }
   .as-table.is-lens td, .as-table.is-lens .as-colh th:not(.as-stick):not(.as-chart-h) { min-width: 80px; padding: 0 8px; }
