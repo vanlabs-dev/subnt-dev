@@ -41,32 +41,32 @@ def test_pass_json_carries_the_pass_and_every_subnet(collect):
 # Failures. Each test damages a recorded response, so the SDK's real decoding runs on it.
 
 
-def storage(chain, item: str) -> "ChangeList":
+def storage(chain, item: str) -> "StorageRows":
     """The recorded raw values of one map."""
     start = prefix("SubtensorModule", item)
     for request, answer in chain.responses.items():
         method, params = json.loads(request)
         if method == "state_queryStorageAt" and params[0][0].startswith(start):
-            return ChangeList(answer["result"][0]["changes"])
+            return StorageRows(answer["result"][0]["changes"])
     raise AssertionError(f"{item} is not in the fixture")
 
 
-class ChangeList:
-    def __init__(self, changes: list):
-        self.changes = changes
+class StorageRows:
+    def __init__(self, rows: list[list]):
+        self.rows = rows
 
     def drop(self, netuid: int) -> None:
-        self.changes[:] = [c for c in self.changes if not c[0].endswith(key_suffix(netuid))]
+        self.rows.remove(self._row(netuid))
 
     def truncate(self, netuid: int) -> None:
-        for change in self.changes:
-            if change[0].endswith(key_suffix(netuid)):
-                change[1] = change[1][:6]
+        row = self._row(netuid)
+        row[1] = row[1][:6]
 
     def set(self, netuid: int, value: int) -> None:
-        for change in self.changes:
-            if change[0].endswith(key_suffix(netuid)):
-                change[1] = "0x" + value.to_bytes(8, "little").hex()
+        self._row(netuid)[1] = "0x" + value.to_bytes(8, "little").hex()
+
+    def _row(self, netuid: int) -> list:
+        return next(r for r in self.rows if r[0].endswith(netuid.to_bytes(2, "little").hex()))
 
 
 def move_to_next_block(chain) -> None:
@@ -74,10 +74,6 @@ def move_to_next_block(chain) -> None:
     head = answer_to(chain, "chain_getFinalizedHead", None)["result"]
     header = answer_to(chain, "chain_getHeader", head)["result"]
     header["number"] = hex(int(header["number"], 16) + 1)
-
-
-def key_suffix(netuid: int) -> str:
-    return netuid.to_bytes(2, "little").hex()
 
 
 def answer_to(chain, method: str, first_param: str | None) -> dict:
@@ -153,6 +149,39 @@ def test_missing_block_time_fails_the_pass(chain, collect):
 
     with pytest.raises(PassFailed, match="Timestamp.Now"):
         collect.run()
+
+
+def test_empty_subnet_list_fails_the_pass(chain, collect):
+    answer_to(chain, "state_getKeysPaged", prefix("SubtensorModule", "NetworksAdded"))[
+        "result"
+    ] = []
+
+    with pytest.raises(PassFailed, match="no subnets"):
+        collect.run()
+
+
+def test_endpoint_lost_during_a_pass_fails_the_pass(chain, collect, monkeypatch):
+    """The socket drops at the names read, then the endpoint answers the redial with HTTP 503."""
+    replay_connect = chain.connect
+
+    async def connect(url):
+        if chain.requests:
+            # What the SDK's own dial raises for a refused handshake.
+            raise SubstrateRequestException("RPC endpoint rejected the handshake (HTTP 503)")
+        return await replay_connect(url)
+
+    async def recv():
+        if any(prefix("SubtensorModule", "SubnetIdentitiesV3") in str(r) for r in chain.requests):
+            if chain._queue.empty():
+                raise ConnectionError("dropped")
+        return await chain._queue.get()
+
+    monkeypatch.setattr(chain, "connect", connect)
+    monkeypatch.setattr(chain, "recv", recv)
+
+    with pytest.raises(SubstrateRequestException, match="503"):
+        collect.run()
+    assert not (collect.data / "pass.json").exists()
 
 
 def test_undeclared_reads_are_caught(chain):

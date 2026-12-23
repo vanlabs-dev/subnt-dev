@@ -40,10 +40,15 @@ def run_pass(data: Path, commit: str, endpoint: str = PUBLIC_RPC, connect_factor
 
 
 def _assemble(readings: Readings, commit: str) -> Pass:
-    networks = _required(readings, "networks")
+    added = _required(readings, "added")
     registered_at = _required(readings, "registered_at")
+    # A dissolving subnet leaves `added` first and keeps its registration block for a while, so
+    # `registered_at` may hold more netuids than this.
+    netuids = sorted(n for n, is_added in added.items() if is_added and n != ROOT_NETUID)
+    if not netuids:
+        raise PassFailed("the chain listed no subnets")
     subnets = []
-    for netuid in sorted(n for n, added in networks.items() if added and n != ROOT_NETUID):
+    for netuid in netuids:
         if netuid not in registered_at:
             raise PassFailed(f"subnet {netuid} has no registration block, so it has no identity")
         subnets.append(

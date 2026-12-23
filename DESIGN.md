@@ -1,6 +1,6 @@
 # Design rules
 
-Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/prototype/screener/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. Both sit on branch `prototype/screener` until the app lands on main.
+Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
 ## How design is decided
 

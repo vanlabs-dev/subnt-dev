@@ -17,7 +17,7 @@ class Read:
 
 READS: dict[str, Read] = {
     "time_ms": Read("value", "Timestamp", "Now"),
-    "networks": Read("map", "SubtensorModule", "NetworksAdded"),
+    "added": Read("map", "SubtensorModule", "NetworksAdded"),
     "registered_at": Read("map", "SubtensorModule", "NetworkRegisteredAt"),
     "names": Read(
         "map",

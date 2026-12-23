@@ -32,7 +32,9 @@ In `web/`:
 npm run lint && npm run build && npm test && npm run check:design
 ```
 
-## Add a chain read
+## Add a figure
 
-1. Declare it in `collector/src/collector/registry.py`.
+1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
+3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`.
+4. Add it as an optional field in `web/src/pass.ts` and render it.

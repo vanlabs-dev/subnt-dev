@@ -1,11 +1,14 @@
 from dataclasses import dataclass
+from typing import Literal
+
+Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
 
 
 @dataclass(frozen=True)
 class Figure:
     # The exact chain integer (rao), or None when blank.
     value: int | None
-    status: str
+    status: Status
     reason: str | None = None
 
 

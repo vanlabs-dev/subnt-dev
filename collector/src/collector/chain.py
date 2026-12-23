@@ -10,21 +10,13 @@ from typing import Any
 
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.errors import (
-    BlockNotFound,
-    MaxRetriesExceeded,
     RpcPolicyRejection,
-    StateDiscardedError,
     SubstrateRequestException,
 )
 
 from collector.registry import READS, Read
 
 PUBLIC_RPC = "wss://entrypoint-finney.opentensor.ai:443"
-
-# The endpoint failed, so no read from it can be trusted: the whole pass fails.
-_ENDPOINT_ERRORS = (BlockNotFound, MaxRetriesExceeded, RpcPolicyRejection, StateDiscardedError)
-# The chain answered, but this read is missing, refused or undecodable.
-_READ_ERRORS = (SubstrateRequestException, ValueError, LookupError, TypeError, AttributeError)
 
 
 @dataclass(frozen=True)
@@ -60,10 +52,19 @@ async def take_readings(
 async def _read(connection: SubstrateConnection, read: Read, block_hash: str) -> Any | ReadFailure:
     try:
         return read.parse(await _fetch(connection, read, block_hash))
-    except _ENDPOINT_ERRORS:
-        raise
-    except _READ_ERRORS as error:
-        return ReadFailure(f"{read.container}.{read.item}: {type(error).__name__}: {error}")
+    except SubstrateRequestException as error:
+        # Only an error reply from the node carries a payload. Without one the connection or the
+        # endpoint's state is gone, so no read can be trusted and the whole pass fails.
+        if error.payload is None or isinstance(error, RpcPolicyRejection):
+            raise
+        return _failure(read, error)
+    except (ValueError, LookupError, TypeError, AttributeError) as error:
+        # The chain answered, but the value is missing or does not decode.
+        return _failure(read, error)
+
+
+def _failure(read: Read, error: Exception) -> ReadFailure:
+    return ReadFailure(f"{read.container}.{read.item}: {type(error).__name__}: {error}")
 
 
 async def _fetch(connection: SubstrateConnection, read: Read, block_hash: str) -> Any:

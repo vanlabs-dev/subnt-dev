@@ -1,10 +1,10 @@
 import json
-import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 import xxhash
+from bittensor._transport import SubstrateConnection
 
 from collector import wire
 from collector.collect import run_pass
@@ -44,9 +44,11 @@ def undeclared(requests: list[tuple[str, list]]) -> list[str]:
         if method == "state_call":
             found += [params[0]] if params[0] not in views else []
             continue
-        # Anything else must name storage keys; a request that names none counts as undeclared.
-        keys = re.findall(r"0x[0-9a-f]{64,}", json.dumps(params[0])) if params else []
-        found += [key for key in keys if key[:66] not in storage] or ([] if keys else [method])
+        # Every other request must start with one storage key, or a list of them.
+        keys = params[0] if params else method
+        found += [
+            key for key in ([keys] if isinstance(keys, str) else keys) if key[:66] not in storage
+        ]
     return found
 
 
@@ -59,8 +61,13 @@ def metadata_cache(tmp_path_factory):
 
 
 @pytest.fixture
-def chain():
+def chain(monkeypatch):
     """The recorded chain. Tests may damage its responses. Every read is checked at the end."""
+
+    async def refuse(*_args):
+        raise AssertionError("a constant comes from metadata, so the wire check cannot see it")
+
+    monkeypatch.setattr(SubstrateConnection, "get_constant", refuse)
     chain = wire.Replay(json.loads(json.dumps(RECORDED)))
     yield chain
     assert undeclared(chain.requests) == []

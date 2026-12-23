@@ -181,6 +181,7 @@ source = { editable = "." }
 dependencies = [
     { name = "bittensor" },
     { name = "jsonschema" },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -194,6 +195,7 @@ dev = [
 requires-dist = [
     { name = "bittensor", specifier = "==11.3.17" },
     { name = "jsonschema", specifier = "==4.26.0" },
+    { name = "websockets", specifier = "==16.1.1" },
 ]
 
 [package.metadata.requires-dev]
