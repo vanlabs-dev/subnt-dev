@@ -3,7 +3,7 @@ price) and shorts. Writes owner_lending_<block>.json. Accounts only as tags."""
 import json
 
 from chain import HEAD, rpc, si_for
-from owner import Reader, price, tag
+from owner import Reader, tag
 
 si = si_for(HEAD)
 r = Reader(si, HEAD)

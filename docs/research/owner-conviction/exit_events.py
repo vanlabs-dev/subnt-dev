@@ -4,7 +4,6 @@ to another coldkey, a move to another subnet, or lending collateral. Appends to 
 Accounts only as tags; whether the counterparty is the owner itself is kept as a flag."""
 import json
 import os
-
 import sys
 import time
 
@@ -62,7 +61,10 @@ def one(e):
 
 
 todo = [e for e in json.load(open("exits.json")) if e["drop_pool_share"] >= 0.05]
-for k, e in enumerate(todo):
+order = list(enumerate(todo))
+if len(sys.argv) > 4 and sys.argv[4] == "reverse":  # a second reader can work the same half from the other end
+    order.reverse()
+for k, e in order:
     if PART is not None and k % 2 != PART:
         continue
     for t in range(6):

@@ -2,8 +2,8 @@
 key from the environment, never prints it. Accounts kept only as tags.
 Usage: set -a; . ../../../.env; set +a; taostats_check.py <path> [k=v ...]"""
 import json
-import re
 import os
+import re
 import sys
 import time
 import urllib.error

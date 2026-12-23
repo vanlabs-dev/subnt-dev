@@ -2,7 +2,7 @@
 import json
 import sys
 
-from chain import OTF, log, rpc, si_for
+from chain import OTF, log, si_for
 from owner import Reader, price, tag
 
 N = 12

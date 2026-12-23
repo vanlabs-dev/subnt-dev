@@ -39,7 +39,7 @@ def rpc(url, method, params, tries=8):
             if "error" in r:
                 raise RuntimeError(str(r["error"])[:200])
             return r["result"]
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             if t == tries - 1:
                 raise
             log("retry", t, method, str(e)[:120])
@@ -53,7 +53,7 @@ def si_for(url):
         for t in range(8):
             try:
                 return _post(url, {"id": 1, "jsonrpc": "2.0", "method": method, "params": params})
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 if t == 7:
                     raise
                 log("retry", t, method, str(e)[:100])

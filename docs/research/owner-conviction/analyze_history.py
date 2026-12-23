@@ -10,11 +10,10 @@ Rules fixed before reading results:
 - Pairs are skipped where the owner coldkey or the registration block changed.
 """
 import json
+import os
 import statistics as st
 
 from owner import price
-
-import os
 
 _by_block = {}
 import gzip

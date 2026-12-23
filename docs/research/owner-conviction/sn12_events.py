@@ -3,7 +3,7 @@ extrinsics and the events they caused. Accounts are written as tags. Writes sn12
 import json
 import sys
 
-from chain import OTF, log, rpc, si_for
+from chain import OTF, log, si_for
 from owner import Reader, tag
 
 N = 12

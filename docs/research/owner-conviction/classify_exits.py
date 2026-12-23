@@ -19,7 +19,7 @@ def cls(x):
         return "lending collateral"
     if "ColdkeySwapped" in names:
         return "coldkey swap"
-    if out_transfer:
+    if out_transfer or "StakeAndHotkeyTransferred" in names:
         return "transfer to another coldkey"
     if "StakeRemoved" in names:
         return "sale"
