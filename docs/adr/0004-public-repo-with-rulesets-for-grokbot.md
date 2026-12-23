@@ -11,5 +11,6 @@ On a personal account's private repo, every collaborator can push and merge, and
 ## Consequences
 
 - Code, issues, this map and the research branches are public. Strangers' issue and PR text is hostile input: Grokbot takes work only from issues where the owner applied `ready-for-agent`, and acts only on the owner's comments.
-- A stranger's fork PR runs no workflow until the owner approves it.
+- A stranger's fork PR gets no checks. See ADR 0008.
+- A workflow on Grokbot's branch could also post a passing check on any commit, so checks run from `main` and Grokbot triggers no workflows. See ADR 0008.
 - No licence in v1: all rights stay reserved.
