@@ -310,7 +310,10 @@ export function MarketMap({
     return [{ t, y, s }];
   });
 
-  const labels: { d: Dot; x: number; y: number; anchor: 'start' | 'end'; text: string }[] = [];
+  // a label tries the side away from the nearer edge, then the other side; selected, focused and pinned
+  // marks also try above and below, so an outlier keeps its value when both sides are taken
+  type Slot = 'start' | 'end' | 'above' | 'below';
+  const labels: { d: Dot; x: number; y: number; anchor: 'start' | 'end' | 'middle'; text: string }[] = [];
   for (const d of labelled) {
     if (d.n === tip) continue;
     const x = sx(d), y = sy(d);
@@ -318,18 +321,25 @@ export function MarketMap({
     const text = d.pin ? `${d.row.s.name} ${d.pin}` : d.row.s.name;
     const lw = text.length * (phone ? 6 : 6.6) + 4;
     const rr = geo(d, stateOf(d.n)).o + 4;
-    const tryAt = (anchor: 'start' | 'end') => {
-      const bx = anchor === 'start' ? x + rr : x - rr - lw;
-      const box = { x: bx, y: y - 8, w: lw, h: 15 };
-      const out = box.x < vis.l + 2 || box.x + box.w > vis.r - 2 || box.y < vis.t || box.y + box.h > vis.b;
-      return out || taken(box) ? null : box;
-    };
-    const pref: ('start' | 'end')[] = d.u > 0.55 ? ['end', 'start'] : ['start', 'end'];
-    for (const a of pref) {
-      const box = tryAt(a);
-      if (box) { boxes.push(box); labels.push({ d, x: a === 'start' ? x + rr : x - rr, y: y + 4, anchor: a, text }); break; }
-    }
+    const boxAt = (slot: Slot): Box => ({
+      x: slot === 'start' ? x + rr : slot === 'end' ? x - rr - lw : x - lw / 2,
+      y: slot === 'above' ? y - rr - 15 : slot === 'below' ? y + rr - 2 : y - 8,
+      w: lw, h: 15,
+    });
+    const fits = (b: Box) => b.x >= vis.l + 2 && b.x + b.w <= vis.r - 2 && b.y >= vis.t && b.y + b.h <= vis.b && !taken(b);
+    const slots: Slot[] = d.u > 0.55 ? ['end', 'start'] : ['start', 'end'];
+    if (d.n === selN || d.n === focusN || d.pin) slots.push('above', 'below');
+    const slot = slots.find((sl) => fits(boxAt(sl)));
+    if (!slot) continue;
+    boxes.push(boxAt(slot));
+    labels.push({
+      d, text,
+      x: slot === 'start' ? x + rr : slot === 'end' ? x - rr : x,
+      y: slot === 'above' ? y - rr - 4 : slot === 'below' ? y + rr + 9 : y + 4,
+      anchor: slot === 'start' ? 'start' : slot === 'end' ? 'end' : 'middle',
+    });
   }
+
 
   const tipDot = tip != null ? byN.get(tip) : undefined;
   // raised copies: selected, focused, tipped; drawn over the cloud, no pointer events, so hits keep draw order
@@ -342,7 +352,7 @@ export function MarketMap({
         ref={svgRef}
         className="mm-map-svg"
         role="img"
-        aria-label={`Market map: ${dots.length} subnets placed by 30-day price change across and ${UP_NAME[up]} up. ${unplotted} ${up === 'flow7' ? 'without 30d price or 7d flow' : 'too young to plot'}. Use the list on the right to open one.`}
+        aria-label={`Market map: ${dots.length} subnets placed by 30-day price change across and ${UP_NAME[up]} up. ${unplotted} ${up === 'flow7' ? 'without 30d price or 7d flow' : 'too young to plot'}. Use the list ${phone ? 'below' : 'on the right'} to open one.`}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
