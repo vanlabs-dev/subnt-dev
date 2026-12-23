@@ -3,6 +3,8 @@
 // A "Map first": map about 3/4 of the screen, low sheet, axis bar at the bottom, subnet slides up.
 // B "Tab bar": Map, Movers, Watchlist, Search as full screens, subnet pushed from the right.
 // C "List first": one scrolling page, map card, sticky list switch, subnet as its own page.
+// D "Quadrant tiles": the four quadrants as a 2x2 grid of top movers, then the lists, no map.
+// E "Mini-chart list": sections of rows with wide mini charts, the map one link away.
 // 0 "Current": today's sheet layout, the baseline to compare against on the same phone.
 import { useState } from 'react';
 import { PrototypeSwitcher } from '../PrototypeSwitcher';
@@ -15,14 +17,17 @@ import './phone.css';
 import { PhoneA } from './PhoneA';
 import { PhoneB } from './PhoneB';
 import { PhoneC } from './PhoneC';
+import { PhoneD } from './PhoneD';
+import { PhoneE } from './PhoneE';
 
+// Round 2 (owner, 2026-12-23: the map is too crammed to read on a phone): D and E lead without the map.
+// Round 1 (A, B, C, all map-led) stays reachable by ?pv= for the record.
 const VARIANTS = [
-  { key: 'A', name: 'Map first' },
-  { key: 'B', name: 'Tab bar' },
-  { key: 'C', name: 'List first' },
+  { key: 'D', name: 'Quadrant tiles' },
+  { key: 'E', name: 'Mini-chart list' },
   { key: '0', name: 'Current' },
 ];
-const VIEWS = { A: PhoneA, B: PhoneB, C: PhoneC } as const;
+const VIEWS = { A: PhoneA, B: PhoneB, C: PhoneC, D: PhoneD, E: PhoneE } as const;
 
 export function wantsPhone() {
   if (new URLSearchParams(location.search).has('pv')) return true;
@@ -30,8 +35,8 @@ export function wantsPhone() {
 }
 
 const readPv = () => {
-  const v = new URLSearchParams(location.search).get('pv') ?? 'A';
-  return v === '0' || v in VIEWS ? (v as keyof typeof VIEWS | '0') : 'A';
+  const v = new URLSearchParams(location.search).get('pv') ?? 'D';
+  return v === '0' || v in VIEWS ? (v as keyof typeof VIEWS | '0') : 'D';
 };
 
 export function Phone({ pass }: { pass: Pass }) {
@@ -50,7 +55,7 @@ export function Phone({ pass }: { pass: Pass }) {
   if (!logos) return null;
   const View = VIEWS[pv];
   return (
-    <div className={`mm ph-root${pv === 'C' ? ' is-doc' : ''}`} style={tokenVars}>
+    <div className={`mm ph-root${pv === 'C' || pv === 'D' || pv === 'E' ? ' is-doc' : ''}`} style={tokenVars}>
       <View key={pv} pass={pass} logos={logos} />
       {switcher}
     </div>

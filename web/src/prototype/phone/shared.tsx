@@ -117,12 +117,12 @@ export function MapBox({ sc, logos, strip = true, controls = true, still = false
 // ---------- list row: Apple Stocks shape, square badge ----------
 export type RowMode = 'turn' | 'red' | 'plain';
 
-export function Row({ row, logo, mode, onOpen }: { row: MarketRow; logo: string | null; mode: RowMode; onOpen: (n: number) => void }) {
+export function Row({ row, logo, mode, onOpen, wide }: { row: MarketRow; logo: string | null; mode: RowMode; onOpen: (n: number) => void; wide?: boolean }) {
   const s = row.s;
   const ch = s.cols.ch7.v;
   return (
     <li>
-      <button type="button" className="ph-row" onClick={() => onOpen(s.netuid)}>
+      <button type="button" className={`ph-row${wide ? ' is-wide' : ''}`} onClick={() => onOpen(s.netuid)}>
         <Logo n={s.netuid} src={logo} />
         <span className="ph-row-body">
           <span className="ph-row-name">{s.name}</span>
@@ -133,7 +133,7 @@ export function Row({ row, logo, mode, onOpen }: { row: MarketRow; logo: string 
             {mode === 'plain' && <span className="ph-row-q">{row.quadrant ? QUADRANT_LABEL[row.quadrant] : 'Too young to plot'}</span>}
           </span>
         </span>
-        <span className="ph-row-chart"><Spark points={s.history.hourly} w={64} h={26} /></span>
+        <span className="ph-row-chart">{wide ? <Spark points={s.history.daily.slice(-31)} tail={7} w={104} h={34} /> : <Spark points={s.history.hourly} w={64} h={26} />}</span>
         <span className="ph-row-fig">
           <span className="ph-row-p">{priceText(s.cols.price.v)}</span>
           <span className={`ph-badge ${ch == null ? '' : ch >= 0 ? 'is-up' : 'is-down'}`}>{ch == null ? '–' : signed(ch)}</span>
