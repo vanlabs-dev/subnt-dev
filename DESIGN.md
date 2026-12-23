@@ -61,7 +61,7 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 
 ## Responsive layout
 
-- **Up to 1024 px wide, the screener uses the sheet layout: the map fills the width and the rail is a bottom sheet.** Above 1024 the rail sits on the right.
+- **Up to 1024 px wide, the screener uses the sheet layout: the map fills the width and the rail is a bottom sheet.** Above 1024 the rail sits on the right. A phone gets the phone layout instead (see Phone layout).
   Why (*inferred*): beside a 384 px rail, a tablet's map got about 410 px and its text collided.
   <!-- 2026-12-23: owner picked "Sheet up to 1024" over a narrower rail. -->
 - **The network band never runs off the right edge on desktop.** Below 1600 px it drops Last change, which the Changes tab carries. Below 1280 px it also drops Gates and Subnets. On the sheet layout it scrolls sideways.
@@ -85,3 +85,30 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 - **Focus moves only when the viewer acts.** A page opened on `?sn=` leaves focus alone; opening a subnet by click or key moves focus to Back.
   Why (*inferred*): a focus ring on load looks like a fault.
   <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
+
+## Phone layout
+
+Rules from the phone prototype (issue #30). Eight variants are kept on branch `prototype/phone-variants`; the owner picked G on a real phone.
+
+- **A phone is a coarse pointer at 600 px wide or less, read with `matchMedia`, never the user agent.** A phone in landscape is wider and keeps the sheet layout.
+  Why (*inferred*): width plus pointer was the assumption the owner did not overrule; no landscape layout was asked for.
+  <!-- 2026-12-23: owner approved closing with variant G; landscape kept on the sheet layout as the default. -->
+- **No market map on a phone home screen.** The map stays on wider screens and in the post view.
+  Why: on a phone the owner was "unable to see whats going on simply because of the small screen and it being crammed in there".
+  <!-- 2026-12-23: rejected map first, tab bar and list first, all led by the map. -->
+- **The phone home is one quadrant at a time: a sticky switch of the four quadrants with their counts, over one full-width list. Swiping the list sideways moves to the next quadrant.** The list follows the finger, rubber-bands past the first and last quadrant, and a mostly vertical drag only scrolls.
+  Why: a 2x2 grid of all four was "the closest" but "not a great UX": cramped, and it read as a table. "G feels closest, but add swipe between quadrants."
+  <!-- 2026-12-23: owner picked G (quadrant tabs, big rows) over swipe cards (F) and a zoomed map (H), then "yes G works". -->
+- **A phone row is large: a 17 px name, the move in a square badge, and a 30-day chart across the full screen width with the last 7 days in colour.**
+  Why (*inferred*): the row chart is the phone's visual of movement now that the map is gone.
+  <!-- 2026-12-23: signed off with variant G. -->
+- **A subnet on a phone puts its name, price and chart inside the first 300 px. Each period button carries its own change, and a compact name and price bar slides in once the price scrolls away.**
+  Why (*inferred*): a reader arriving from a link on X sees the subnet first (research #29).
+  <!-- 2026-12-23: signed off with variant G; the subnet page was shared by every variant. -->
+- **Share opens a post view: a clean frame with the title, the pass time and a `subnt.dev` watermark in `#808080`, no controls. The owner screenshots it.** On the home screen it frames the current quadrant on a zoomed map.
+  Why (*inferred*): people post screenshots, and a watermark keeps the source when cropped (research #29).
+  <!-- 2026-12-23: signed off with variant G. -->
+- **Phone inputs are 16 px and phone text 11 px or more.**
+  Why (*inferred*): iOS zooms the page into a smaller input, and smaller text is unreadable at arm's length.
+  <!-- 2026-12-23: signed off with variant G. -->
+

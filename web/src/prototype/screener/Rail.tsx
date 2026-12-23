@@ -224,25 +224,22 @@ export function searchRows(m: Market, q: string): MarketRow[] {
     .slice(0, 14);
 }
 
-export function RailLists({ m, pass, tab, setTab, query, setQuery, searchRef, watch, act, onEnter, only, noSearch }: {
+export function RailLists({ m, pass, tab, setTab, query, setQuery, searchRef, watch, act, onEnter }: {
   m: Market; pass: Pass; tab: Tab; setTab: (t: Tab) => void; query: string; setQuery: (q: string) => void;
   searchRef: React.RefObject<HTMLInputElement | null>; watch: Watch; act: Act; onEnter: () => void;
-  // issue #30: a phone variant can show a subset of the tabs and keep search elsewhere
-  only?: Tab[]; noSearch?: boolean;
 }) {
-  const allTabs: { k: Tab; label: string; n: number }[] = [
+  const tabs: { k: Tab; label: string; n: number }[] = [
     { k: 'turn', label: 'Turning', n: m.turning.length },
     { k: 'red', label: 'Red flags', n: m.redList.length },
     { k: 'change', label: 'Changes', n: m.network.paramChanges.length + new Set(pass.changes.flatMap((c) => (c.netuid == null ? [] : [c.netuid]))).size },
     { k: 'watch', label: 'Watchlist', n: watch.list.length },
   ];
-  const tabs = only ? allTabs.filter((t) => only.includes(t.k)) : allTabs;
   const found = searchRows(m, query);
   const idx = tabs.findIndex((t) => t.k === tab);
   return (
     <div className="mm-rail-lists">
       <div className="mm-rail-head" data-drag>
-        <div className="mm-tabs" role="tablist" aria-label="Lists" style={{ '--i': idx, '--n': tabs.length, gridTemplateColumns: `repeat(${tabs.length}, 1fr)` } as React.CSSProperties}>
+        <div className="mm-tabs" role="tablist" aria-label="Lists" style={{ '--i': idx } as React.CSSProperties}>
           <span className="mm-tabs-ind" aria-hidden />
           {tabs.map((t) => (
             <button key={t.k} type="button" role="tab" aria-selected={tab === t.k} id={`mm-tab-${t.k}`} aria-controls="mm-tabpanel"
@@ -251,7 +248,7 @@ export function RailLists({ m, pass, tab, setTab, query, setQuery, searchRef, wa
             </button>
           ))}
         </div>
-        {!noSearch && <label className="mm-search">
+        <label className="mm-search">
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.5" /></svg>
           <input
             ref={searchRef}
@@ -266,7 +263,7 @@ export function RailLists({ m, pass, tab, setTab, query, setQuery, searchRef, wa
             }}
           />
           <kbd aria-hidden>/</kbd>
-        </label>}
+        </label>
       </div>
       <div className="mm-rail-body" id="mm-tabpanel" role="tabpanel" aria-labelledby={query ? undefined : `mm-tab-${tab}`}
         onPointerLeave={(e) => { if (e.pointerType === 'mouse') act.onHover(null); }}>

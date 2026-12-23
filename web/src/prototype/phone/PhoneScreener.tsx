@@ -1,18 +1,32 @@
-// PROTOTYPE, throwaway (issue #30). Variant G, "Quadrant tabs, big rows": a sticky four-way switch with
-// each quadrant's count, over one full-width list. Each row is large: name and move on top, a chart the
-// full width of the screen under it (30 days, the last 7 in colour). One scrolling page, no grid.
-// Owner, 2026-12-23: the 2x2 grid was cramped and read as a table. G was closest; swipe the list sideways
-// to move between quadrants. The list tracks the finger and rubber-bands at the first and last quadrant.
+// PROTOTYPE, throwaway (issue #30). The phone screener, variant G as picked by the owner on 2026-12-23
+// (all variants: branch prototype/phone-variants). A sticky four-way quadrant switch with each count, over
+// one full-width list of large rows: name and move on top, a 30-day chart the full screen width under it,
+// the last 7 days in colour. Swipe the list sideways to move between quadrants; it tracks the finger and
+// rubber-bands at the first and last quadrant. No market map on a phone: it was too crammed to read.
 import { useEffect, useRef, useState } from 'react';
-import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant } from '../market';
+import { QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant, type UpAxis } from '../market';
 import type { Pass } from '../types';
 import type { Logos } from '../screener/Marks';
 import { Spark, signed } from '../screener/Parts';
 import { T } from '../screener/tokens';
 import { HeadTools, Overlays, useOverlays } from './overlays';
-import { AXIS_SHORT, Band, Fresh, Logo, QUAD_ORDER, QUAD_SUB, quadCounts, useBox, useScreen } from './shared';
-import { quadRows } from './tiles';
-import { AxisPick } from './PhoneF';
+import { AXIS_SHORT, Band, Fresh, Logo, QUAD_ORDER, QUAD_SUB, quadCounts, useBox, useScreen, type Screen } from './shared';
+import { quadRows } from './lists';
+
+const AXES: UpAxis[] = ['ch7', 'ch7LongsOut', 'flow7'];
+const AXIS_BTN: Record<UpAxis, string> = { ch7: '7d price', ch7LongsOut: 'Longs out', flow7: 'Net flow 7d' };
+
+function AxisPick({ sc }: { sc: Screen }) {
+  return (
+    <div className="ph-axes-pick" role="radiogroup" aria-label="Up axis">
+      <span>Up</span>
+      {AXES.map((a) => (
+        <button key={a} type="button" role="radio" aria-checked={sc.up === a} className={sc.up === a ? 'is-on' : ''}
+          disabled={a === 'flow7' && !sc.canFlow} onClick={() => sc.setUp(a)}>{AXIS_BTN[a]}</button>
+      ))}
+    </div>
+  );
+}
 
 function BigRow({ row, logo, onOpen }: { row: MarketRow; logo: string | null; onOpen: (n: number) => void }) {
   const [ref, size] = useBox<HTMLSpanElement>();
@@ -37,7 +51,7 @@ function BigRow({ row, logo, onOpen }: { row: MarketRow; logo: string | null; on
   );
 }
 
-export function PhoneG({ pass, logos }: { pass: Pass; logos: Logos }) {
+export function PhoneScreener({ pass, logos }: { pass: Pass; logos: Logos }) {
   const sc = useScreen(pass);
   const ov = useOverlays();
   const [q, setQ] = useState<Quadrant>('turningUp');
@@ -122,7 +136,7 @@ export function PhoneG({ pass, logos }: { pass: Pass; logos: Logos }) {
   };
 
   return (
-    <div className="ph ph-c is-doc">
+    <div className="ph ph-g">
       <header className="ph-head is-sticky">
         <span className="ph-title"><b>Subnets</b><Fresh pass={pass} /></span>
         <HeadTools ov={ov} post={{ kind: 'quad', q }} />

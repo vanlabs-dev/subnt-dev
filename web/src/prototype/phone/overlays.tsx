@@ -1,4 +1,4 @@
-// PROTOTYPE, throwaway (issue #30). Layers over F, G and H: the watchlist and search lists, the subnet
+// PROTOTYPE, throwaway (issue #30). Layers over the phone screener: the watchlist and search lists, the subnet
 // page and the post view. Each layer slides in from the right over the page and scrolls on its own.
 import { useEffect, useState } from 'react';
 import type { Logos } from '../screener/Marks';
@@ -7,7 +7,7 @@ import { searchRows } from '../screener/Rail';
 import { PhoneSubnet, type Period } from './PhoneSubnet';
 import { Post, type PostWhat } from './Post';
 import { IconSearch, IconShare, IconStar, type Screen } from './shared';
-import { ListPage } from './tiles';
+import { ListPage } from './lists';
 
 export type Extra = 'watch' | 'all' | null;
 
@@ -19,7 +19,7 @@ export function useOverlays() {
 }
 export type Ov = ReturnType<typeof useOverlays>;
 
-// header buttons every F, G and H screen carries
+// the header's watchlist, search and share buttons
 export function HeadTools({ ov, post }: { ov: Ov; post: PostWhat }) {
   return (
     <>

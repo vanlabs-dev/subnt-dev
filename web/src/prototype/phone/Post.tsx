@@ -7,9 +7,8 @@ import type { Logos } from '../screener/Marks';
 import { priceText, signed } from '../screener/Parts';
 import { change, periodPoints, PriceChart, type Period } from './PhoneSubnet';
 import { AXIS_LONG, Logo, MapBox, QUAD_SUB, passWhen, quadCounts, type Screen } from './shared';
-import { Tiles } from './tiles';
 
-export type PostWhat = { kind: 'map' } | { kind: 'tiles' } | { kind: 'quad'; q: Quadrant } | { kind: 'subnet'; n: number; period: Period };
+export type PostWhat = { kind: 'quad'; q: Quadrant } | { kind: 'subnet'; n: number; period: Period };
 
 export function Post({ what, sc, logos, onClose }: { what: PostWhat; sc: Screen; logos: Logos; onClose: () => void }) {
   const [hint, setHint] = useState(true);
@@ -28,27 +27,11 @@ export function Post({ what, sc, logos, onClose }: { what: PostWhat; sc: Screen;
           <span className="ph-post-when">{passWhen(sc.pass)}</span>
         </header>
 
-        {what.kind === 'map' && (
-          <>
-            <h2 className="ph-post-title">Bittensor subnets, 30 days against 7</h2>
-            <MapBox sc={sc} logos={logos} strip={false} controls={false} still mark={false} className="ph-post-map" />
-            <p className="ph-post-axes">Across: 30-day price change. Up: {AXIS_LONG[sc.up].toLowerCase()}. Size: pool TAO.</p>
-          </>
-        )}
-
         {what.kind === 'quad' && (
           <>
             <h2 className="ph-post-title">{QUADRANT_LABEL[what.q]} <span>{quadCounts(sc)[what.q]} subnets · {QUAD_SUB[what.q].toLowerCase()}</span></h2>
             <MapBox sc={sc} logos={logos} strip={false} controls={false} still mark={false} zoom={what.q} className="ph-post-map" />
             <p className="ph-post-axes">Across: 30-day price change. Up: {AXIS_LONG[sc.up].toLowerCase()}. Size: pool TAO.</p>
-          </>
-        )}
-
-        {what.kind === 'tiles' && (
-          <>
-            <h2 className="ph-post-title">Bittensor subnets, 30 days against 7</h2>
-            <Tiles sc={sc} logos={logos} onTile={() => {}} onOpen={() => {}} />
-            <p className="ph-post-axes">Across: 30-day price change. Up: {AXIS_LONG[sc.up].toLowerCase()}. Biggest moves listed first.</p>
           </>
         )}
 
