@@ -5,6 +5,7 @@ import { market, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type UpAxis } 
 import type { Pass } from '../types';
 import { useWatchlist } from '../useWatchlist';
 import { MarketMap } from '../screener/Map';
+import { NetworkBand } from '../screener/Band';
 import { MarksNotable } from '../screener/MarksNotable';
 import type { Logos } from '../screener/Marks';
 import { RiskPips, Spark, ago, priceText, signed } from '../screener/Parts';
@@ -66,19 +67,6 @@ export function useScreen(pass: Pass) {
   const row = sel != null ? m.rows.find((r) => r.s.netuid === sel) : undefined;
   const unplotted = m.rows.filter((r) => !r.quadrant).length;
   return { pass, m, up, setUp, canFlow, watch, sel, row, open, close, reduced, unplotted };
-}
-
-// Median of each up axis across the market, for buttons that carry their own value.
-export function axisMedians(pass: Pass): Record<UpAxis, number | null> {
-  const med = (xs: (number | null)[]) => {
-    const v = xs.filter((x): x is number => x != null).sort((a, b) => a - b);
-    return v.length ? v[Math.floor(v.length / 2)] : null;
-  };
-  return {
-    ch7: med(pass.subnets.map((s) => s.cols.ch7.v)),
-    ch7LongsOut: med(pass.subnets.map((s) => s.cols.ch7LongsOut.v)),
-    flow7: med(pass.subnets.map((s) => s.cols.flow7.v)),
-  };
 }
 
 export const AXIS_SHORT: Record<UpAxis, string> = { ch7: '7d price', ch7LongsOut: '7d longs out', flow7: 'Net flow 7d' };
@@ -161,7 +149,7 @@ export function Logo({ n, src, big }: { n: number; src: string | null; big?: boo
 
 export function Fresh({ pass }: { pass: Pass }) {
   const a = ago(pass.time);
-  return <span className={`ph-fresh is-${a.level}`}>{a.text}</span>;
+  return <span className="ph-fresh">{a.text}</span>;
 }
 
 // ---------- icons, 20px grid, 1.5 stroke ----------
@@ -176,3 +164,8 @@ export const IconMap = () => <I><path d="M3 3v14h14" /><circle cx="8" cy="11" r=
 export const IconMovers = () => <I><path d="M3 14l4.5-4.5 3 3L17 6" /><path d="M12.5 6H17v4.5" /></I>;
 export const IconStar = () => <I><path d="M10 2.6l2.2 4.6 5 .7-3.6 3.5.9 5L10 14l-4.5 2.4.9-5L2.8 7.9l5-.7z" strokeLinejoin="round" /></I>;
 export const IconExpand = () => <I><path d="M4 8V4h4M16 12v4h-4M4 4l4.5 4.5M16 16l-4.5-4.5" /></I>;
+
+// The desktop network band (gates, caps, TAO price, median, spec review), scrolling sideways in its slot.
+export function Band({ sc, className = '' }: { sc: Screen; className?: string }) {
+  return <div className={`ph-band ${className}`}><NetworkBand net={sc.m.network} pass={sc.pass} rows={sc.m.rows} /></div>;
+}

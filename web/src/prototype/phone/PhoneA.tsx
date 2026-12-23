@@ -10,14 +10,14 @@ import { signed } from '../screener/Parts';
 import { RailLists, searchRows, type Tab } from '../screener/Rail';
 import { PhoneSubnet, type Period } from './PhoneSubnet';
 import { Post, type PostWhat } from './Post';
-import { AXIS_SHORT, Fresh, IconSearch, IconShare, MapBox, axisMedians, useScreen } from './shared';
+import { AXIS_SHORT, Band, Fresh, IconSearch, IconShare, MapBox, useScreen } from './shared';
 
 const AXES: UpAxis[] = ['ch7', 'ch7LongsOut', 'flow7'];
 const AXIS_BTN: Record<UpAxis, string> = { ch7: '7d price', ch7LongsOut: 'Longs out', flow7: 'Net flow 7d' };
+const AXIS_SUB: Record<UpAxis, string> = { ch7: '', ch7LongsOut: '7d price', flow7: '% of pool' };
 
 export function PhoneA({ pass, logos }: { pass: Pass; logos: Logos }) {
   const sc = useScreen(pass);
-  const med = useMemo(() => axisMedians(pass), [pass]);
   const [full, setFull] = useState(false);
   const [tab, setTab] = useState<Tab>('turn');
   const [query, setQuery] = useState('');
@@ -111,6 +111,7 @@ export function PhoneA({ pass, logos }: { pass: Pass; logos: Logos }) {
         <button type="button" className="ph-icon" aria-label="Post view of the map" onClick={() => setPost({ kind: 'map' })}><IconShare /></button>
       </header>
 
+      <Band sc={sc} className="ph-a-band" />
       <div className="ph-a-map">
         <MapBox sc={sc} logos={logos} strip={false} top={36} />
         <span className="ph-a-axis" aria-hidden>Up: {AXIS_SHORT[sc.up]}</span>
@@ -134,11 +135,12 @@ export function PhoneA({ pass, logos }: { pass: Pass; logos: Logos }) {
       <nav className="ph-a-bar" role="radiogroup" aria-label="Up axis of the map">
         {AXES.map((a) => {
           const off = a === 'flow7' && !sc.canFlow;
-          const v = med[a];
+          // only the 7d median is a pass figure (strip.median7dPct); the other buttons carry plain words
+          const v = a === 'ch7' ? pass.strip.median7dPct.v : null;
           return (
             <button key={a} type="button" role="radio" aria-checked={sc.up === a} className={sc.up === a ? 'is-on' : ''} disabled={off} onClick={() => sc.setUp(a)}>
               <span>{AXIS_BTN[a]}</span>
-              <b className={v == null || off ? '' : v >= 0 ? 'is-up' : 'is-down'}>{off ? 'not yet' : `median ${signed(v)}`}</b>
+              <b className={v == null ? '' : v >= 0 ? 'is-up' : 'is-down'}>{off ? 'not yet' : a === 'ch7' ? `median ${signed(v)}` : AXIS_SUB[a]}</b>
             </button>
           );
         })}

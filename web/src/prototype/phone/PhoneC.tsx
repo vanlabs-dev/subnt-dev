@@ -9,7 +9,7 @@ import { searchRows } from '../screener/Rail';
 import { T } from '../screener/tokens';
 import { PhoneSubnet, type Period } from './PhoneSubnet';
 import { Post, type PostWhat } from './Post';
-import { AXIS_SHORT, Fresh, IconClose, IconExpand, IconSearch, IconShare, MapBox, Row, useScreen, type RowMode } from './shared';
+import { AXIS_SHORT, Band, Fresh, IconClose, IconExpand, IconSearch, IconShare, MapBox, Row, useScreen, type RowMode } from './shared';
 
 type List = 'watch' | 'turn' | 'red' | 'all';
 
@@ -95,6 +95,8 @@ export function PhoneC({ pass, logos }: { pass: Pass; logos: Logos }) {
         <div><dt>Turning down</dt><dd className="is-down">{q.turningDown}</dd></div>
         <div><dt>Weak</dt><dd>{q.weak}</dd></div>
       </dl>
+
+      <Band sc={sc} />
 
       <div className="ph-c-switch" role="tablist" aria-label="Lists">
         {lists.map((l) => (

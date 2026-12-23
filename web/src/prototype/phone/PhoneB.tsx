@@ -8,7 +8,7 @@ import { RailLists, searchRows, type Tab } from '../screener/Rail';
 import { StarIcon } from '../screener/Parts';
 import { PhoneSubnet, type Period } from './PhoneSubnet';
 import { Post, type PostWhat } from './Post';
-import { Fresh, IconMap, IconMovers, IconSearch, IconShare, IconStar, MapBox, Row, useScreen } from './shared';
+import { Band, Fresh, IconMap, IconMovers, IconSearch, IconShare, IconStar, MapBox, Row, useScreen } from './shared';
 
 type Place = 'map' | 'movers' | 'watch' | 'search';
 const PLACES: { k: Place; label: string; Icon: () => React.ReactNode }[] = [
@@ -54,6 +54,7 @@ export function PhoneB({ pass, logos }: { pass: Pass; logos: Logos }) {
           <span className="ph-title"><b>Subnets</b><Fresh pass={pass} /></span>
           <button type="button" className="ph-icon" aria-label="Post view of the map" onClick={() => setPost({ kind: 'map' })}><IconShare /></button>
         </header>
+        <Band sc={sc} className="ph-b-band" />
         <MapBox sc={sc} logos={logos} className="ph-b-map" />
       </section>
 
