@@ -15,6 +15,7 @@ import { VariantG } from './prototype/variants/VariantG';
 import { VariantH } from './prototype/variants/VariantH';
 import { VariantI } from './prototype/variants/VariantI';
 import { Screener } from './prototype/screener/Screener';
+import { Phone, wantsPhone } from './prototype/phone/Phone';
 
 const VARIANTS = [
   { key: 'G', name: 'Map hero' },
@@ -54,6 +55,8 @@ export default function App() {
   if (error) return <pre style={{ padding: 24 }}>Could not load prototype-pass.json: {error}</pre>;
   if (!pass) return null;
 
+  // Issue #30: a phone (coarse pointer, narrow screen) or ?pv= gets the phone-first variants.
+  if (!new URLSearchParams(location.search).get('variant') && wantsPhone()) return <Phone pass={pass} />;
   // The chosen design is the default view. Earlier rounds stay reachable by ?variant= for the record.
   if (!new URLSearchParams(location.search).get('variant')) return <Screener pass={pass} />;
 

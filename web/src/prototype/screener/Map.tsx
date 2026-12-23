@@ -45,11 +45,14 @@ function p96(xs: number[]) {
 
 export function MarketMap({
   pass, rows, refRect: ref, vis, phone, reduced, focusN, selN, isWatched, onOpen, unplotted, up, canFlow, onAxis, marks, logos,
+  strip = true, controls = true,
 }: {
   pass: Pass; rows: MarketRow[]; refRect: Rect; vis: Rect; phone: boolean; reduced: boolean;
   focusN: number | null; selN: number | null; isWatched: (n: number) => boolean;
   onOpen: (n: number) => void; unplotted: number; up: UpAxis; canFlow: boolean; onAxis: (a: UpAxis) => void;
   marks: MarkRenderer; logos: Logos;
+  // issue #30: phone variants move the up-axis picker into their own bar, and the post view drops every control
+  strip?: boolean; controls?: boolean;
 }) {
   // ---------- world ----------
   const hw = w(ref) / 2 - (phone ? 34 : 84);
@@ -493,7 +496,7 @@ export function MarketMap({
         );
       })()}
 
-      <div className="mm-map-ctl" style={{ left: vis.r - 46, top: vis.t + 10 }}>
+      {controls && <div className="mm-map-ctl" style={{ left: vis.r - 46, top: vis.t + 10 }}>
         {!phone && <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.6, (vis.l + vis.r) / 2, (vis.t + vis.b) / 2, true)}>+</button>}
         {!phone && <button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.6, (vis.l + vis.r) / 2, (vis.t + vis.b) / 2, true)}>−</button>}
         <button type="button" aria-label="Reset the map" title="Reset" onClick={() => { userView.current = null; fly(homeView(vis, ref), 380); }}>
@@ -504,14 +507,14 @@ export function MarketMap({
             <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden><circle cx="9" cy="11" r="5.5" fill={C.disc} stroke={C.ring} /><circle cx="13.5" cy="6.5" r="2.6" fill={C.warn} stroke={C.bg} /></svg>
           </button>
         )}
-      </div>
-      {phone && key && (
+      </div>}
+      {controls && phone && key && (
         <div className="mm-map-key" style={{ right: window.innerWidth - vis.r + 52, top: vis.t + 10 }}>
           <Legend unplotted={unplotted} up={up} note={marks.legend} />
         </div>
       )}
 
-      <div className="mm-map-top" style={{ left: vis.l + (phone ? 10 : 14), top: ref.t - (phone ? 32 : 34) }}>
+      {strip && <div className="mm-map-top" style={{ left: vis.l + (phone ? 10 : 14), top: ref.t - (phone ? 32 : 34) }}>
         <div className="mm-yaxis" role="radiogroup" aria-label="Up axis">
           <span className="mm-yaxis-l">Up ↑</span>
           <button type="button" role="radio" aria-checked={up === 'ch7'} className={up === 'ch7' ? 'is-on' : ''} onClick={() => onAxis('ch7')}>7d price</button>
@@ -522,7 +525,7 @@ export function MarketMap({
             Net flow 7d {!canFlow && !phone && <small>from 22 Dec 18:00 UTC</small>}
           </button>
         </div>
-      </div>
+      </div>}
       {!phone && (
         <div className="mm-map-legend" style={{ left: vis.l + 14, top: vis.b + 6, maxWidth: w(vis) - 28 }}>
           <Legend unplotted={unplotted} up={up} note={marks.legend} />
