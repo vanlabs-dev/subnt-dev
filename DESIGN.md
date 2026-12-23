@@ -27,7 +27,7 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
   - Write colour values only in the tokens file.
   Why: the earlier palette was "too neon". The page must "look modern and professional without looking like the general SaaS app".
   <!-- 2026-12-22: "I do find the colors overall to be too neon though, I want this to still look modern and professional without looking like the general SaaS app." -->
-- **Amber (`#e4ac59`) means a red signal only, never information.** A frequent condition (owner share high, on 32 subnets) is not a red signal.
+- **Amber (`#e4ac59`) means a red signal only, never information.** A frequent condition (owner free alpha high on 75 subnets, owner share high on 19) is not a red signal.
   Why (*inferred*): amber stops standing out when it is common.
   <!-- 2026-12-22: "drop owner share from red signals" -->
 
