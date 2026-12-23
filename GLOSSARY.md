@@ -16,6 +16,14 @@ _Avoid_: The original, the Pi system
 The owner's team of Grok Bot agents, which looks after **subnt-dev** from its own cloud computer.
 _Avoid_: Hermes, the bot, the agent
 
+**Alert**:
+A fault in **subnt-dev** that the owner must hear about, reported to the owner by **Grokbot**. Not a **Red signal**, which is about a subnet.
+_Avoid_: Notification, alarm, incident
+
+**Routine**:
+A job **Grokbot** runs on its own schedule: the hourly check for **Alerts**, the daily message that shows it is alive, and the weekly check of Dependabot advisories. Not a **Request**, which **Grokbot** sends to **subnt-dev**.
+_Avoid_: Cron job, task, schedule
+
 **Screener**:
 The front page: the **Market map** under the **Network band**, beside lists of **Turning points**, **Red signals**, the **Change list** and the **Watchlist**. It shows where to look closer, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
 _Avoid_: Dashboard, board, table
@@ -52,6 +60,10 @@ _Avoid_: Discontinuity, reset
 
 ## Screener
 
+**Subnet**:
+One registration of a netuid, from the block it was registered until it is deregistered. A new registration on the same netuid is a new subnet, with its own history.
+_Avoid_: Netuid (as an identity), network
+
 **Subnet view**:
 The page for one subnet, opened from its mark on the **Market map** or from a list on the **Screener**. It shows that subnet's history, flags and **Change list** in depth, to judge it on its own.
 _Avoid_: Evaluation page, detail page, subnet page
@@ -63,6 +75,10 @@ _Avoid_: Poll, snapshot, run
 **Gap**:
 Chain readings that were missed: a **Pass** that did not run, or blocks whose events were not read, because the host was offline or no chain endpoint answered.
 _Avoid_: Outage, hole, missing data
+
+**Late**:
+The state of the **Screener** when the newest **Pass** it shows is more than 90 minutes old. The page still shows that **Pass**, marked.
+_Avoid_: Stale, outdated, offline
 
 **Backfill**:
 Reading a past **Pass** from an archive node, at the block it would have read: to fill a **Gap**, to build history at first start, or to replace a **Pass** on request. A backfilled **Pass** is exact but has no **Cross-check**.
