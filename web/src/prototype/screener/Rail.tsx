@@ -277,10 +277,10 @@ export function RailLists({ m, pass, tab, setTab, query, setQuery, searchRef, wa
           : <Watchlist m={m} pass={pass} watch={watch} act={act} />}
         <a
           className="mm-all"
-          href="?variant=I&view=all"
+          href="?view=all"
           onClick={(e) => {
             e.preventDefault();
-            history.pushState(null, '', '?variant=I&view=all');
+            history.pushState({ fromScreener: true }, '', '?view=all');
             window.dispatchEvent(new Event('proto:nav'));
           }}
         >

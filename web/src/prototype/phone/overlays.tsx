@@ -64,6 +64,11 @@ export function Overlays({ sc, logos, ov, home }: { sc: Screen; logos: Logos; ov
                 <IconSearch />
                 <input id="ph-ov-q" type="search" placeholder="Name or SN" aria-label="Search subnets by name or netuid" value={query} onChange={(e) => setQuery(e.target.value)} />
               </label>
+              <a className="mm-all" href="?view=all" onClick={(e) => {
+                e.preventDefault();
+                history.pushState({ fromScreener: true }, '', '?view=all');
+                window.dispatchEvent(new Event('proto:nav'));
+              }}>Every figure, all {sc.m.rows.length} subnets →</a>
             </ListPage>
           )}
         </div>

@@ -1,7 +1,7 @@
 // PROTOTYPE, throwaway (issue #15). Screener layouts on one route, switched by ?variant=.
 // Round 3 (G, H, I): whole market, no marking needed, a market map hero, turning points, red flags, network.
 // Round 2 (D, E, F): attention first, plain-words statements, Apple Stocks feel. Rejected as lackluster.
-// Round 1 (A, B, C) stays reachable by URL as the rejected baseline; A doubles as the "All subnets" view.
+// Round 1 (A, B, C) stays reachable by URL as the rejected baseline. All subnets is ?view=all (issue #28).
 import { useEffect, useState } from 'react';
 import { PrototypeSwitcher } from './prototype/PrototypeSwitcher';
 import { usePass } from './prototype/usePass';
@@ -16,6 +16,7 @@ import { VariantH } from './prototype/variants/VariantH';
 import { VariantI } from './prototype/variants/VariantI';
 import { Screener } from './prototype/screener/Screener';
 import { Phone, wantsPhone } from './prototype/phone/Phone';
+import { AllSubnets } from './prototype/screener/AllSubnets';
 
 const VARIANTS = [
   { key: 'G', name: 'Map hero' },
@@ -55,26 +56,12 @@ export default function App() {
   if (error) return <pre style={{ padding: 24 }}>Could not load prototype-pass.json: {error}</pre>;
   if (!pass) return null;
 
+  // Issue #28: All subnets on the screener design, every width, three layouts behind ?tv=.
+  if (view === 'all') return <AllSubnets pass={pass} />;
   // Issue #30: a phone (coarse pointer, narrow screen) or ?pv= gets the phone-first variants.
   if (!new URLSearchParams(location.search).get('variant') && wantsPhone()) return <Phone pass={pass} />;
   // The chosen design is the default view. Earlier rounds stay reachable by ?variant= for the record.
   if (!new URLSearchParams(location.search).get('variant')) return <Screener pass={pass} />;
-
-  // The secondary "All subnets" view (Q3): round 1's wide table, reached from any round 2 variant.
-  if (view === 'all') {
-    return (
-      <>
-        <VariantA pass={pass} />
-        <button
-          onClick={() => history.back()}
-          style={{ position: 'fixed', bottom: 16, left: 16, zIndex: 9999, padding: '8px 14px', borderRadius: 999, border: 0,
-            background: '#fff', color: '#111', font: '600 13px system-ui', boxShadow: '0 6px 20px rgba(0,0,0,.4)', cursor: 'pointer' }}
-        >
-          ← Back
-        </button>
-      </>
-    );
-  }
 
   const Earlier = EARLIER[variant as keyof typeof EARLIER];
   return (
