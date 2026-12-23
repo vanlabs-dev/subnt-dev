@@ -86,8 +86,8 @@ function QuadMini({ row }: { row: MarketRow }) {
   );
 }
 
-export function SubnetView({ row, pass, logo, starred, onStar, onClose, backLabel }: {
-  row: MarketRow; pass: Pass; logo: string | null; starred: boolean; onStar: () => void; onClose: () => void; backLabel: string;
+export function SubnetView({ row, pass, logo, starred, onStar, onClose, backLabel, focusBack }: {
+  row: MarketRow; pass: Pass; logo: string | null; starred: boolean; onStar: () => void; onClose: () => void; backLabel: string; focusBack: boolean;
 }) {
   const s = row.s;
   const [range, setRange] = useState<'7d' | '90d'>('7d');
@@ -104,7 +104,8 @@ export function SubnetView({ row, pass, logo, starred, onStar, onClose, backLabe
   const changes = pass.changes.filter((c) => c.netuid === s.netuid);
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const backRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { backRef.current?.focus({ preventScroll: true }); }, []);
+  // focus moves to Back only when the viewer opened this view; a page loaded on ?sn= keeps focus where it is
+  useEffect(() => { if (focusBack) backRef.current?.focus({ preventScroll: true }); }, []);
 
   return (
     <article className="mm-sub" aria-labelledby="mm-sub-title">

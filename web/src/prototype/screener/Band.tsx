@@ -121,7 +121,7 @@ export function NetworkBand({ net, pass, rows }: { net: Network; pass: Pass; row
           </span>
         </div>
 
-        <div className="mm-band-cell">
+        <div className="mm-band-cell mm-count">
           <span className="mm-band-txt">
             <span className="mm-band-k">Subnets</span>
             <span className="mm-band-v">

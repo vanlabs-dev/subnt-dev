@@ -3,7 +3,7 @@
 // Pan by drag, zoom by wheel or pinch, reset. Hover (mouse) or tap (touch) shows the tip; click or a second tap opens.
 // The marks come from the variant's renderer; everything else is shared.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LONG_HELD_PCT, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant, type UpAxis } from '../market';
+import { LONG_HELD_PCT, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type UpAxis } from '../market';
 import type { Pass } from '../types';
 import { PLAIN_D, discD, outerR, type Logos, type MarkIn, type MarkRenderer, type MarkState } from './Marks';
 import { C, StatusMark, signed } from './Parts';
@@ -12,6 +12,7 @@ export type Rect = { l: number; t: number; r: number; b: number };
 type View = { k: number; tx: number; ty: number };
 type Dot = { row: MarketRow; n: number; wx: number; wy: number; d: number; top: boolean; pin: string; delay: number; u: number; v: number; ghosts: Ghost[] };
 type Ghost = { kind: 'long' | 'short'; wx: number; wy: number };
+type Box = { x: number; y: number; w: number; h: number };
 
 const CX = 15; // symlog constant for 30d
 const CY: Record<UpAxis, number> = { ch7: 5, ch7LongsOut: 5, flow7: 2 }; // symlog constant per up axis; flow is % of pool, tighter than price
@@ -51,8 +52,8 @@ export function MarketMap({
   marks: MarkRenderer; logos: Logos;
 }) {
   // ---------- world ----------
-  const hw = w(ref) / 2 - (phone ? 26 : 84);
-  const hh = h(ref) / 2 - (phone ? 34 : 54);
+  const hw = w(ref) / 2 - (phone ? 34 : 84);
+  const hh = h(ref) / 2 - (phone ? 40 : 54);
   const { dots, dx, dy } = useMemo(() => {
     const plotted = rows.filter((r) => r.quadrant);
     const dx = p96(plotted.map((r) => symlog(r.across!, CX))) * 1.04;
@@ -249,21 +250,79 @@ export function MarketMap({
       d.n === selN ? 0 : d.n === focusN ? 1 : d.pin ? 2 : d.row.turns.length ? 3 : isWatched(d.n) ? 4 : 9;
     return dots.filter((d) => pri(d) < 9).sort((a, b) => pri(a) - pri(b));
   }, [dots, selN, focusN, isWatched]);
-  const boxes: { x: number; y: number; w: number; h: number }[] = [];
+  // Fixed text is placed first, each claiming a box; map labels then skip any box already taken.
+  // Text widths are estimates (IBM Plex Sans averages about 0.55em a character).
+  const boxes: Box[] = [];
+  const taken = (box: Box) => boxes.some((b) => b.x < box.x + box.w && box.x < b.x + b.w && b.y < box.y + box.h && box.y < b.y + b.h);
+  const ctl: Box = { x: vis.r - 50, y: vis.t + 6, w: 46, h: phone ? 74 : 106 };
+  boxes.push(ctl);
+
+  // quadrant names sit in the margin outside the cloud, top pair above it, bottom pair below it,
+  // and stay inside the visible map: clear of its edges, the controls and the rail
+  const counts = rows.reduce<Record<string, number>>((m, r) => { if (r.quadrant) m[r.quadrant] = (m[r.quadrant] ?? 0) + 1; return m; }, {});
+  const nameCh = phone ? 7.7 : 9.9, countCh = phone ? 6 : 6.6, nameH = phone ? 16 : 20;
+  const quads = ([
+    { q: 'turningUp', x: -hw, y: -hh, anchor: 'start', top: true },
+    { q: 'strong', x: hw, y: -hh, anchor: 'end', top: true },
+    { q: 'turningDown', x: hw, y: hh, anchor: 'end', top: false },
+    { q: 'weak', x: -hw, y: hh, anchor: 'start', top: false },
+  ] as const).map(({ q, x, y, anchor, top }) => {
+    const tw = QUADRANT_LABEL[q].length * nameCh + `  ${counts[q] ?? 0} subnets`.length * countCh;
+    const rMax = (top && anchor === 'end' ? ctl.x : vis.r) - 10;
+    const raw = tx + k * x;
+    const px = anchor === 'start' ? clamp(raw, vis.l + 12, rMax - tw) : clamp(raw, vis.l + 12 + tw, rMax);
+    const rawY = ty + k * y + (top ? -(phone ? 12 : 16) : phone ? 30 : 36);
+    const py = top ? clamp(rawY, vis.t + nameH + 2, vis.b - 40) : clamp(rawY, vis.t + 60, vis.b - (phone ? 16 : 18));
+    boxes.push({ x: anchor === 'start' ? px : px - tw, y: py - nameH + 4, w: tw, h: nameH });
+    return { q, px, py, anchor };
+  });
+
+  // logo marks are obstacles too, so no tick or label sits on a subnet's logo
+  for (const d of dots) {
+    const g = geo(d, stateOf(d.n));
+    if (g.face) boxes.push({ x: sx(d) - g.o, y: sy(d) - g.o, w: 2 * g.o, h: 2 * g.o });
+  }
+
+  // ticks on the frame: 30d along the bottom edge, the up axis along the left edge; the axis title
+  // takes the bottom centre, where the 0 tick would be
+  const xticks = [-50, -20, 0, 20, 50, 100, 200].filter((t) => Math.abs(symlog(t, CX)) <= dx);
+  const yticks = YTICKS[up].filter((t) => Math.abs(symlog(t, CY[up])) <= dy);
+  const wxOf = (t: number) => (symlog(t, CX) / dx) * hw;
+  const wyOf = (t: number) => -(symlog(t, CY[up]) / dy) * hh;
+  const tickCh = phone ? 6 : 6.6;
+  const xTickY = vis.b - (phone ? 4 : 6);
+  const xTitle = phone ? '30d change →' : '30d price change →';
+  const xTitleX = clamp(tx, vis.l + 90, vis.r - 90);
+  const xTitleW = xTitle.length * tickCh;
+  boxes.push({ x: xTitleX - xTitleW / 2 - 6, y: xTickY - 11, w: xTitleW + 12, h: 14 });
+  const xTickAt = xticks.flatMap((t) => {
+    const x = tx + k * wxOf(t), s = signed(t), bw = s.length * tickCh + 8;
+    const box = { x: x - bw / 2, y: xTickY - 11, w: bw, h: 14 };
+    if (!t || x < vis.l + 16 || x > vis.r - 16 || taken(box)) return [];
+    boxes.push(box);
+    return [{ t, x, s }];
+  });
+  const yTickAt = yticks.flatMap((t) => {
+    const y = ty + k * wyOf(t) - 3, s = signed(t);
+    const box = { x: vis.l + 6, y: y - 11, w: s.length * tickCh + 6, h: 14 };
+    if (!t || y < vis.t + 14 || y > vis.b - 20 || taken(box)) return [];
+    boxes.push(box);
+    return [{ t, y, s }];
+  });
+
   const labels: { d: Dot; x: number; y: number; anchor: 'start' | 'end'; text: string }[] = [];
   for (const d of labelled) {
     if (d.n === tip) continue;
     const x = sx(d), y = sy(d);
     if (x < vis.l - 20 || x > vis.r + 20 || y < vis.t - 10 || y > vis.b + 10) continue;
     const text = d.pin ? `${d.row.s.name} ${d.pin}` : d.row.s.name;
-    const lw = text.length * 6.6 + 4;
+    const lw = text.length * (phone ? 6 : 6.6) + 4;
     const rr = geo(d, stateOf(d.n)).o + 4;
     const tryAt = (anchor: 'start' | 'end') => {
       const bx = anchor === 'start' ? x + rr : x - rr - lw;
       const box = { x: bx, y: y - 8, w: lw, h: 15 };
-      const hit = boxes.some((b) => b.x < box.x + box.w && box.x < b.x + b.w && b.y < box.y + box.h && box.y < b.y + b.h);
-      const out = box.x < vis.l + 2 || box.x + box.w > vis.r - 2;
-      return hit || out ? null : box;
+      const out = box.x < vis.l + 2 || box.x + box.w > vis.r - 2 || box.y < vis.t || box.y + box.h > vis.b;
+      return out || taken(box) ? null : box;
     };
     const pref: ('start' | 'end')[] = d.u > 0.55 ? ['end', 'start'] : ['start', 'end'];
     for (const a of pref) {
@@ -271,19 +330,6 @@ export function MarketMap({
       if (box) { boxes.push(box); labels.push({ d, x: a === 'start' ? x + rr : x - rr, y: y + 4, anchor: a, text }); break; }
     }
   }
-
-  const xticks = [-50, -20, 0, 20, 50, 100, 200].filter((t) => Math.abs(symlog(t, CX)) <= dx);
-  const yticks = YTICKS[up].filter((t) => Math.abs(symlog(t, CY[up])) <= dy);
-  const wxOf = (t: number) => (symlog(t, CX) / dx) * hw;
-  const wyOf = (t: number) => -(symlog(t, CY[up]) / dy) * hh;
-
-  const counts = rows.reduce<Record<string, number>>((m, r) => { if (r.quadrant) m[r.quadrant] = (m[r.quadrant] ?? 0) + 1; return m; }, {});
-  const quads: { q: Quadrant; x: number; y: number; anchor: 'start' | 'end'; below: boolean }[] = [
-    { q: 'turningUp', x: -hw, y: -hh, anchor: 'start', below: true },
-    { q: 'strong', x: hw, y: -hh, anchor: 'end', below: true },
-    { q: 'turningDown', x: hw, y: hh, anchor: 'end', below: false },
-    { q: 'weak', x: -hw, y: hh, anchor: 'start', below: false },
-  ];
 
   const tipDot = tip != null ? byN.get(tip) : undefined;
   // raised copies: selected, focused, tipped; drawn over the cloud, no pointer events, so hits keep draw order
@@ -319,20 +365,21 @@ export function MarketMap({
           <line y1={-hh * 1.1} y2={hh * 1.1} x1={0} x2={0} className="mm-axis" vectorEffect="non-scaling-stroke" />
         </g>
 
-        {quads.map(({ q, x, y, anchor, below }) => {
-          // names sit in the margin outside the cloud: top pair above it, bottom pair below it
-          const px = tx + k * x - (phone && q === 'strong' ? 44 : 0);
-          const py = ty + k * y + (below ? -(phone ? 12 : 16) : phone ? 24 : 32);
-          return (
-            <g key={q} className="mm-quad" transform={`translate(${px} ${py})`} textAnchor={anchor}>
-              <text className="mm-quad-name">
-                {anchor === 'end' && <tspan className="mm-quad-n">{counts[q] ?? 0} subnets  </tspan>}
-                <tspan>{QUADRANT_LABEL[q]}</tspan>
-                {anchor === 'start' && <tspan className="mm-quad-n">  {counts[q] ?? 0} subnets</tspan>}
-              </text>
-            </g>
-          );
-        })}
+        <g className="mm-ticks" pointerEvents="none">
+          {xTickAt.map(({ t, x, s: label }) => <text key={t} x={x} y={xTickY} textAnchor="middle">{label}</text>)}
+          {yTickAt.map(({ t, y, s: label }) => <text key={t} x={vis.l + 8} y={y}>{label}</text>)}
+          <text x={xTitleX} y={xTickY} textAnchor="middle" className="mm-axis-title">{xTitle}</text>
+        </g>
+
+        {quads.map(({ q, px, py, anchor }) => (
+          <g key={q} className="mm-quad" transform={`translate(${px} ${py})`} textAnchor={anchor}>
+            <text className="mm-quad-name">
+              {anchor === 'end' && <tspan className="mm-quad-n">{counts[q] ?? 0} subnets  </tspan>}
+              <tspan>{QUADRANT_LABEL[q]}</tspan>
+              {anchor === 'start' && <tspan className="mm-quad-n">  {counts[q] ?? 0} subnets</tspan>}
+            </text>
+          </g>
+        ))}
 
         <g className="mm-tethers" key={`t${up}`} pointerEvents="none">
           {dots.flatMap((d) => d.ghosts.map((g) => ({ d, g }))).map(({ d, g }) => {
@@ -389,19 +436,6 @@ export function MarketMap({
           ))}
         </g>
 
-        <g className="mm-ticks" pointerEvents="none">
-          {xticks.map((t) => {
-            const x = tx + k * wxOf(t);
-            if (!t || x < vis.l + 30 || x > vis.r - 30) return null;
-            return <text key={t} x={x} y={clamp(ty + 15, vis.t + 20, vis.b - 6)} textAnchor="middle">{signed(t)}</text>;
-          })}
-          {yticks.map((t) => {
-            const y = ty + k * wyOf(t);
-            if (!t || y < vis.t + 44 || y > vis.b - 24) return null;
-            return <text key={t} x={clamp(tx + 6, vis.l + 8, vis.r - 60)} y={y - 4}>{signed(t)}</text>;
-          })}
-          {!phone && <text x={vis.r - 58} y={clamp(ty - 8, vis.t + 20, vis.b - 6)} textAnchor="end" className="mm-axis-title">30d price change →</text>}
-        </g>
       </svg>
 
       {tipDot && (() => {
@@ -467,22 +501,20 @@ export function MarketMap({
         </div>
       )}
 
-      <div className={`mm-map-top${phone ? '' : ' is-center'}`} style={{ left: phone ? vis.l + 10 : clamp(tx, vis.l + 200, vis.r - 200), top: vis.t + (phone ? 6 : 4) }}>
-        {!phone && (
-          <div className="mm-yaxis" role="radiogroup" aria-label="Up axis">
-            <span className="mm-yaxis-l">Up ↑</span>
-            <button type="button" role="radio" aria-checked={up === 'ch7'} className={up === 'ch7' ? 'is-on' : ''} onClick={() => onAxis('ch7')}>7d price</button>
-            <button type="button" role="radio" aria-checked={up === 'ch7LongsOut'} className={up === 'ch7LongsOut' ? 'is-on' : ''}
-              title="7-day change of the Longs-out price; 30d across is longs out too" onClick={() => onAxis('ch7LongsOut')}>7d longs out</button>
-            <button type="button" role="radio" aria-checked={up === 'flow7'} className={up === 'flow7' ? 'is-on' : ''} disabled={!canFlow}
-              title={canFlow ? 'Net flow over 7 days, % of pool' : 'Net flow is blank until the first 7 days of flow are captured'} onClick={() => onAxis('flow7')}>
-              Net flow 7d {!canFlow && <small>from 22 Dec 18:00 UTC</small>}
-            </button>
-          </div>
-        )}
+      <div className="mm-map-top" style={{ left: vis.l + (phone ? 10 : 14), top: ref.t - (phone ? 32 : 34) }}>
+        <div className="mm-yaxis" role="radiogroup" aria-label="Up axis">
+          <span className="mm-yaxis-l">Up ↑</span>
+          <button type="button" role="radio" aria-checked={up === 'ch7'} className={up === 'ch7' ? 'is-on' : ''} onClick={() => onAxis('ch7')}>7d price</button>
+          <button type="button" role="radio" aria-checked={up === 'ch7LongsOut'} className={up === 'ch7LongsOut' ? 'is-on' : ''}
+            title="7-day change of the Longs-out price; 30d across is longs out too" onClick={() => onAxis('ch7LongsOut')}>7d longs out</button>
+          <button type="button" role="radio" aria-checked={up === 'flow7'} className={up === 'flow7' ? 'is-on' : ''} disabled={!canFlow}
+            title={canFlow ? 'Net flow over 7 days, % of pool' : 'Net flow is blank until the first 7 days of flow are captured'} onClick={() => onAxis('flow7')}>
+            Net flow 7d {!canFlow && !phone && <small>from 22 Dec 18:00 UTC</small>}
+          </button>
+        </div>
       </div>
       {!phone && (
-        <div className="mm-map-legend" style={{ left: vis.l + 14, top: vis.b + 6 }}>
+        <div className="mm-map-legend" style={{ left: vis.l + 14, top: vis.b + 6, maxWidth: w(vis) - 28 }}>
           <Legend unplotted={unplotted} up={up} note={marks.legend} />
         </div>
       )}

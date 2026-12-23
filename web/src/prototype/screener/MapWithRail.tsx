@@ -16,8 +16,10 @@ import type { Logos, MarkRenderer } from './Marks';
 type Snap = 'peek' | 'half' | 'full';
 const RAIL = 384;
 const RAIL_WIDE = 560;
-const BAND_DESK = 80; // map frame top, unchanged from Variant I; the band is 56 tall and flush
 const BAND_PHONE = 58;
+const MAP_TOP_DESK = 96; // band (56) plus the up-axis strip
+const MAP_TOP_PHONE = BAND_PHONE + 34;
+const SHEET_MAX = 1024; // tablets and small laptops get the phone layout: full-width map, rail as a sheet
 const PEEK = 150; // handle + tabs + room for the variant switcher
 
 function readSn(): number | null {
@@ -55,7 +57,7 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
   const m = useMemo(() => market(pass, up), [pass, up]);
   const watch = useWatchlist();
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
-  const phone = vp.w <= 720;
+  const phone = vp.w <= SHEET_MAX; // the sheet layout, not only phones
   const phoneRef = useRef(phone);
   phoneRef.current = phone;
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
@@ -67,6 +69,7 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
   const [kbd, setKbd] = useState(false);
   const prevSnap = useRef<Snap>('half');
   const opener = useRef<HTMLElement | null>(null);
+  const opened = useRef(false); // false while the subnet shown came from the URL at load
   const searchRef = useRef<HTMLInputElement>(null);
   const hoverT = useRef(0);
   const unplotted = m.rows.filter((r) => !r.quadrant).length;
@@ -103,6 +106,7 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
   const open = useCallback((n: number, el?: HTMLElement, viaKey = false) => {
     clearTimeout(hoverT.current);
     opener.current = el ?? null;
+    opened.current = true;
     setKbd(viaKey);
     setFocusN(null);
     setSel(n);
@@ -140,8 +144,8 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
   const railW = sel != null ? Math.min(RAIL_WIDE, vp.w * 0.5) : RAIL;
   const snapY: Record<Snap, number> = { full: BAND_PHONE + 4, half: Math.round(vp.h * 0.5), peek: vp.h - PEEK };
   const refRect: Rect = phone
-    ? { l: 0, t: BAND_PHONE, r: vp.w, b: snapY.half - 4 }
-    : { l: 0, t: BAND_DESK, r: vp.w - RAIL - 24, b: vp.h - 52 };
+    ? { l: 0, t: MAP_TOP_PHONE, r: vp.w, b: snapY.half - 4 }
+    : { l: 0, t: MAP_TOP_DESK, r: vp.w - RAIL - 24, b: vp.h - 64 }; // legend below, two or three rows
   const vis: Rect = phone
     ? (snap === 'full' ? refRect : { ...refRect, b: snapY[snap] - 4 })
     : { ...refRect, r: vp.w - railW - 24 };
@@ -274,6 +278,7 @@ export function MapWithRail({ pass, marks, logos }: { pass: Pass; marks: MarkRen
               onStar={() => watch.toggle(selRow.s.netuid)}
               onClose={() => close()}
               backLabel={query ? 'Search' : tabName}
+              focusBack={opened.current}
             />
           </div>
         )}
