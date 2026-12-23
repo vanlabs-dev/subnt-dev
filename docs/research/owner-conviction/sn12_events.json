@@ -1,0 +1,1538 @@
+[
+ {
+  "block": 9780377,
+  "idx": 12,
+  "nonce": 780,
+  "call": {
+   "call_index": "0x1e01",
+   "call_function": "submit_encrypted",
+   "call_module": "MevShield",
+   "call_args": "ciphertext omitted",
+   "call_hash": "acct:91032cb1"
+  },
+  "events": [
+   {
+    "module": "Balances",
+    "event": "Withdraw",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 113405
+    }
+   },
+   {
+    "module": "MevShield",
+    "event": "EncryptedSubmitted",
+    "attrs": {
+     "who": "acct:3f0c3d54"
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 0
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:5f45d275",
+     "amount": 113405
+    }
+   },
+   {
+    "module": "TransactionPayment",
+    "event": "TransactionFeePaid",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "actual_fee": 113405,
+     "tip": 0
+    }
+   },
+   {
+    "module": "System",
+    "event": "ExtrinsicSuccess",
+    "attrs": {
+     "dispatch_info": {
+      "weight": {
+       "ref_time": 450380000,
+       "proof_size": 4198
+      },
+      "class": "Normal",
+      "pays_fee": "Yes"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "block": 9780377,
+  "idx": 13,
+  "nonce": 781,
+  "call": {
+   "call_index": "0x0b02",
+   "call_function": "batch_all",
+   "call_module": "Utility",
+   "call_args": [
+    {
+     "name": "calls",
+     "type": "Vec<RuntimeCall>",
+     "value": [
+      {
+       "call_index": "0x0794",
+       "call_function": "claim_root_with_hotkey",
+       "call_module": "SubtensorModule",
+       "call_args": [
+        {
+         "name": "hotkey",
+         "type": "AccountId",
+         "value": "acct:c3e2931e"
+        }
+       ],
+       "call_hash": "acct:943946c3"
+      },
+      {
+       "call_index": "0x0703",
+       "call_function": "remove_stake",
+       "call_module": "SubtensorModule",
+       "call_args": [
+        {
+         "name": "hotkey",
+         "type": "AccountId",
+         "value": "acct:c3e2931e"
+        },
+        {
+         "name": "netuid",
+         "type": "NetUid",
+         "value": 0
+        },
+        {
+         "name": "amount_unstaked",
+         "type": "AlphaBalance",
+         "value": 18446744073709551615
+        }
+       ],
+       "call_hash": "acct:25008114"
+      },
+      {
+       "call_index": "0x0703",
+       "call_function": "remove_stake",
+       "call_module": "SubtensorModule",
+       "call_args": [
+        {
+         "name": "hotkey",
+         "type": "AccountId",
+         "value": "acct:3f0c3d54"
+        },
+        {
+         "name": "netuid",
+         "type": "NetUid",
+         "value": 12
+        },
+        {
+         "name": "amount_unstaked",
+         "type": "AlphaBalance",
+         "value": 1580903625953878
+        }
+       ],
+       "call_hash": "acct:97d0027a"
+      },
+      {
+       "call_index": "0x0703",
+       "call_function": "remove_stake",
+       "call_module": "SubtensorModule",
+       "call_args": [
+        {
+         "name": "hotkey",
+         "type": "AccountId",
+         "value": "acct:c8c18497"
+        },
+        {
+         "name": "netuid",
+         "type": "NetUid",
+         "value": 12
+        },
+        {
+         "name": "amount_unstaked",
+         "type": "AlphaBalance",
+         "value": 1895828485759
+        }
+       ],
+       "call_hash": "acct:7d13d725"
+      },
+      {
+       "call_index": "0x0703",
+       "call_function": "remove_stake",
+       "call_module": "SubtensorModule",
+       "call_args": [
+        {
+         "name": "hotkey",
+         "type": "AccountId",
+         "value": "acct:a8b30976"
+        },
+        {
+         "name": "netuid",
+         "type": "NetUid",
+         "value": 12
+        },
+        {
+         "name": "amount_unstaked",
+         "type": "AlphaBalance",
+         "value": 23135931374663
+        }
+       ],
+       "call_hash": "acct:28c6b555"
+      },
+      {
+       "call_index": "0x0703",
+       "call_function": "remove_stake",
+       "call_module": "SubtensorModule",
+       "call_args": [
+        {
+         "name": "hotkey",
+         "type": "AccountId",
+         "value": "acct:d2f01b5b"
+        },
+        {
+         "name": "netuid",
+         "type": "NetUid",
+         "value": 12
+        },
+        {
+         "name": "amount_unstaked",
+         "type": "AlphaBalance",
+         "value": 2585376940138
+        }
+       ],
+       "call_hash": "acct:715d4b8d"
+      }
+     ]
+    }
+   ],
+   "call_hash": "acct:49086a1d"
+  },
+  "events": [
+   {
+    "module": "Balances",
+    "event": "Withdraw",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 10584905
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:98a4c8bc",
+     "to": "acct:b3d67d1a",
+     "amount": 100638
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3480e0b0",
+     "to": "acct:b3d67d1a",
+     "amount": 1610710
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:cd9a1ca0",
+     "to": "acct:b3d67d1a",
+     "amount": 4941276
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:1d8f09b5",
+     "to": "acct:b3d67d1a",
+     "amount": 805085
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:d48ae445",
+     "to": "acct:b3d67d1a",
+     "amount": 155052
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3e9bbf66",
+     "to": "acct:b3d67d1a",
+     "amount": 3732830
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:57e2edb4",
+     "to": "acct:b3d67d1a",
+     "amount": 2268026
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:be4de095",
+     "to": "acct:b3d67d1a",
+     "amount": 123254
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:ab830e40",
+     "to": "acct:b3d67d1a",
+     "amount": 129621
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:831904dd",
+     "to": "acct:b3d67d1a",
+     "amount": 318489
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:5d1894fa",
+     "to": "acct:b3d67d1a",
+     "amount": 684076
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:4d29fcaa",
+     "to": "acct:b3d67d1a",
+     "amount": 373462
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:60e4c4f7",
+     "to": "acct:b3d67d1a",
+     "amount": 610134
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:f2df3af8",
+     "to": "acct:b3d67d1a",
+     "amount": 106434
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:d284608e",
+     "to": "acct:b3d67d1a",
+     "amount": 399001
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:f281a451",
+     "to": "acct:b3d67d1a",
+     "amount": 110925
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:d389e3d9",
+     "to": "acct:b3d67d1a",
+     "amount": 767820
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:0042685f",
+     "to": "acct:b3d67d1a",
+     "amount": 1676731
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:4cbc8f06",
+     "to": "acct:b3d67d1a",
+     "amount": 107622
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:864baadf",
+     "to": "acct:b3d67d1a",
+     "amount": 102633
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b4ffaa07",
+     "to": "acct:b3d67d1a",
+     "amount": 135787
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3b01e271",
+     "to": "acct:b3d67d1a",
+     "amount": 707309
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:ba1be8c5",
+     "to": "acct:b3d67d1a",
+     "amount": 2399443
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:be6655ac",
+     "to": "acct:b3d67d1a",
+     "amount": 375680
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:43c1b38e",
+     "to": "acct:b3d67d1a",
+     "amount": 363648
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:1f6dacd6",
+     "to": "acct:b3d67d1a",
+     "amount": 288120
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3acd3014",
+     "to": "acct:b3d67d1a",
+     "amount": 110555
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:14e8e201",
+     "to": "acct:b3d67d1a",
+     "amount": 1812737
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:cb54e965",
+     "to": "acct:b3d67d1a",
+     "amount": 179179
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b048721e",
+     "to": "acct:b3d67d1a",
+     "amount": 294215
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:0c0c0778",
+     "to": "acct:b3d67d1a",
+     "amount": 161590
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:577a4e13",
+     "to": "acct:b3d67d1a",
+     "amount": 6425762
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:5fba98f9",
+     "to": "acct:b3d67d1a",
+     "amount": 2864383
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:f9853dde",
+     "to": "acct:b3d67d1a",
+     "amount": 137465
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:93f9a53d",
+     "to": "acct:b3d67d1a",
+     "amount": 1056655
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:ca35ce55",
+     "to": "acct:b3d67d1a",
+     "amount": 182376
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:288a8ead",
+     "to": "acct:b3d67d1a",
+     "amount": 249625
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:6adfe4af",
+     "to": "acct:b3d67d1a",
+     "amount": 131354
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:d19a3ac5",
+     "to": "acct:b3d67d1a",
+     "amount": 122684
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:37c4bbe3",
+     "to": "acct:b3d67d1a",
+     "amount": 420892
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:8cb7f2e3",
+     "to": "acct:b3d67d1a",
+     "amount": 128567
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:db22e39d",
+     "to": "acct:b3d67d1a",
+     "amount": 5193032
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:201c8177",
+     "to": "acct:b3d67d1a",
+     "amount": 237938
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:a5736d01",
+     "to": "acct:b3d67d1a",
+     "amount": 910413
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b4a54cdf",
+     "to": "acct:b3d67d1a",
+     "amount": 125260
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:8b241b4c",
+     "to": "acct:b3d67d1a",
+     "amount": 209772
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3bee9fac",
+     "to": "acct:b3d67d1a",
+     "amount": 278599
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:9577fc3a",
+     "to": "acct:b3d67d1a",
+     "amount": 932745
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:c861ad5e",
+     "to": "acct:b3d67d1a",
+     "amount": 372624
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:672273d5",
+     "to": "acct:b3d67d1a",
+     "amount": 151578
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:dd884490",
+     "to": "acct:b3d67d1a",
+     "amount": 159048
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:38e907d3",
+     "to": "acct:b3d67d1a",
+     "amount": 173054
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:530268b0",
+     "to": "acct:b3d67d1a",
+     "amount": 293379
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:ceaf6451",
+     "to": "acct:b3d67d1a",
+     "amount": 1027197
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:f3a78471",
+     "to": "acct:b3d67d1a",
+     "amount": 108533
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:6a6b264e",
+     "to": "acct:b3d67d1a",
+     "amount": 771886
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:10a7528f",
+     "to": "acct:b3d67d1a",
+     "amount": 115563
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:1dc51b15",
+     "to": "acct:b3d67d1a",
+     "amount": 497838
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:9bea66ff",
+     "to": "acct:b3d67d1a",
+     "amount": 118167
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:e3416cc0",
+     "to": "acct:b3d67d1a",
+     "amount": 242460
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:20fb3a63",
+     "to": "acct:b3d67d1a",
+     "amount": 855586
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:27400e8a",
+     "to": "acct:b3d67d1a",
+     "amount": 777156
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8e6e630",
+     "to": "acct:b3d67d1a",
+     "amount": 521158
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:6472bb31",
+     "to": "acct:b3d67d1a",
+     "amount": 319624
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b232249e",
+     "to": "acct:b3d67d1a",
+     "amount": 669455
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:ed4ad04d",
+     "to": "acct:b3d67d1a",
+     "amount": 171763
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:114ea07c",
+     "to": "acct:b3d67d1a",
+     "amount": 160172
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:d13847bb",
+     "to": "acct:b3d67d1a",
+     "amount": 106474
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:799b3f7e",
+     "to": "acct:b3d67d1a",
+     "amount": 140365
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:d4b1ab52",
+     "to": "acct:b3d67d1a",
+     "amount": 1152159
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:c58ea048",
+     "to": "acct:b3d67d1a",
+     "amount": 152033
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:cc19b303",
+     "to": "acct:b3d67d1a",
+     "amount": 1260581
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:95696470",
+     "to": "acct:b3d67d1a",
+     "amount": 163456
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:8b7529d0",
+     "to": "acct:b3d67d1a",
+     "amount": 181655
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:bd5dfa00",
+     "to": "acct:b3d67d1a",
+     "amount": 766742
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:bbc333de",
+     "to": "acct:b3d67d1a",
+     "amount": 1010759
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:0db7047a",
+     "to": "acct:b3d67d1a",
+     "amount": 113872
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:4bffdfad",
+     "to": "acct:b3d67d1a",
+     "amount": 1708848
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:506480c2",
+     "to": "acct:b3d67d1a",
+     "amount": 111910
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:159d4d95",
+     "to": "acct:b3d67d1a",
+     "amount": 111493
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:f0f55114",
+     "to": "acct:b3d67d1a",
+     "amount": 2585728
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:8ae6b99b",
+     "to": "acct:b3d67d1a",
+     "amount": 141936
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:90f85ba5",
+     "to": "acct:b3d67d1a",
+     "amount": 391358
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:d8e41e84",
+     "to": "acct:b3d67d1a",
+     "amount": 125812
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:eeaa9c29",
+     "to": "acct:b3d67d1a",
+     "amount": 247459
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:e058880b",
+     "to": "acct:b3d67d1a",
+     "amount": 486524
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:20e340e1",
+     "to": "acct:b3d67d1a",
+     "amount": 334383
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3f0221a0",
+     "to": "acct:b3d67d1a",
+     "amount": 194505
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3f7c0cc4",
+     "to": "acct:b3d67d1a",
+     "amount": 116807
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:f275c4a7",
+     "to": "acct:b3d67d1a",
+     "amount": 894275
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:f7bb5c3a",
+     "to": "acct:b3d67d1a",
+     "amount": 298614
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:4d2f1bdc",
+     "to": "acct:b3d67d1a",
+     "amount": 133300
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:4d95ba67",
+     "to": "acct:b3d67d1a",
+     "amount": 106188
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "BasketClaimDustSkipped",
+    "attrs": {
+     "hotkey": "acct:c3e2931e",
+     "coldkey": "acct:3f0c3d54",
+     "rows": 46,
+     "forfeited_tao_est": 3122642
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "BasketClaimed",
+    "attrs": {
+     "hotkey": "acct:c3e2931e",
+     "coldkey": "acct:3f0c3d54",
+     "tao": 72113089
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "RootClaimed",
+    "attrs": {
+     "coldkey": "acct:3f0c3d54",
+     "tao": 72113089
+    }
+   },
+   {
+    "module": "Utility",
+    "event": "ItemCompleted",
+    "attrs": null
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b3d67d1a",
+     "to": "acct:3f0c3d54",
+     "amount": 4750421823
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "StakeRemoved",
+    "attrs": [
+     "acct:3f0c3d54",
+     "acct:c3e2931e",
+     4750421823,
+     4750421823,
+     0,
+     0
+    ]
+   },
+   {
+    "module": "Utility",
+    "event": "ItemCompleted",
+    "attrs": null
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:3f0c3d54",
+     "amount": 4459426447022
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:5f45d275",
+     "amount": 1420614377
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "StakeRemoved",
+    "attrs": [
+     "acct:3f0c3d54",
+     "acct:3f0c3d54",
+     4459426447022,
+     1580107565533394,
+     12,
+     796060420484
+    ]
+   },
+   {
+    "module": "Utility",
+    "event": "ItemCompleted",
+    "attrs": null
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:3f0c3d54",
+     "amount": 3379393072
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:5f45d275",
+     "amount": 1701792
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "StakeRemoved",
+    "attrs": [
+     "acct:3f0c3d54",
+     "acct:c8c18497",
+     3379393072,
+     1894873845643,
+     12,
+     954640116
+    ]
+   },
+   {
+    "module": "Utility",
+    "event": "ItemCompleted",
+    "attrs": null
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:3f0c3d54",
+     "amount": 41002156426
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:5f45d275",
+     "amount": 20546435
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "StakeRemoved",
+    "attrs": [
+     "acct:3f0c3d54",
+     "acct:a8b30976",
+     41002156426,
+     23124281329110,
+     12,
+     11650045553
+    ]
+   },
+   {
+    "module": "Utility",
+    "event": "ItemCompleted",
+    "attrs": null
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:3f0c3d54",
+     "amount": 4554633256
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:b8c244fb",
+     "to": "acct:5f45d275",
+     "amount": 2293259
+    }
+   },
+   {
+    "module": "SubtensorModule",
+    "event": "StakeRemoved",
+    "attrs": [
+     "acct:3f0c3d54",
+     "acct:d2f01b5b",
+     4554633256,
+     2584075079468,
+     12,
+     1301860670
+    ]
+   },
+   {
+    "module": "Utility",
+    "event": "ItemCompleted",
+    "attrs": null
+   },
+   {
+    "module": "Utility",
+    "event": "BatchCompleted",
+    "attrs": null
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 0
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:5f45d275",
+     "amount": 10584905
+    }
+   },
+   {
+    "module": "TransactionPayment",
+    "event": "TransactionFeePaid",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "actual_fee": 10584905,
+     "tip": 0
+    }
+   },
+   {
+    "module": "System",
+    "event": "ExtrinsicSuccess",
+    "attrs": {
+     "dispatch_info": {
+      "weight": {
+       "ref_time": 779083391426,
+       "proof_size": 2898618
+      },
+      "class": "Normal",
+      "pays_fee": "Yes"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "block": 9780384,
+  "idx": 9,
+  "nonce": 782,
+  "call": {
+   "call_index": "0x1e01",
+   "call_function": "submit_encrypted",
+   "call_module": "MevShield",
+   "call_args": "ciphertext omitted",
+   "call_hash": "acct:0561d3c0"
+  },
+  "events": [
+   {
+    "module": "Balances",
+    "event": "Withdraw",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 113298
+    }
+   },
+   {
+    "module": "MevShield",
+    "event": "EncryptedSubmitted",
+    "attrs": {
+     "who": "acct:3f0c3d54"
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 0
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:65f9c4c2",
+     "amount": 113298
+    }
+   },
+   {
+    "module": "TransactionPayment",
+    "event": "TransactionFeePaid",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "actual_fee": 113298,
+     "tip": 0
+    }
+   },
+   {
+    "module": "System",
+    "event": "ExtrinsicSuccess",
+    "attrs": {
+     "dispatch_info": {
+      "weight": {
+       "ref_time": 450380000,
+       "proof_size": 4198
+      },
+      "class": "Normal",
+      "pays_fee": "Yes"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "block": 9780384,
+  "idx": 10,
+  "nonce": 783,
+  "call": {
+   "call_index": "0x0503",
+   "call_function": "transfer_keep_alive",
+   "call_module": "Balances",
+   "call_args": [
+    {
+     "name": "dest",
+     "type": "AccountIdLookupOf",
+     "value": "acct:d4318631"
+    },
+    {
+     "name": "value",
+     "type": "Balance",
+     "value": 4510759658665
+    }
+   ],
+   "call_hash": "acct:9d76c49f"
+  },
+  "events": [
+   {
+    "module": "Balances",
+    "event": "Withdraw",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 101876
+    }
+   },
+   {
+    "module": "System",
+    "event": "NewAccount",
+    "attrs": {
+     "account": "acct:d4318631"
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Endowed",
+    "attrs": {
+     "account": "acct:d4318631",
+     "free_balance": 4510759658665
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Transfer",
+    "attrs": {
+     "from": "acct:3f0c3d54",
+     "to": "acct:d4318631",
+     "amount": 4510759658665
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 0
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:65f9c4c2",
+     "amount": 101876
+    }
+   },
+   {
+    "module": "TransactionPayment",
+    "event": "TransactionFeePaid",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "actual_fee": 101876,
+     "tip": 0
+    }
+   },
+   {
+    "module": "System",
+    "event": "ExtrinsicSuccess",
+    "attrs": {
+     "dispatch_info": {
+      "weight": {
+       "ref_time": 407208000,
+       "proof_size": 7791
+      },
+      "class": "Normal",
+      "pays_fee": "Yes"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "block": 9780390,
+  "idx": 14,
+  "nonce": 784,
+  "call": {
+   "call_index": "0x1e01",
+   "call_function": "submit_encrypted",
+   "call_module": "MevShield",
+   "call_args": "ciphertext omitted",
+   "call_hash": "acct:f2ab996b"
+  },
+  "events": [
+   {
+    "module": "Balances",
+    "event": "Withdraw",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 113294
+    }
+   },
+   {
+    "module": "MevShield",
+    "event": "EncryptedSubmitted",
+    "attrs": {
+     "who": "acct:3f0c3d54"
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "amount": 0
+    }
+   },
+   {
+    "module": "Balances",
+    "event": "Deposit",
+    "attrs": {
+     "who": "acct:595b02de",
+     "amount": 113294
+    }
+   },
+   {
+    "module": "TransactionPayment",
+    "event": "TransactionFeePaid",
+    "attrs": {
+     "who": "acct:3f0c3d54",
+     "actual_fee": 113294,
+     "tip": 0
+    }
+   },
+   {
+    "module": "System",
+    "event": "ExtrinsicSuccess",
+    "attrs": {
+     "dispatch_info": {
+      "weight": {
+       "ref_time": 450380000,
+       "proof_size": 4198
+      },
+      "class": "Normal",
+      "pays_fee": "Yes"
+     }
+    }
+   }
+  ]
+ }
+]

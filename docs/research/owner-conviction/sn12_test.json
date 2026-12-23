@@ -1,0 +1,14 @@
+{
+ "alpha_sold": 1607710795787615,
+ "tao_received": 4508362629776,
+ "pool_alpha_before": 2719008507145895,
+ "pool_tao_before": 12131460812738,
+ "owner_alpha_as_pool_share": 0.5912856806304024,
+ "predicted_price_ratio": 0.3949150547901379,
+ "observed_price_ratio": 0.39480811482474454,
+ "predicted_change_pct": -60.50849452098621,
+ "observed_change_pct": -60.51918851752555,
+ "error_points": -0.010693996539334893,
+ "price_after_1h": -0.5575557659156192,
+ "price_after_12h": -0.5350854842612791
+}

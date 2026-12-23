@@ -1,0 +1,446 @@
+{
+ "falls": [
+  {
+   "netuid": 96,
+   "block_after": 8721600,
+   "locked_before": 43775848526437,
+   "locked_after": 37429774449920,
+   "pool_share": 0.020001169585764027
+  },
+  {
+   "netuid": 106,
+   "block_after": 8721600,
+   "locked_before": 57558830562917,
+   "locked_after": 50593021546932,
+   "pool_share": 0.003581228410236125
+  },
+  {
+   "netuid": 76,
+   "block_after": 8779200,
+   "locked_before": 56330000000000,
+   "locked_after": 77320511809,
+   "pool_share": 0.13104473316300988
+  },
+  {
+   "netuid": 96,
+   "block_after": 8779200,
+   "locked_before": 45790919288523,
+   "locked_after": 38352795972351,
+   "pool_share": 0.019341061975746483
+  },
+  {
+   "netuid": 106,
+   "block_after": 8779200,
+   "locked_before": 59664790815732,
+   "locked_after": 53072081433153,
+   "pool_share": 0.0031525220674757303
+  },
+  {
+   "netuid": 122,
+   "block_after": 8786400,
+   "locked_before": 45676360157170,
+   "locked_after": 8867702710418,
+   "pool_share": 0.1187118469241339
+  },
+  {
+   "netuid": 96,
+   "block_after": 8815200,
+   "locked_before": 43536664125951,
+   "locked_after": 37397250402488,
+   "pool_share": 0.015405247132406007
+  },
+  {
+   "netuid": 106,
+   "block_after": 8815200,
+   "locked_before": 58255949586753,
+   "locked_after": 51386907776189,
+   "pool_share": 0.003170945327017712
+  },
+  {
+   "netuid": 96,
+   "block_after": 8872800,
+   "locked_before": 46469019671288,
+   "locked_after": 40641400242958,
+   "pool_share": 0.014464388696065169
+  },
+  {
+   "netuid": 106,
+   "block_after": 8872800,
+   "locked_before": 60458677044989,
+   "locked_after": 53917537905286,
+   "pool_share": 0.002943328128545021
+  },
+  {
+   "netuid": 106,
+   "block_after": 8916000,
+   "locked_before": 60397373097286,
+   "locked_after": 56604241197057,
+   "pool_share": 0.001668364083796584
+  },
+  {
+   "netuid": 96,
+   "block_after": 8923200,
+   "locked_before": 48417202473358,
+   "locked_after": 42068119937877,
+   "pool_share": 0.015083375566209645
+  },
+  {
+   "netuid": 106,
+   "block_after": 8923200,
+   "locked_before": 56604241197057,
+   "locked_after": 48899661732656,
+   "pool_share": 0.0035272463557803765
+  },
+  {
+   "netuid": 96,
+   "block_after": 8973600,
+   "locked_before": 49843922168277,
+   "locked_after": 43386923027992,
+   "pool_share": 0.01440184905411165
+  },
+  {
+   "netuid": 106,
+   "block_after": 8973600,
+   "locked_before": 56675463963056,
+   "locked_after": 49834304065283,
+   "pool_share": 0.003019070750786317
+  },
+  {
+   "netuid": 122,
+   "block_after": 8995200,
+   "locked_before": 45154779785618,
+   "locked_after": 5173498432262,
+   "pool_share": 0.1288076209924989
+  },
+  {
+   "netuid": 73,
+   "block_after": 9024000,
+   "locked_before": 137027440866364,
+   "locked_after": 1590911479390,
+   "pool_share": 0.06436774618339766
+  },
+  {
+   "netuid": 96,
+   "block_after": 9031200,
+   "locked_before": 52458692296792,
+   "locked_after": 46432771992184,
+   "pool_share": 0.014302146723479061
+  },
+  {
+   "netuid": 106,
+   "block_after": 9031200,
+   "locked_before": 58906073334083,
+   "locked_after": 52246134911116,
+   "pool_share": 0.00293131821471752
+  },
+  {
+   "netuid": 96,
+   "block_after": 9074400,
+   "locked_before": 52912607184184,
+   "locked_after": 46653710107844,
+   "pool_share": 0.013565045424118495
+  },
+  {
+   "netuid": 106,
+   "block_after": 9074400,
+   "locked_before": 58725970103116,
+   "locked_after": 51971658875878,
+   "pool_share": 0.0028165785038527288
+  },
+  {
+   "netuid": 14,
+   "block_after": 9081600,
+   "locked_before": 12814726166397,
+   "locked_after": 6191779350873,
+   "pool_share": 0.0024315565498381473
+  },
+  {
+   "netuid": 106,
+   "block_after": 9182400,
+   "locked_before": 70115197413478,
+   "locked_after": 64871388814362,
+   "pool_share": 0.0019619339435797494
+  },
+  {
+   "netuid": 96,
+   "block_after": 9196800,
+   "locked_before": 67389182722244,
+   "locked_after": 62749600500576,
+   "pool_share": 0.00797201839237129
+  },
+  {
+   "netuid": 106,
+   "block_after": 9196800,
+   "locked_before": 66167355852762,
+   "locked_after": 58649180666386,
+   "pool_share": 0.0028463612581148138
+  },
+  {
+   "netuid": 96,
+   "block_after": 9204000,
+   "locked_before": 62749600500576,
+   "locked_after": 55255553825404,
+   "pool_share": 0.012799203334334689
+  },
+  {
+   "netuid": 25,
+   "block_after": 9211200,
+   "locked_before": 550000000000000,
+   "locked_after": 0,
+   "pool_share": 0.27740300066415724
+  },
+  {
+   "netuid": 96,
+   "block_after": 9225600,
+   "locked_before": 57847487902204,
+   "locked_after": 50842664581990,
+   "pool_share": 0.011713189359532769
+  },
+  {
+   "netuid": 106,
+   "block_after": 9225600,
+   "locked_before": 62537081781586,
+   "locked_after": 55406358241575,
+   "pool_share": 0.0027573017315070747
+  },
+  {
+   "netuid": 68,
+   "block_after": 9247200,
+   "locked_before": 120691332677216,
+   "locked_after": 0,
+   "pool_share": 0.05591181513523309
+  },
+  {
+   "netuid": 96,
+   "block_after": 9276000,
+   "locked_before": 58618466812390,
+   "locked_after": 52609371794659,
+   "pool_share": 0.010365256929699876
+  },
+  {
+   "netuid": 106,
+   "block_after": 9276000,
+   "locked_before": 63182160471975,
+   "locked_after": 56558717859289,
+   "pool_share": 0.002499106189852978
+  },
+  {
+   "netuid": 122,
+   "block_after": 9283200,
+   "locked_before": 55716212929862,
+   "locked_after": 18016541787599,
+   "pool_share": 0.11367017840866431
+  },
+  {
+   "netuid": 109,
+   "block_after": 9312000,
+   "locked_before": 236699712332396,
+   "locked_after": 354986989099,
+   "pool_share": 0.5045345250152019
+  },
+  {
+   "netuid": 96,
+   "block_after": 9326400,
+   "locked_before": 60385174025059,
+   "locked_after": 54288450624365,
+   "pool_share": 0.009271136081647752
+  },
+  {
+   "netuid": 106,
+   "block_after": 9326400,
+   "locked_before": 64334520089689,
+   "locked_after": 57663531898349,
+   "pool_share": 0.002574736908690503
+  },
+  {
+   "netuid": 31,
+   "block_after": 9376800,
+   "locked_before": 570382679267971,
+   "locked_after": 7765885155270,
+   "pool_share": 1.1883611217672425
+  },
+  {
+   "netuid": 96,
+   "block_after": 9376800,
+   "locked_before": 62064252854765,
+   "locked_after": 56262474865950,
+   "pool_share": 0.0082592679053864
+  },
+  {
+   "netuid": 106,
+   "block_after": 9376800,
+   "locked_before": 65439334128749,
+   "locked_after": 58854889195817,
+   "pool_share": 0.002498501238598006
+  },
+  {
+   "netuid": 96,
+   "block_after": 9420000,
+   "locked_before": 62742310057950,
+   "locked_after": 56573666581738,
+   "pool_share": 0.008825962797084377
+  },
+  {
+   "netuid": 106,
+   "block_after": 9420000,
+   "locked_before": 65334724387817,
+   "locked_after": 58613026500331,
+   "pool_share": 0.0025566332308339618
+  },
+  {
+   "netuid": 31,
+   "block_after": 9427200,
+   "locked_before": 15541687385670,
+   "locked_after": 1274658737527,
+   "pool_share": 0.029682968492953585
+  },
+  {
+   "netuid": 44,
+   "block_after": 9434400,
+   "locked_before": 94163000000000,
+   "locked_after": 44004933632422,
+   "pool_share": 0.024922134403627828
+  },
+  {
+   "netuid": 96,
+   "block_after": 9477600,
+   "locked_before": 65645435850538,
+   "locked_after": 61970559470048,
+   "pool_share": 0.005081358482157041
+  },
+  {
+   "netuid": 14,
+   "block_after": 9484800,
+   "locked_before": 4053709477562,
+   "locked_after": 2363856053361,
+   "pool_share": 0.0006123960512146744
+  },
+  {
+   "netuid": 44,
+   "block_after": 9520800,
+   "locked_before": 44004933632422,
+   "locked_after": 14089441270741,
+   "pool_share": 0.014441685047022836
+  },
+  {
+   "netuid": 96,
+   "block_after": 9520800,
+   "locked_before": 68450394662048,
+   "locked_after": 53397016724193,
+   "pool_share": 0.020203611405635993
+  },
+  {
+   "netuid": 106,
+   "block_after": 9520800,
+   "locked_before": 89501026406731,
+   "locked_after": 60258692076751,
+   "pool_share": 0.011059133179678429
+  },
+  {
+   "netuid": 31,
+   "block_after": 9528000,
+   "locked_before": 21833553558135,
+   "locked_after": 4924452338467,
+   "pool_share": 0.03496123462924827
+  },
+  {
+   "netuid": 96,
+   "block_after": 9571200,
+   "locked_before": 61172818954593,
+   "locked_after": 55102349227173,
+   "pool_share": 0.007932269281232847
+  },
+  {
+   "netuid": 106,
+   "block_after": 9571200,
+   "locked_before": 74514692033551,
+   "locked_after": 60999745871760,
+   "pool_share": 0.005274376847959075
+  },
+  {
+   "netuid": 10,
+   "block_after": 9607200,
+   "locked_before": 20366520499954,
+   "locked_after": 104275,
+   "pool_share": 0.006031427433980696
+  },
+  {
+   "netuid": 96,
+   "block_after": 9621600,
+   "locked_before": 62878151457573,
+   "locked_after": 56859162207220,
+   "pool_share": 0.00743973509074701
+  },
+  {
+   "netuid": 106,
+   "block_after": 9621600,
+   "locked_before": 75255745828560,
+   "locked_after": 61882954229884,
+   "pool_share": 0.004480086944616792
+  },
+  {
+   "netuid": 122,
+   "block_after": 9636000,
+   "locked_before": 80224374431846,
+   "locked_after": 1166399993520,
+   "pool_share": 0.17393274246210072
+  },
+  {
+   "netuid": 49,
+   "block_after": 9643200,
+   "locked_before": 281489321705563,
+   "locked_after": 156936510,
+   "pool_share": 0.3312274230824851
+  },
+  {
+   "netuid": 117,
+   "block_after": 9657600,
+   "locked_before": 146822865176405,
+   "locked_after": 92391750082255,
+   "pool_share": 0.061595195657118164
+  },
+  {
+   "netuid": 96,
+   "block_after": 9672000,
+   "locked_before": 64634964437620,
+   "locked_after": 58711901928249,
+   "pool_share": 0.006692130862242295
+  },
+  {
+   "netuid": 106,
+   "block_after": 9672000,
+   "locked_before": 76138954186684,
+   "locked_after": 62819843838712,
+   "pool_share": 0.0044236586581936485
+  },
+  {
+   "netuid": 106,
+   "block_after": 9729600,
+   "locked_before": 79451843788312,
+   "locked_after": 66227772686842,
+   "pool_share": 0.004389810451796463
+  },
+  {
+   "netuid": 106,
+   "block_after": 9772800,
+   "locked_before": 70266972678763,
+   "locked_after": 64245631355299,
+   "pool_share": 0.0019511763478236507
+  },
+  {
+   "netuid": 22,
+   "block_after": 9780000,
+   "locked_before": 501000000000000,
+   "locked_after": 188688432065667,
+   "pool_share": 0.10825117695351925
+  },
+  {
+   "netuid": 114,
+   "block_after": 9780000,
+   "locked_before": 100000000000000,
+   "locked_after": 0,
+   "pool_share": 0.15258727217294835
+  }
+ ],
+ "rises": 732
+}

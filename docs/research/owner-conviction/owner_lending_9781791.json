@@ -1,0 +1,68 @@
+{
+ "block": 9781791,
+ "rows": [
+  {
+   "netuid": 3,
+   "kind": "BuyLongPositions",
+   "holder": "29f6478d",
+   "lifted_tao": 87888385659,
+   "collateral": 53826144189794,
+   "q": null,
+   "opened_at": 9752033
+  },
+  {
+   "netuid": 22,
+   "kind": "BuyLongPositions",
+   "holder": "5867514d",
+   "lifted_tao": 580000000000,
+   "collateral": 543333278456596,
+   "q": null,
+   "opened_at": 9777979
+  },
+  {
+   "netuid": 66,
+   "kind": "BuyLongPositions",
+   "holder": "1f591770",
+   "lifted_tao": 42047778722,
+   "collateral": 280499392611151,
+   "q": null,
+   "opened_at": 9752024
+  },
+  {
+   "netuid": 82,
+   "kind": "BuyLongPositions",
+   "holder": "739ca6bd",
+   "lifted_tao": 10000000000,
+   "collateral": 9312552642497,
+   "q": null,
+   "opened_at": 9780222
+  },
+  {
+   "netuid": 97,
+   "kind": "BuyLongPositions",
+   "holder": "e8a2c063",
+   "lifted_tao": 396923120823,
+   "collateral": 564695426480238,
+   "q": null,
+   "opened_at": 9752081
+  },
+  {
+   "netuid": 114,
+   "kind": "BuyLongPositions",
+   "holder": "b8a5c4b7",
+   "lifted_tao": 164000000000,
+   "collateral": 119628740626373,
+   "q": null,
+   "opened_at": 9779176
+  },
+  {
+   "netuid": 120,
+   "kind": "BuyLongPositions",
+   "holder": "8334b8d8",
+   "lifted_tao": 3526962803968,
+   "collateral": 481875424778148,
+   "q": null,
+   "opened_at": 9751789
+  }
+ ]
+}

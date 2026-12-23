@@ -1,0 +1,278 @@
+{
+ "exit_block": 9780377,
+ "send_block": 9780384,
+ "pool": {
+  "9780376": {
+   "time": 1797968964,
+   "tao": 12131460812738,
+   "alpha_in": 2719008507145895,
+   "price": 0.004461722281645855
+  },
+  "9780377": {
+   "time": 1797968976,
+   "tao": 7622652517466,
+   "alpha_in": 4327305123250647,
+   "price": 0.0017615241628881578
+  },
+  "9780384": {
+   "time": 1797969060,
+   "tao": 7878958145094,
+   "alpha_in": 4186401039847000,
+   "price": 0.0018820361661527098
+  },
+  "9780677": {
+   "time": 1797972576,
+   "tao": 8069187357719,
+   "alpha_in": 4087603161479561,
+   "price": 0.0019740632976000165
+  },
+  "9783977": {
+   "time": 1797984096,
+   "tao": 8337356855317,
+   "alpha_in": 4019321546220830,
+   "price": 0.0020743194539320432
+  }
+ },
+ "history": [
+  {
+   "block": 9780376,
+   "days_before": 0,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1608520762754438,
+   "owner_locked": 0,
+   "owner_share": 0.179995422293431,
+   "name": "Horde"
+  },
+  {
+   "block": 9708376,
+   "days_before": 10,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1577632955520425,
+   "owner_locked": 0,
+   "owner_share": 0.179995422293431,
+   "name": "Horde"
+  },
+  {
+   "block": 9636376,
+   "days_before": 20,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1545884058817649,
+   "owner_locked": 0,
+   "owner_share": 0.179995422293431,
+   "name": "Horde"
+  },
+  {
+   "block": 9564376,
+   "days_before": 30,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1514610710972413,
+   "owner_locked": 0,
+   "owner_share": 0.179995422293431,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 9492376,
+   "days_before": 40,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1482866165430569,
+   "owner_locked": 0,
+   "owner_share": 0.179995422293431,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 9420376,
+   "days_before": 50,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1451295539285612,
+   "owner_locked": 0,
+   "owner_share": 0.179995422293431,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 9348376,
+   "days_before": 60,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1419902147309188,
+   "owner_locked": 0,
+   "owner_share": 0.179995422293431,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 9276376,
+   "days_before": 70,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1388881557274017,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 9204376,
+   "days_before": 80,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1358009057228300,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 9132376,
+   "days_before": 90,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1326913436726626,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 9060376,
+   "days_before": 100,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1296605726006155,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 8988376,
+   "days_before": 110,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1265988093404326,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 8916376,
+   "days_before": 120,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1235342118491366,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 8844376,
+   "days_before": 130,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1204809706811221,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 8772376,
+   "days_before": 140,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1174272702308399,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  },
+  {
+   "block": 8700376,
+   "days_before": 150,
+   "owner": "3f0c3d54",
+   "auto_lock": false,
+   "lock_rows": 0,
+   "owner_total": 1144820579761059,
+   "owner_locked": 0,
+   "owner_share": null,
+   "name": "Compute Horde"
+  }
+ ],
+ "destination": {
+  "tag": "d4318631",
+  "block": 9781632,
+  "nonce": 2,
+  "free": 2255759454914
+ },
+ "settings_before": {
+  "block": 9773177,
+  "owner": "3f0c3d54",
+  "owner_hotkey": "3f0c3d54",
+  "auto_lock": false,
+  "emission_weights": [
+   0,
+   0,
+   3320329489486196244,
+   7563207292111677685,
+   7563207292111677686
+  ],
+  "identity": {
+   "subnet_name": "Horde",
+   "github_repo": "https://github.com/backend-developers-ltd/ComputeHorde/",
+   "subnet_contact": "~",
+   "subnet_url": "https://horde-ecosystem.com",
+   "discord": "",
+   "description": "Two products, one alpha. FactoryHorde (mechanism 1): AI software factories. ComputeHorde (mechanism 0): validation compute for other subnets.",
+   "logo_url": "https://horde-ecosystem.com/assets/horde-logo.png",
+   "additional": "X: https://x.com/Horde_ecosystem"
+  },
+  "registered_at": 2256433,
+  "emission_enabled": true,
+  "dissolve_queue": []
+ },
+ "settings_after": {
+  "block": 9783977,
+  "owner": "3f0c3d54",
+  "owner_hotkey": "3f0c3d54",
+  "auto_lock": false,
+  "emission_weights": [
+   0,
+   0,
+   3320329489486196244,
+   7563207292111677685,
+   7563207292111677686
+  ],
+  "identity": {
+   "subnet_name": "Horde",
+   "github_repo": "https://github.com/backend-developers-ltd/ComputeHorde/",
+   "subnet_contact": "~",
+   "subnet_url": "https://horde-ecosystem.com",
+   "discord": "",
+   "description": "Two products, one alpha. FactoryHorde (mechanism 1): AI software factories. ComputeHorde (mechanism 0): validation compute for other subnets.",
+   "logo_url": "https://horde-ecosystem.com/assets/horde-logo.png",
+   "additional": "X: https://x.com/Horde_ecosystem"
+  },
+  "registered_at": 2256433,
+  "emission_enabled": true,
+  "dissolve_queue": []
+ },
+ "rename": {
+  "block": 9630235,
+  "time": 1796166888,
+  "from": "Compute Horde",
+  "to": "Horde"
+ }
+}

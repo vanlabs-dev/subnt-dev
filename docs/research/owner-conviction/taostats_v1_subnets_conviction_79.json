@@ -1,0 +1,25 @@
+{
+ "pagination": {
+  "current_page": 1,
+  "per_page": 10,
+  "total_items": 1,
+  "total_pages": 1,
+  "next_page": null,
+  "prev_page": null
+ },
+ "data": [
+  {
+   "coldkey": "acct:59e7679b",
+   "hotkey": "acct:eac37667",
+   "netuid": 79,
+   "block_number": 9781518,
+   "timestamp": "2026-12-22T23:37:48.000Z",
+   "amount_locked": "1269236786271830",
+   "amount_tao": "3559489528234",
+   "conviction": "1269236786271830",
+   "is_owner_hotkey": true,
+   "is_owner_coldkey": true,
+   "perpetual": true
+  }
+ ]
+}
