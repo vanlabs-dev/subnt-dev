@@ -82,7 +82,7 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 
 ## Interaction (focus)
 
-- **Focus moves only when the viewer acts.** A page opened on `?sn=` leaves focus alone; opening a subnet by click or key moves focus to Back.
+- **Focus moves only when the viewer acts.** A page opened on `/sn/<netuid>` leaves focus alone; opening a subnet by click or key moves focus to Back.
   Why (*inferred*): a focus ring on load looks like a fault.
   <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
 
