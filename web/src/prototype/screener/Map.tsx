@@ -3,7 +3,7 @@
 // Pan by drag, zoom by wheel or pinch, reset. Hover (mouse) or tap (touch) shows the tip; click or a second tap opens.
 // The marks come from the variant's renderer; everything else is shared.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LONG_HELD_PCT, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type UpAxis } from '../market';
+import { LONG_HELD_PCT, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant, type UpAxis } from '../market';
 import type { Pass } from '../types';
 import { PLAIN_D, discD, outerR, type Logos, type MarkIn, type MarkRenderer, type MarkState } from './Marks';
 import { C, StatusMark, signed } from './Parts';
@@ -45,7 +45,7 @@ function p96(xs: number[]) {
 
 export function MarketMap({
   pass, rows, refRect: ref, vis, phone, reduced, focusN, selN, isWatched, onOpen, unplotted, up, canFlow, onAxis, marks, logos,
-  strip = true, controls = true,
+  strip = true, controls = true, zoom = null, labelAll = false,
 }: {
   pass: Pass; rows: MarketRow[]; refRect: Rect; vis: Rect; phone: boolean; reduced: boolean;
   focusN: number | null; selN: number | null; isWatched: (n: number) => boolean;
@@ -53,6 +53,8 @@ export function MarketMap({
   marks: MarkRenderer; logos: Logos;
   // issue #30: phone variants move the up-axis picker into their own bar, and the post view drops every control
   strip?: boolean; controls?: boolean;
+  // issue #30: a phone shows one quadrant at a time, zoomed to fill the map, every mark labelled where room allows
+  zoom?: Quadrant | null; labelAll?: boolean;
 }) {
   // ---------- world ----------
   const hw = w(ref) / 2 - (phone ? 34 : 84);
@@ -89,6 +91,18 @@ export function MarketMap({
   const byN = useMemo(() => new Map(dots.map((d) => [d.n, d])), [dots]);
 
   // ---------- view ----------
+  // home: the whole cloud, or with zoom one quadrant filling the visible rect (a little past the axes)
+  // home: the whole cloud, or with zoom the bounding box of that quadrant's marks, padded for logos and labels
+  const home = (): View => {
+    const base = homeView(vis, ref);
+    const zd = zoom ? dots.filter((d) => d.row.quadrant === zoom) : [];
+    if (!zd.length) return base;
+    const xs = zd.map((d) => d.wx), ys = zd.map((d) => d.wy);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const padL = 44, padR = 96, padT = 40, padB = 40; // right: labels sit beside marks, and the map controls
+    const k = clamp(Math.min((w(vis) - padL - padR) / Math.max(x1 - x0, 1), (h(vis) - padT - padB) / Math.max(y1 - y0, 1)), base.k, KMAX);
+    return { k, tx: vis.l + padL + (w(vis) - padL - padR) / 2 - k * (x0 + x1) / 2, ty: vis.t + padT + (h(vis) - padT - padB) / 2 - k * (y0 + y1) / 2 };
+  };
   const target = selN ?? focusN;
   const focusView = (d: Dot, kmin: number, from: View): View => {
     const hk = homeView(vis, ref).k;
@@ -102,8 +116,8 @@ export function MarketMap({
   };
   const [view, setView] = useState<View>(() => {
     const d = selN != null ? byN.get(selN) : undefined;
-    const home = homeView(vis, ref);
-    return d ? focusView(d, 1.25, home) : home;
+    const start = home();
+    return d ? focusView(d, 1.25, start) : start;
   });
   const viewRef = useRef(view);
   const apply = (v: View) => { viewRef.current = v; setView(v); };
@@ -128,13 +142,14 @@ export function MarketMap({
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   const hasSel = selN != null;
-  const visKey = `${vis.l},${vis.t},${vis.r},${vis.b},${hw},${hh}`;
+  const visKey = `${vis.l},${vis.t},${vis.r},${vis.b},${hw},${hh},${zoom}`;
   const mounted = useRef(false);
   useEffect(() => {
     if (!mounted.current) { mounted.current = true; return; }
     const d = target != null ? byN.get(target) : undefined;
-    if (d) fly(focusView(d, selN != null ? 1.25 : 1.5, userView.current ?? homeView(vis, ref)));
-    else fly(userView.current ?? homeView(vis, ref));
+    if (zoom && !d) userView.current = null; // a new quadrant drops the old pan
+    if (d) fly(focusView(d, selN != null ? 1.25 : 1.5, userView.current ?? home()));
+    else fly(userView.current ?? home());
   }, [target, hasSel, visKey]);
 
   // ---------- tip ----------
@@ -250,9 +265,9 @@ export function MarketMap({
   // labels: selected, focused, pinned outliers, turning points, watchlist; greedy collision skip
   const labelled = useMemo(() => {
     const pri = (d: Dot) =>
-      d.n === selN ? 0 : d.n === focusN ? 1 : d.pin ? 2 : d.row.turns.length ? 3 : isWatched(d.n) ? 4 : 9;
-    return dots.filter((d) => pri(d) < 9).sort((a, b) => pri(a) - pri(b));
-  }, [dots, selN, focusN, isWatched]);
+      d.n === selN ? 0 : d.n === focusN ? 1 : d.pin ? 2 : d.row.turns.length ? 3 : isWatched(d.n) ? 4 : labelAll ? 5 + 1 / (1 + d.d) : 9;
+    return dots.filter((d) => pri(d) < 9 && (!zoom || d.row.quadrant === zoom || d.n === selN)).sort((a, b) => pri(a) - pri(b));
+  }, [dots, selN, focusN, isWatched, labelAll, zoom]);
   // Fixed text is placed first, each claiming a box; map labels then skip any box already taken.
   // Text widths are estimates (IBM Plex Sans averages about 0.55em a character).
   const boxes: Box[] = [];
@@ -269,7 +284,7 @@ export function MarketMap({
     { q: 'strong', x: hw, y: -hh, anchor: 'end', top: true },
     { q: 'turningDown', x: hw, y: hh, anchor: 'end', top: false },
     { q: 'weak', x: -hw, y: hh, anchor: 'start', top: false },
-  ] as const).map(({ q, x, y, anchor, top }) => {
+  ] as const).filter(() => !zoom).map(({ q, x, y, anchor, top }) => {
     const tw = QUADRANT_LABEL[q].length * nameCh + `  ${counts[q] ?? 0} subnets`.length * countCh;
     const rMax = (top && anchor === 'end' ? ctl.x : vis.r) - 10;
     const raw = tx + k * x;
@@ -418,7 +433,7 @@ export function MarketMap({
             const state = stateOf(d.n);
             const { m, face, o } = geo(d, state);
             return (
-              <g key={d.n} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} data-n={d.n} className="mm-dot">
+              <g key={d.n} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} data-n={d.n} className={`mm-dot${zoom && d.row.quadrant !== zoom ? ' is-out' : ''}`}>
                 <g className="mm-dot-in" style={{ '--dx': `${(tx - x).toFixed(0)}px`, '--dy': `${(ty - y).toFixed(0)}px`, '--d': `${d.delay}ms` } as React.CSSProperties}>
                   <g className="mm-vis"><Mark m={m} face={face} state={state} /></g>
                   {d.pin && <path d={d.u >= 1 ? `M${o + 3},-4l4,4l-4,4` : d.u <= -1 ? `M${-o - 3},-4l-4,4l4,4` : d.v >= 1 ? `M-4,${-o - 3}l4,-4l4,4` : `M-4,${o + 3}l4,4l4,-4`} className="mm-dot-pin" />}
@@ -499,7 +514,7 @@ export function MarketMap({
       {controls && <div className="mm-map-ctl" style={{ left: vis.r - 46, top: vis.t + 10 }}>
         {!phone && <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.6, (vis.l + vis.r) / 2, (vis.t + vis.b) / 2, true)}>+</button>}
         {!phone && <button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.6, (vis.l + vis.r) / 2, (vis.t + vis.b) / 2, true)}>−</button>}
-        <button type="button" aria-label="Reset the map" title="Reset" onClick={() => { userView.current = null; fly(homeView(vis, ref), 380); }}>
+        <button type="button" aria-label="Reset the map" title="Reset" onClick={() => { userView.current = null; fly(home(), 380); }}>
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden><path d="M4 8V4h4M16 12v4h-4M4 4l4.5 4.5M16 16l-4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
         </button>
         {phone && (

@@ -1,13 +1,13 @@
 // PROTOTYPE, throwaway (issue #30). Shared state and parts for the phone-first variants A, B and C.
 // Layout lives in each variant; this file holds only state, the map box, the list row and icons.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { market, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type UpAxis } from '../market';
+import { market, QUADRANT_LABEL, RED_LABEL, TURN, type MarketRow, type Quadrant, type UpAxis } from '../market';
 import type { Pass } from '../types';
 import { useWatchlist } from '../useWatchlist';
 import { MarketMap } from '../screener/Map';
 import { NetworkBand } from '../screener/Band';
 import { MarksNotable } from '../screener/MarksNotable';
-import type { Logos } from '../screener/Marks';
+import type { Logos, MarkRenderer } from '../screener/Marks';
 import { RiskPips, Spark, ago, priceText, signed } from '../screener/Parts';
 
 // ---------- URL state: ?sn= opens a subnet, ?up= picks the up axis ----------
@@ -93,8 +93,11 @@ export function useBox<T extends HTMLElement>() {
 
 // ---------- the market map, sized to its box ----------
 // top: room above the map for a tag or the axis strip; the watermark gets its own strip below the map
-export function MapBox({ sc, logos, strip = true, controls = true, still = false, mark = true, top, className = '' }: {
+const MarksAllLogos: MarkRenderer = { ...MarksNotable, face: () => true, legend: 'Logos on every subnet' };
+
+export function MapBox({ sc, logos, strip = true, controls = true, still = false, mark = true, top, className = '', zoom = null }: {
   sc: Screen; logos: Logos; strip?: boolean; controls?: boolean; still?: boolean; mark?: boolean; top?: number; className?: string;
+  zoom?: Quadrant | null;
 }) {
   const [ref, size] = useBox<HTMLDivElement>();
   const r = { l: 0, t: top ?? (strip ? 44 : 6), r: size.w, b: size.h - (mark ? 18 : 2) };
@@ -106,7 +109,7 @@ export function MapBox({ sc, logos, strip = true, controls = true, still = false
           pass={sc.pass} rows={sc.m.rows} refRect={r} vis={r} phone reduced={sc.reduced}
           focusN={null} selN={sc.row?.quadrant ? sc.sel : null} isWatched={isWatched}
           onOpen={sc.open} unplotted={sc.unplotted} up={sc.up} canFlow={sc.canFlow} onAxis={sc.setUp}
-          marks={MarksNotable} logos={logos} strip={strip} controls={controls}
+          marks={zoom ? MarksAllLogos : MarksNotable} logos={logos} strip={strip} controls={controls} zoom={zoom} labelAll={!!zoom}
         />
       )}
       {mark && <span className="ph-water" aria-hidden>subnt.dev</span>}
@@ -168,4 +171,34 @@ export const IconExpand = () => <I><path d="M4 8V4h4M16 12v4h-4M4 4l4.5 4.5M16 1
 // The desktop network band (gates, caps, TAO price, median, spec review), scrolling sideways in its slot.
 export function Band({ sc, className = '' }: { sc: Screen; className?: string }) {
   return <div className={`ph-band ${className}`}><NetworkBand net={sc.m.network} pass={sc.pass} rows={sc.m.rows} /></div>;
+}
+
+// ---------- quadrants on a phone (F, G, H) ----------
+export const QUAD_ORDER: Quadrant[] = ['turningUp', 'strong', 'turningDown', 'weak'];
+export const QUAD_SUB: Record<Quadrant, string> = {
+  turningUp: 'Down over 30 days, up this week',
+  strong: 'Up over 30 days and this week',
+  turningDown: 'Up over 30 days, down this week',
+  weak: 'Down over 30 days and this week',
+};
+const LOC: Record<Quadrant, [number, number]> = { turningUp: [0, 0], strong: [1, 0], weak: [0, 1], turningDown: [1, 1] };
+
+// 2x2 locator in the map's own places; tap a cell to go there
+export function Locator({ at, onPick, counts }: { at: Quadrant; onPick: (q: Quadrant) => void; counts?: Record<Quadrant, number> }) {
+  return (
+    <span className="ph-loc" role="group" aria-label="Quadrants">
+      {(Object.keys(LOC) as Quadrant[]).map((q) => (
+        <button key={q} type="button" className={`is-${q}${q === at ? ' is-on' : ''}`} style={{ gridColumn: LOC[q][0] + 1, gridRow: LOC[q][1] + 1 }}
+          aria-pressed={q === at} aria-label={`${QUADRANT_LABEL[q]}${counts ? `, ${counts[q]} subnets` : ''}`} onClick={() => onPick(q)}>
+          {counts && <span>{counts[q]}</span>}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export function quadCounts(sc: Screen): Record<Quadrant, number> {
+  const c = { turningUp: 0, strong: 0, turningDown: 0, weak: 0 };
+  for (const r of sc.m.rows) if (r.quadrant) c[r.quadrant]++;
+  return c;
 }

@@ -312,6 +312,100 @@ body.ph-posting .proto-switcher { display: none !important; }
 .ph-e-links button > span:last-child { margin-left: auto; color: var(--mm-faint); }
 .ph-e-ico { display: inline-flex; color: var(--mm-mute); }
 
+/* ---------- quadrant locator ---------- */
+.ph-loc { flex: none; display: grid; grid-template-columns: 26px 26px; grid-template-rows: 22px 22px; gap: 2px; }
+.ph-loc button {
+  padding: 0; border: 1px solid var(--mm-edge); border-radius: 0; background: var(--mm-map); color: var(--mm-faint);
+  font-size: 11px; cursor: pointer;
+}
+.ph-loc button.is-weak, .ph-loc button.is-turningDown { background: var(--mm-map-low); }
+.ph-loc button.is-on { background: var(--mm-elev); border-color: var(--mm-ink); color: var(--mm-ink); font-weight: 500; }
+
+/* ---------- layers over F, G, H ---------- */
+@keyframes ph-in { from { transform: translateX(100%); } }
+.ph-layer { position: fixed; inset: 0; z-index: 15; overflow-y: auto; overscroll-behavior: contain; background: var(--mm-map); animation: ph-in 350ms var(--mm-drawer); }
+.ph-layer.is-top { z-index: 16; }
+
+/* ---------- F: swipe one quadrant ---------- */
+.ph-f-bar {
+  position: absolute; left: 0; right: 0; top: calc(var(--ph-head) + var(--ph-top)); z-index: 5; height: 60px;
+  display: flex; align-items: center; gap: 10px; padding: 0 10px; background: var(--mm-surface); border-bottom: 1px solid var(--mm-edge);
+}
+.ph-f-bar .ph-axes-pick { flex: 1; margin: 0; min-width: 0; }
+.ph-f-bar .ph-axes-pick > span { display: none; }
+.ph-f-bar .ph-axes-pick button { font-size: 12px; padding: 0 4px; }
+.ph-f-pager {
+  position: absolute; left: 0; right: 0; top: calc(var(--ph-head) + var(--ph-top) + 60px); bottom: 0;
+  display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.ph-f-pager::-webkit-scrollbar { display: none; }
+.ph-f-card { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: calc(24px + var(--ph-safe)); }
+.ph-f-card.is-weak, .ph-f-card.is-turningDown { background: var(--mm-map-low); }
+.ph-f-sub { margin: 12px 14px 4px; font-size: 13px; color: var(--mm-mute); }
+.ph-bars { list-style: none; margin: 0; padding: 0; }
+.ph-bar {
+  width: 100%; min-height: 64px; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 12px;
+  padding: 8px 14px; border: 0; border-bottom: 1px solid var(--mm-rule); border-radius: 0; background: none; text-align: left; cursor: pointer;
+}
+.ph-bar:active { background: var(--mm-elev); }
+.ph-bar-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ph-bar-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ph-bar-top b { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-bar-top span { flex: none; font-size: 15px; font-weight: 500; }
+.ph-bar-track { display: block; height: 8px; background: var(--mm-rule); }
+.ph-bar-track i { display: block; height: 100%; }
+.ph-bar-track i.is-up { background: var(--mm-up); }
+.ph-bar-track i.is-down { background: var(--mm-down); }
+.ph-bar-sub { font-size: 12px; color: var(--mm-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-bar-sub em { font-style: normal; color: var(--mm-warn); }
+
+/* ---------- G: quadrant tabs, big rows ---------- */
+.ph-g-pick { padding: 10px 14px 0; }
+.ph-g-pick .ph-axes-pick { margin: 0; }
+.ph-g-switch {
+  position: sticky; top: calc(var(--ph-head) + var(--ph-top)); z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr);
+  margin-top: 10px; background: var(--mm-surface); border-top: 1px solid var(--mm-edge); border-bottom: 1px solid var(--mm-edge);
+}
+.ph-g-switch button {
+  min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 2px;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; cursor: pointer; color: var(--mm-faint);
+}
+.ph-g-switch button + button { border-left: 1px solid var(--mm-rule); }
+.ph-g-switch button span { font-size: 12px; font-weight: 500; white-space: nowrap; }
+.ph-g-switch button b { font-size: 18px; font-weight: 500; }
+.ph-g-switch button.is-on { color: var(--mm-ink); background: var(--mm-elev); border-bottom-color: var(--mm-ink); }
+.ph-big {
+  width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--mm-rule);
+  border-radius: 0; background: none; text-align: left; cursor: pointer;
+}
+.ph-big:active { background: var(--mm-elev); }
+.ph-big-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ph-big-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ph-big-name b { font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-big-name span { font-size: 12px; color: var(--mm-faint); }
+.ph-big-chart { display: block; width: 100%; height: 40px; }
+.ph-big-tag { display: flex; }
+
+/* ---------- H: zoom into a quadrant ---------- */
+.ph-h-pick {
+  position: absolute; left: 0; right: 0; top: calc(var(--ph-head) + var(--ph-top)); z-index: 5; padding: 8px 10px;
+  background: var(--mm-surface); border-bottom: 1px solid var(--mm-edge);
+}
+.ph-h-pick .ph-axes-pick { margin: 0; }
+.ph-h-map { top: calc(var(--ph-head) + var(--ph-top) + 53px); bottom: calc(64px + var(--ph-safe)); }
+.ph-h-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: calc(64px + var(--ph-safe)); padding: 0 0 var(--ph-safe);
+  display: flex; align-items: center; gap: 6px; background: var(--mm-surface); border-top: 1px solid var(--mm-edge);
+}
+.ph-h-bar .ph-icon { font-size: 26px; color: var(--mm-ink); }
+.ph-h-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ph-h-mid b { font-size: 15px; font-weight: 600; }
+.ph-h-mid span { font-size: 12px; color: var(--mm-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 @media (prefers-reduced-motion: reduce) {
+  .ph-layer { animation: none; }
   .ph-a-sheet, .ph-a-layer, .ph-b-push, .ph-sub-compact { transition: none !important; }
 }
+
+/* H: marks from the other quadrants stay as faint context */
+.ph-root .mm-dot.is-out { opacity: 0.22; }
