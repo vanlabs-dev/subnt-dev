@@ -30,9 +30,10 @@ export function turns(s: Subnet): Turn[] {
   if (s.ageDays < MIN_AGE_DAYS) return [];
   const out: Turn[] = [];
   const ch7 = v(s, 'ch7LongsOut'), ch30 = v(s, 'ch30LongsOut');
+  const lo = (v(s, 'longPremium') ?? 0) > 0 ? ', longs out' : '';
   if (ch7 != null && ch30 != null) {
-    if (ch30 <= -20 && ch7 >= 5) out.push({ kind: 'turningUp', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d, longs out` });
-    if (ch30 >= 20 && ch7 <= -10) out.push({ kind: 'turningDown', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d, longs out` });
+    if (ch30 <= -20 && ch7 >= 5) out.push({ kind: 'turningUp', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d${lo}` });
+    if (ch30 >= 20 && ch7 <= -10) out.push({ kind: 'turningDown', detail: `${pct(ch30)} over 30d, ${pct(ch7)} over 7d${lo}` });
   }
   const fr = v(s, 'flowRank'), frPrev = s.prev24h?.flowRank;
   if (fr != null && frPrev != null && frPrev - fr >= 20) out.push({ kind: 'flowTurning', detail: `Flow rank ${frPrev} → ${fr} in 24h` });

@@ -65,6 +65,11 @@
 .mm-tether circle { fill: var(--mm-map); stroke: var(--mm-warn); stroke-width: 1.25; }
 .mm-tether.is-on line { stroke-dasharray: none; opacity: 1; stroke-width: 1.5; }
 .mm-map.has-sel .mm-tether:not(.is-on), .mm-map.has-focus .mm-tether:not(.is-on) { opacity: 0.25; }
+.mm-tether.is-short line { stroke: var(--mm-faint); }
+.mm-tether.is-short circle { stroke: var(--mm-faint); }
+.mm-tether.is-short.is-on line, .mm-tether.is-short.is-on circle { stroke: var(--mm-mute); }
+.mm-lg-tether.is-short, .mm-lg-ghost.is-short { stroke: var(--mm-faint); }
+.mm-tip-held.is-short { color: var(--mm-mute); }
 .mm-lg-tether { stroke: var(--mm-warn); stroke-width: 1.25; stroke-dasharray: 2 2.5; }
 .mm-lg-ghost { fill: var(--mm-map); stroke: var(--mm-warn); stroke-width: 1.25; }
 .mm-tip-held { display: block; font-size: 12px; color: var(--mm-warn); margin: 2px 0 4px; }

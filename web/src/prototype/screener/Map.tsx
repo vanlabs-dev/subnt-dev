@@ -10,7 +10,8 @@ import { C, StatusMark, signed } from './Parts';
 
 export type Rect = { l: number; t: number; r: number; b: number };
 type View = { k: number; tx: number; ty: number };
-type Dot = { row: MarketRow; n: number; wx: number; wy: number; d: number; top: boolean; pin: string; delay: number; u: number; v: number; ghost: { wx: number; wy: number } | null };
+type Dot = { row: MarketRow; n: number; wx: number; wy: number; d: number; top: boolean; pin: string; delay: number; u: number; v: number; ghosts: Ghost[] };
+type Ghost = { kind: 'long' | 'short'; wx: number; wy: number };
 
 const CX = 15; // symlog constant for 30d
 const CY: Record<UpAxis, number> = { ch7: 5, ch7LongsOut: 5, flow7: 2 }; // symlog constant per up axis; flow is % of pool, tighter than price
@@ -19,6 +20,9 @@ const UP_NAME: Record<UpAxis, string> = { ch7: '7-day price change', ch7LongsOut
 // issue #22: a mark held up by buying longs draws a tether to its other spot. On the price axis the tether
 // runs to where the Longs-out price puts it; on the Longs-out axis it runs up to where the price shows it.
 const TETHER_PCT = LONG_HELD_PCT; // the line and the amber ring mean the same thing
+// Shorts: a grey line up to where the price sits with every short bought back. Not a Red signal, so no amber.
+const SHORT_TETHER_PCT = 5;
+const shortsOut = (x: number, disc: number) => ((1 + x / 100) * (1 + disc / 100) - 1) * 100;
 const KMIN = 0.5;
 const KMAX = 10;
 const TOP_POOL = 12;
@@ -61,14 +65,20 @@ export function MarketMap({
       const u = clamp(fu, -1, 1), v = clamp(fv, -1, 1);
       const pin = Math.abs(fu) > 1 ? signed(row.across) : Math.abs(fv) > 1 ? signed(row.up) : '';
       const c = row.s.cols;
-      const other = up === 'ch7' ? [c.ch30LongsOut.v, c.ch7LongsOut.v] : up === 'ch7LongsOut' ? [c.ch30.v, c.ch7.v] : [null, null];
-      const ghost = (c.longPremium.v ?? 0) >= TETHER_PCT && other[0] != null && other[1] != null
-        ? { wx: clamp(symlog(other[0], CX) / dx, -1.06, 1.06) * hw, wy: -clamp(symlog(other[1], CY[up]) / dy, -1.06, 1.06) * hh }
-        : null;
+      const at = (kind: Ghost['kind'], x: number | null, y: number | null): Ghost[] =>
+        x == null || y == null ? [] : [{ kind, wx: clamp(symlog(x, CX) / dx, -1.06, 1.06) * hw, wy: -clamp(symlog(y, CY[up]) / dy, -1.06, 1.06) * hh }];
+      const ghosts: Ghost[] = [];
+      if (up !== 'flow7' && (c.longPremium.v ?? 0) >= TETHER_PCT) {
+        ghosts.push(...(up === 'ch7' ? at('long', c.ch30LongsOut.v, c.ch7LongsOut.v) : at('long', c.ch30.v, c.ch7.v)));
+      }
+      const disc = c.shortDiscount.v ?? 0;
+      if (up !== 'flow7' && disc >= SHORT_TETHER_PCT && row.across != null && row.up != null) {
+        ghosts.push(...at('short', shortsOut(row.across, disc), shortsOut(row.up, disc)));
+      }
       const d = discD(row.s.cols.poolTao.v ?? 0, maxPool);
       const dist = Math.hypot(u, v) / Math.SQRT2;
       const delay = Math.round(80 + 560 * Math.pow(dist, 0.8) + (row.s.netuid % 7) * 9);
-      return { row, n: row.s.netuid, wx: u * hw, wy: -v * hh, d, top: topSet.has(row.s.netuid), pin, delay, u, v, ghost };
+      return { row, n: row.s.netuid, wx: u * hw, wy: -v * hh, d, top: topSet.has(row.s.netuid), pin, delay, u, v, ghosts };
     }).sort((a, b) => b.d - a.d);
     return { dots, dx, dy };
   }, [rows, hw, hh, up]);
@@ -325,16 +335,16 @@ export function MarketMap({
         })}
 
         <g className="mm-tethers" key={`t${up}`} pointerEvents="none">
-          {dots.filter((d) => d.ghost).map((d) => {
+          {dots.flatMap((d) => d.ghosts.map((g) => ({ d, g }))).map(({ d, g }) => {
             const x = sx(d), y = sy(d);
-            const gx = tx + k * d.ghost!.wx, gy = ty + k * d.ghost!.wy;
+            const gx = tx + k * g.wx, gy = ty + k * g.wy;
             const len = Math.hypot(gx - x, gy - y);
             const r0 = geo(d, stateOf(d.n)).o;
             if (len < r0 + 4) return null;
             const ex = x + ((gx - x) / len) * r0, ey = y + ((gy - y) / len) * r0;
             const on = d.n === selN || d.n === focusN || d.n === tip;
             return (
-              <g key={d.n} className={`mm-tether${on ? ' is-on' : ''}`} style={{ '--d': `${d.delay + 500}ms` } as React.CSSProperties}>
+              <g key={`${d.n}${g.kind}`} className={`mm-tether is-${g.kind}${on ? ' is-on' : ''}`} style={{ '--d': `${d.delay + 500}ms` } as React.CSSProperties}>
                 <line x1={ex.toFixed(1)} y1={ey.toFixed(1)} x2={gx.toFixed(1)} y2={gy.toFixed(1)} />
                 <circle cx={gx.toFixed(1)} cy={gy.toFixed(1)} r={on ? 4 : 3} />
               </g>
@@ -423,6 +433,9 @@ export function MarketMap({
               {(s.cols.longPremium.v ?? 0) >= TETHER_PCT && (
                 <span className="mm-tip-held">Longs hold the price up {s.cols.longPremium.v!.toFixed(1)}%</span>
               )}
+              {(s.cols.shortDiscount.v ?? 0) >= SHORT_TETHER_PCT && (
+                <span className="mm-tip-held is-short">Shorts hold the price down {s.cols.shortDiscount.v!.toFixed(1)}%</span>
+              )}
               {tipDot.row.turns.map((t) => (
                 <span key={t.kind} className={`mm-chip is-${TURN[t.kind].tone}`}>{TURN[t.kind].label}</span>
               ))}
@@ -504,6 +517,14 @@ function Legend({ unplotted, up, note }: { unplotted: number; up: UpAxis; note: 
             <circle cx="6" cy="5" r="4" className="mm-lg-disc is-risk" /><line x1="9" y1="7.5" x2="20" y2="12" className="mm-lg-tether" /><circle cx="21.5" cy="12.5" r="2.5" className="mm-lg-ghost" />
           </svg>
           {up === 'ch7' ? 'held up by longs: line to its longs-out spot' : 'held up by longs: line to where its price shows it'}
+        </span>
+      )}
+      {up !== 'flow7' && (
+        <span className="mm-legend-i">
+          <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden>
+            <circle cx="6" cy="11" r="4" className="mm-lg-disc" /><line x1="9" y1="8.5" x2="20" y2="4" className="mm-lg-tether is-short" /><circle cx="21.5" cy="3.5" r="2.5" className="mm-lg-ghost is-short" />
+          </svg>
+          held down by shorts: line to its shorts-out spot
         </span>
       )}
       <span className="mm-legend-i is-note">{note}</span>
