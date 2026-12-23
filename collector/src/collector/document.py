@@ -7,10 +7,11 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from collector.model import Figure, Pass
+from collector.model import PRECEDENCE, Figure, Pass
 
 VERSION = 1
 RAO = 10**9
+FRESH_SECONDS = 60 * 60
 
 SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
@@ -38,6 +39,26 @@ def build(taken: Pass) -> dict[str, Any]:
     }
     Draft202012Validator(SCHEMA).validate(document)
     return document
+
+
+def dumps(document: dict[str, Any]) -> str:
+    return json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+
+
+def mark_stale(document: dict[str, Any], now: float) -> bool:
+    """Mark the figures of a pass over an hour old. True when that changed any."""
+    if now - datetime.fromisoformat(document["pass"]["time"]).timestamp() <= FRESH_SECONDS:
+        return False
+    outranked = PRECEDENCE[PRECEDENCE.index("stale") + 1 :]
+    figures = [
+        figure
+        for subnet in document["subnets"]
+        for figure in subnet["figures"].values()
+        if figure["status"] in outranked
+    ]
+    for figure in figures:
+        figure.update(status="stale", reason="The last pass is over an hour old.")
+    return bool(figures)
 
 
 def _figure(figure: Figure) -> dict[str, Any]:

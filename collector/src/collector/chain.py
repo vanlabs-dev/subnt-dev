@@ -18,6 +18,13 @@ from collector.registry import READS, Read
 
 PUBLIC_RPC = "wss://entrypoint-finney.opentensor.ai:443"
 
+# In the order a pass tries them. The last two are archives.
+ENDPOINTS = (
+    PUBLIC_RPC,
+    "wss://archive.chain.opentensor.ai:443",
+    "wss://bittensor-finney.api.onfinality.io/public-ws",
+)
+
 
 @dataclass(frozen=True)
 class ReadFailure:

@@ -9,6 +9,7 @@ from bittensor._transport import SubstrateConnection
 from collector import wire
 from collector.collect import run_pass
 from collector.registry import READS
+from collector.store import open_store
 
 FIXTURE = Path(__file__).parent / "fixtures" / "spec-602.json.gz"
 RECORDED = wire.load(FIXTURE)["responses"]
@@ -78,7 +79,8 @@ def collect(tmp_path, chain):
     """Run a pass on the recorded chain and return the pass JSON it wrote."""
 
     def run(commit="abc1234"):
-        run_pass(tmp_path, commit, connect_factory=chain.connect)
+        with open_store(tmp_path / "store.sqlite3") as db:
+            run_pass(db, tmp_path, commit, connect_factory=chain.connect)
         return json.loads((tmp_path / "pass.json").read_text())
 
     return SimpleNamespace(run=run, data=tmp_path)

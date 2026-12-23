@@ -1,17 +1,23 @@
 """One pass: read the chain, store the result, write the pass JSON."""
 
 import asyncio
-import json
+import logging
 import os
-import sys
+import sqlite3
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 from collector import document, store
-from collector.chain import PUBLIC_RPC, ReadFailure, Readings, take_readings
+from collector.chain import ENDPOINTS, ReadFailure, Readings, take_readings
 from collector.model import Figure, Pass, Subnet
 
+log = logging.getLogger(__name__)
+
 ROOT_NETUID = 0
+
+# A pass takes about 10 seconds. The three endpoints together must fit in a 30 minute slot.
+ENDPOINT_SECONDS = 300
 
 # Figures that are one chain reading as it stands, under the same name in the registry.
 READ_FIGURES = ("pool_tao", "alpha_price")
@@ -21,22 +27,47 @@ class PassFailed(Exception):
     """The pass does not count: nothing is stored and the last pass JSON stays."""
 
 
-def run_pass(data: Path, commit: str, endpoint: str = PUBLIC_RPC, connect_factory=None) -> Pass:
-    readings = asyncio.run(take_readings(endpoint, connect_factory=connect_factory))
-    for result in readings.results.values():
-        if isinstance(result, ReadFailure):
-            print(f"read failed: {result.detail}", file=sys.stderr)
-    taken = _assemble(readings, commit)
-    text = json.dumps(document.build(taken), ensure_ascii=False, separators=(",", ":"))
-
-    data.mkdir(parents=True, exist_ok=True)
-    with store.open_store(data / "store.sqlite3") as db:
-        store.save(db, taken)
-    # Readers must never see half a file.
-    partial = data / "pass.json.tmp"
-    partial.write_text(text)
-    os.replace(partial, data / "pass.json")
+def run_pass(
+    db: sqlite3.Connection,
+    data: Path,
+    commit: str,
+    endpoints: Sequence[str] = ENDPOINTS,
+    connect_factory=None,
+    beat: Callable[[], None] = lambda: None,
+) -> Pass:
+    """Take one pass. `beat` is called before each endpoint is tried."""
+    taken = _read_pass(commit, endpoints, connect_factory, beat)
+    text = document.dumps(document.build(taken))
+    store.save(db, taken)
+    replace_file(data / "pass.json", text)
+    if not store.truncate_wal(db):
+        log.warning("a reader kept the WAL from being truncated")
     return taken
+
+
+def replace_file(path: Path, text: str) -> None:
+    """Write a file so that readers never see half of it."""
+    partial = path.with_name(f"{path.name}.tmp")
+    partial.write_text(text)
+    os.replace(partial, path)
+
+
+def _read_pass(commit: str, endpoints: Sequence[str], connect_factory, beat) -> Pass:
+    """The pass from the first endpoint that completes it. Endpoints never share a pass."""
+    fault: Exception | None = None
+    for endpoint in endpoints:
+        beat()
+        reading = take_readings(endpoint, connect_factory=connect_factory)
+        try:
+            readings = asyncio.run(asyncio.wait_for(reading, ENDPOINT_SECONDS))
+            for result in readings.results.values():
+                if isinstance(result, ReadFailure):
+                    log.warning("read failed on %s: %s", endpoint, result.detail)
+            return _assemble(readings, commit)
+        except Exception as error:
+            log.warning("endpoint failed: %s: %s: %s", endpoint, type(error).__name__, error)
+            fault = error
+    raise PassFailed(f"no endpoint completed the pass, last fault: {fault}") from fault
 
 
 def _assemble(readings: Readings, commit: str) -> Pass:

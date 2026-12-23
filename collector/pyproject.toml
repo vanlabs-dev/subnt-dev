@@ -10,6 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
+run-collector = "collector.cli:run_collector"
 run-pass = "collector.cli:run_pass"
 record-fixture = "collector.cli:record_fixture"
 

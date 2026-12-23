@@ -54,3 +54,8 @@ def save(db: sqlite3.Connection, taken: Pass) -> None:
                 for name, f in s.figures.items()
             ],
         )
+
+
+def truncate_wal(db: sqlite3.Connection) -> bool:
+    """Empty the WAL file. False when a reader held it for longer than the busy timeout."""
+    return db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0] == 0
