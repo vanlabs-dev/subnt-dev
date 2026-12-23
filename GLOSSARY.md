@@ -16,6 +16,10 @@ _Avoid_: The original, the Pi system
 The owner's team of Grok Bot agents, which looks after **subnt-dev** from its own cloud computer.
 _Avoid_: Hermes, the bot, the agent
 
+**Alert**:
+A fault in **subnt-dev** that the owner must hear about, reported to the owner by **Grokbot**. Not a **Red signal**, which is about a subnet.
+_Avoid_: Notification, alarm, incident
+
 **Screener**:
 The front page: the **Market map** under the **Network band**, beside lists of **Turning points**, **Red signals**, the **Change list** and the **Watchlist**. It shows where to look closer, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
 _Avoid_: Dashboard, board, table
