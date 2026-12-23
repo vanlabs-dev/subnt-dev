@@ -109,7 +109,7 @@ A subnet whose latest move runs against its trend by a published rule: the **Lon
 _Avoid_: Signal, opportunity, setup
 
 **Red signal**:
-One published risk on a subnet: a risk flag, shorts at the **Lending cap**, a large **Long-held premium**, a **Prune rank** near the front, or the **Gate multiplier** falling below 0.9. Subnets are ordered by how many apply, a count and never a score. Owner share high is not a red signal, because it is too common to stand out.
+One published risk on a subnet: a risk flag, shorts at the **Lending cap**, a large **Long-held premium**, a **Prune rank** near the front, the **Gate multiplier** falling below 0.9, or **Owner sold**. Subnets are ordered by how many apply, a count and never a score. **Owner share high** and **Owner free alpha high** are not red signals, because they are too common to stand out.
 _Avoid_: Red flag score, risk score, alert
 
 **Watchlist**:
@@ -117,7 +117,7 @@ The subnets a viewer has starred, kept in that viewer's browser only. **subnt-de
 _Avoid_: Favourites, portfolio, holdings
 
 **Change list**:
-What changed on each subnet since the **Pass** of about 24 hours ago: flags set or cleared, owner and name changes, new subnets, any **Parameter change**, and large lending opens and closes.
+What changed on each subnet since the **Pass** of about 24 hours ago: flags set or cleared, owner and name changes, new subnets, any **Parameter change**, large lending opens and closes, each **Owner outflow**, and an owner's **Lock** made to decay, its auto-lock switched off, or its locked alpha falling faster than decay allows.
 _Avoid_: Diff, alerts, feed
 
 **Parameter change**:
@@ -195,8 +195,8 @@ Alpha that a holder has committed to a subnet and can only withdraw slowly, or n
 _Avoid_: Conviction lock, stake lock
 
 **Conviction**:
-The weight of a **Lock**, which grows as the lock matures.
-_Avoid_: Lock size, stake
+The weight of a **Lock**, which grows as the lock matures. A lock on the subnet owner's own hotkey has full Conviction at once, so an owner's Conviction says only how much is locked, not for how long.
+_Avoid_: Lock size, stake, owner conviction
 
 **Contested**:
 A subnet whose hotkey with the most **Conviction** belongs to a coldkey other than its owner.
@@ -240,7 +240,37 @@ _Avoid_: Real price, fair price, squeeze price
 How much of its **Lending cap** a subnet has taken on one side, as the chain counts it. The short side can stay high for weeks after shorts close.
 _Avoid_: Utilisation, open shorts
 
+## Owner
+
+**Free alpha**:
+Alpha not under a **Lock**, which its holder can sell at once.
+_Avoid_: Liquid alpha, unlocked stake
+
+**Owner locked share**:
+The part of the alpha a subnet's owner holds on its own subnet that is under a **Lock**.
+_Avoid_: Owner conviction, lock ratio
+
+**Owner exit drop**:
+How far a subnet's alpha price would fall if its owner sold all its **Free alpha** now.
+_Avoid_: Exit impact, rug risk, dump risk
+
+**Owner outflow**:
+Alpha leaving the owner's coldkey on its own subnet between **Passes**: a sale, a transfer to another coldkey, collateral for a **Buying long**, or a burn. A transfer is marked sold when the alpha reached the **Pool** the same day.
+_Avoid_: Owner exit, dump
+
+**Owner sold**:
+A large **Owner outflow** that reached the **Pool**, sold by the owner or by the coldkey it was sent to. It is a **Red signal** for 7 days after, because prices kept falling after such sales more often than the market did.
+_Avoid_: Rug, dump, owner exit
+
 ## Flags
+
+**Owner share high**:
+An owner that takes 30% or more of its subnet's emission. It marks owners near the most the chain allows, not those a little over the standard 18%.
+_Avoid_: Owner cut high
+
+**Owner free alpha high**:
+An owner that keeps more than 30% of its alpha as **Free alpha**, with an **Owner exit drop** of 20% or more. The 30% leaves room for wages and costs.
+_Avoid_: Owner conviction low, rug risk
 
 **Emission burn**:
 The part of a subnet's emission that is destroyed or recycled, through miner burn, the direct burn share or the recycle share.
