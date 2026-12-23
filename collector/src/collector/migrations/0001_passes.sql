@@ -31,3 +31,4 @@ CREATE TABLE figure (
 -- The cascade from pass needs these. The primary keys put block last.
 CREATE INDEX subnet_pass_block ON subnet_pass (block);
 CREATE INDEX figure_block ON figure (block);
+-- Edited.
