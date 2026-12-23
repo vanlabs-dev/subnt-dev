@@ -8,7 +8,8 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from collector.files import utc_stamp
-from collector.model import PRECEDENCE, Figure, Pass
+from collector.model import PRECEDENCE, READ_FIGURES, Figure, Pass, Subnet
+from collector.windows import History
 
 VERSION = 1
 RAO = 10**9
@@ -17,7 +18,7 @@ FRESH_SECONDS = 60 * 60
 SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
 
-def build(taken: Pass) -> dict[str, Any]:
+def build(taken: Pass, history: History) -> dict[str, Any]:
     """The pass as JSON data. Raises when it does not match the schema."""
     document = {
         "version": VERSION,
@@ -27,12 +28,20 @@ def build(taken: Pass) -> dict[str, Any]:
             "spec": taken.spec,
             "commit": taken.commit,
         },
+        "times": {
+            step: [utc_stamp(slot_ms / 1000) for slot_ms in slots]
+            for step, slots in history.slots.items()
+        },
         "subnets": [
             {
                 "netuid": subnet.netuid,
                 "registered_at": subnet.registered_at,
                 "name": subnet.name,
-                "figures": {name: _figure(figure) for name, figure in subnet.figures.items()},
+                "figures": {n: _figure(n, figure) for n, figure in subnet.figures.items()},
+                "series": {
+                    step: {name: _series(history, step, name, subnet) for name in READ_FIGURES}
+                    for step in history.slots
+                },
             }
             for subnet in taken.subnets
         ],
@@ -65,7 +74,17 @@ def mark_stale(document: dict[str, Any], now: float) -> bool:
     return bool(figures)
 
 
-def _figure(figure: Figure) -> dict[str, Any]:
+def _series(history: History, step: str, name: str, subnet: Subnet) -> list[float | None]:
+    """A value for each slot. Five digits are more than a chart shows, and keep the file small."""
+    values = history.values[step, name].get(subnet.identity, {})
+    return [
+        float(f"{values[slot_ms] / RAO:.5g}") if slot_ms in values else None
+        for slot_ms in history.slots[step]
+    ]
+
+
+def _figure(name: str, figure: Figure) -> dict[str, Any]:
     if figure.value is None:
         return {"value": None, "status": figure.status, "reason": figure.reason}
-    return {"value": figure.value / RAO, "status": figure.status}
+    value = figure.value / RAO if name in READ_FIGURES else figure.value
+    return {"value": value, "status": figure.status}

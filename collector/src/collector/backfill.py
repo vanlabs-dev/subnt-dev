@@ -1,0 +1,184 @@
+"""Reads past passes from the archive nodes, to build history at first start.
+
+It keeps no record of its own progress. A slot with no stored pass is read, so a backfill that
+was cut short goes on where it stopped.
+"""
+
+import asyncio
+import logging
+import sqlite3
+from collections.abc import Callable
+from typing import NamedTuple
+
+from bittensor._transport import SubstrateConnection
+from bittensor._transport.rpc import _default_connect
+
+from collector import store
+from collector.chain import ENDPOINTS, read_block
+from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble
+from collector.model import DAY_MS, HOUR_MS
+from collector.windows import DRAWDOWN_DAYS
+
+log = logging.getLogger(__name__)
+
+ARCHIVES = ENDPOINTS[1:]
+
+HOURLY_DAYS = 30
+DAILY_DAYS = DRAWDOWN_DAYS
+
+# The archives ask for about one call a second.
+CALL_SECONDS = 1.0
+
+# A slot this new is left to its live pass, which can still be running.
+SETTLED_MS = 10 * 60 * 1000
+
+BLOCK_MS = 12_000
+
+# Guesses at a slot's block before the search halves the gap instead. A chain halt fools a guess.
+GUESSES = 4
+
+# The storage key of Timestamp.Now. A raw read costs one call where the SDK's costs three.
+TIME_KEY = "0xf0c365c3cf59d671eb72da0e7a4113c49f1f0515f462cdcf84e0f1d6045dfcbb"
+
+
+class Block(NamedTuple):
+    number: int
+    hash: str
+    time_ms: int
+
+
+def run(
+    db: sqlite3.Connection,
+    commit: str,
+    until: float,
+    beat: Callable[[], None],
+    now: Callable[[], float],
+    connect_factory=None,
+) -> None:
+    """Read missing passes until none is left, no archive answers, or the time is `until`.
+
+    A pass cut short stores nothing.
+    """
+    slots = missing_slots(db, round(now() * 1000))
+    if not slots:
+        return
+    log.info("backfill: %d passes to read", len(slots))
+    try:
+        work = _try_archives(db, commit, slots, until, beat, now, connect_factory)
+        asyncio.run(asyncio.wait_for(work, until - now()))
+    except TimeoutError:
+        pass  # The next live pass is due.
+    log.info("backfill: %d passes left", len(missing_slots(db, round(now() * 1000))))
+
+
+def missing_slots(db: sqlite3.Connection, now_ms: int) -> list[int]:
+    """The slots with no stored pass, newest first: hourly for 30 days, then midnight UTC."""
+    hourly_from, daily_from = now_ms - HOURLY_DAYS * DAY_MS, now_ms - DAILY_DAYS * DAY_MS
+    newest = (now_ms - SETTLED_MS) // HOUR_MS * HOUR_MS
+    hourly = range(newest, hourly_from, -HOUR_MS)
+    daily = range(hourly_from // DAY_MS * DAY_MS, daily_from, -DAY_MS)
+    filled = store.filled_slots(db)
+    return [slot for slot in (*hourly, *daily) if slot not in filled]
+
+
+async def _try_archives(db, commit, slots, until, beat, now, connect_factory) -> None:
+    """Fill the slots from the first archive. A fault moves the rest to the next one."""
+    for endpoint in ARCHIVES:
+        beat()
+        try:
+            async with (
+                asyncio.timeout(ENDPOINT_SECONDS) as limit,
+                SubstrateConnection(
+                    endpoint, connect_factory=_paced(connect_factory or _default_connect)
+                ) as connection,
+            ):
+
+                def progress(limit=limit) -> None:
+                    beat()
+                    limit.reschedule(asyncio.get_running_loop().time() + ENDPOINT_SECONDS)
+
+                await _fill(connection, db, commit, slots, until, progress, now)
+            return
+        except Exception as error:
+            log.warning("archive failed: %s: %s: %s", endpoint, type(error).__name__, error)
+
+
+async def _fill(connection, db, commit, slots, until, progress, now) -> None:
+    """Fill the slots in order, and take each one off the list once it was tried."""
+    head_hash = await connection.rpc_request("chain_getFinalizedHead")
+    header = await connection.rpc_request("chain_getHeader", [head_hash])
+    block = head = await _block(connection, int(header["number"], 16))
+    # An archive can lag. The slots it has not reached wait for the next run.
+    slots[:] = [slot for slot in slots if slot <= head.time_ms]
+    while slots and now() < until:
+        progress()
+        slot = slots[0]
+        block = await _nearest_block(connection, slot, block, head)
+        if store.has_pass(db, block.number):
+            with db:
+                store.fill_slot(db, slot, block.number)
+        else:
+            try:
+                taken = assemble(await read_block(connection, block.hash), commit, "backfilled")
+            except PassFailed as error:
+                # Another archive would hold the same state, so the slot waits for the next run.
+                log.warning("no pass at block %d: %s", block.number, error)
+            else:
+                with db:
+                    store.save(db, taken, slot)
+        slots.pop(0)
+
+
+async def _nearest_block(connection, slot_ms: int, start: Block, head: Block) -> Block:
+    """The block whose own time is nearest a slot before the head, searched for from `start`."""
+    at, below, above = start, None, head
+    guesses = 0
+    while abs(at.time_ms - slot_ms) > BLOCK_MS / 2:
+        if at.time_ms < slot_ms:
+            below = at
+        else:
+            above = at
+        if below and above.number - below.number == 1:
+            return min(below, above, key=lambda block: abs(block.time_ms - slot_ms))
+        guesses += 1
+        if below and guesses > GUESSES:
+            number = (below.number + above.number) // 2
+        else:
+            number = at.number + round((slot_ms - at.time_ms) / BLOCK_MS)
+            number = min(number, above.number - 1)
+            if below:
+                number = max(number, below.number + 1)
+        at = await _block(connection, number)
+    return at
+
+
+async def _block(connection, number: int) -> Block:
+    block_hash = await connection.rpc_request("chain_getBlockHash", [number])
+    if block_hash is None:
+        raise LookupError(f"no block {number}")
+    time = await connection.rpc_request("state_getStorageAt", [TIME_KEY, block_hash])
+    if time is None:
+        raise LookupError(f"block {number} has no time")
+    return Block(number, block_hash, int.from_bytes(bytes.fromhex(time[2:]), "little"))
+
+
+def _paced(connect_factory):
+    """Dial connections that send at most one call every CALL_SECONDS."""
+
+    async def connect(url: str) -> "_PacedSocket":
+        return _PacedSocket(await connect_factory(url))
+
+    return connect
+
+
+class _PacedSocket:
+    def __init__(self, socket) -> None:
+        self._socket = socket
+        self._next = 0.0
+        self.recv, self.close = socket.recv, socket.close
+
+    async def send(self, message: str) -> None:
+        clock = asyncio.get_running_loop().time
+        await asyncio.sleep(self._next - clock())
+        self._next = clock() + CALL_SECONDS
+        await self._socket.send(message)

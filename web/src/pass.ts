@@ -8,16 +8,28 @@ export type Figure = {
   reason?: string
 }
 
+/** One value for each time in `Pass.times`. null where the collector has no reading. */
+export type Series = { pool_tao?: (number | null)[]; alpha_price?: (number | null)[] }
+
 export type Subnet = {
   netuid?: number
   registered_at?: number
   name?: string | null
-  figures?: { pool_tao?: Figure; alpha_price?: Figure }
+  figures?: {
+    pool_tao?: Figure
+    alpha_price?: Figure
+    change_7d?: Figure
+    change_30d?: Figure
+    against_median_7d?: Figure
+    drawdown_90d?: Figure
+  }
+  series?: { hourly?: Series; daily?: Series }
 }
 
 export type Pass = {
   version?: number
   pass?: { block?: number; time?: string; spec?: number; commit?: string }
+  times?: { hourly?: string[]; daily?: string[] }
   subnets?: Subnet[]
 }
 

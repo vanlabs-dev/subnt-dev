@@ -16,7 +16,7 @@ npm --prefix web ci
 npm --prefix web run dev               # serves data/pass.json at /pass.json
 ```
 
-`uv run --project collector run-collector` takes a pass on every :00 and :30 UTC instead. In `data/` it also writes:
+`uv run --project collector run-collector` takes a pass on every :00 and :30 UTC instead. Between passes it reads missing history from the archive nodes, newest first: hourly for 30 days, then daily to 90. On an empty store this takes about 4 hours. You can stop it at any time, and it goes on where it stopped. In `data/` it also writes:
 
 - `health.json`: the running commit, and whether the collector is idle.
 - `heartbeat`: the UTC time it last showed progress. It can be 5 minutes old while an endpoint hangs.
@@ -52,5 +52,5 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts (ADR
 
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
-3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`.
+3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`. A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2.
 4. Add it as an optional field in `web/src/pass.ts` and render it.

@@ -5,7 +5,12 @@ from contextlib import closing
 from importlib.resources import files
 from pathlib import Path
 
-from collector.model import Pass
+from collector.model import Identity, Pass
+
+SLOT_MS = 30 * 60 * 1000
+
+# How far from a slot a live pass may be and still stand for it.
+SLOT_REACH_MS = 5 * 60 * 1000
 
 
 def open_store(path: Path) -> closing[sqlite3.Connection]:
@@ -33,27 +38,80 @@ def _migrate(db: sqlite3.Connection) -> None:
             raise
 
 
-def save(db: sqlite3.Connection, taken: Pass) -> None:
-    """Store a pass. A pass at the same block replaces the stored one."""
-    with db:
-        db.execute("DELETE FROM pass WHERE block = ?", (taken.block,))
-        db.execute(
-            "INSERT INTO pass (block, block_hash, time_ms, spec, commit_id) VALUES (?, ?, ?, ?, ?)",
-            (taken.block, taken.block_hash, taken.time_ms, taken.spec, taken.commit),
-        )
-        db.executemany(
-            "INSERT INTO subnet_pass (netuid, registered_at, block, name) VALUES (?, ?, ?, ?)",
-            [(s.netuid, s.registered_at, taken.block, s.name) for s in taken.subnets],
-        )
-        db.executemany(
-            "INSERT INTO figure (netuid, registered_at, figure, block, value, status, reason)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [
-                (s.netuid, s.registered_at, name, taken.block, f.value, f.status, f.reason)
-                for s in taken.subnets
-                for name, f in s.figures.items()
-            ],
-        )
+def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
+    """Store a pass, in the caller's transaction. It replaces a stored pass at the same block."""
+    db.execute("DELETE FROM pass WHERE block = ?", (taken.block,))
+    db.execute(
+        "INSERT INTO pass (block, block_hash, time_ms, spec, commit_id, origin)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (taken.block, taken.block_hash, taken.time_ms, taken.spec, taken.commit, taken.origin),
+    )
+    db.executemany(
+        "INSERT INTO subnet_pass (netuid, registered_at, block, name) VALUES (?, ?, ?, ?)",
+        [(s.netuid, s.registered_at, taken.block, s.name) for s in taken.subnets],
+    )
+    db.executemany(
+        "INSERT INTO figure (netuid, registered_at, figure, block, value, status, reason)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [
+            (s.netuid, s.registered_at, name, taken.block, f.value, f.status, f.reason)
+            for s in taken.subnets
+            for name, f in s.figures.items()
+        ],
+    )
+    if slot_ms is not None:
+        fill_slot(db, slot_ms, taken.block)
+
+
+def nearest_slot(taken: Pass) -> int | None:
+    """The slot a live pass stands for. A late one stands for none, and backfill reads its slot."""
+    slot_ms = round(taken.time_ms / SLOT_MS) * SLOT_MS
+    return slot_ms if abs(taken.time_ms - slot_ms) <= SLOT_REACH_MS else None
+
+
+def fill_slot(db: sqlite3.Connection, slot_ms: int, block: int) -> None:
+    """Make a stored pass stand for a slot, in the caller's transaction."""
+    db.execute("INSERT OR REPLACE INTO slot (slot_ms, block) VALUES (?, ?)", (slot_ms, block))
+
+
+def filled_slots(db: sqlite3.Connection) -> set[int]:
+    return {slot_ms for (slot_ms,) in db.execute("SELECT slot_ms FROM slot")}
+
+
+def has_pass(db: sqlite3.Connection, block: int) -> bool:
+    return db.execute("SELECT 1 FROM pass WHERE block = ?", (block,)).fetchone() is not None
+
+
+def values_near(
+    db: sqlite3.Connection, figure: str, time_ms: int, reach_ms: int
+) -> dict[Identity, int | None]:
+    """Each subnet's value in the pass nearest a time. Empty when none is within `reach_ms`."""
+    found = db.execute(
+        "SELECT netuid, registered_at, value FROM figure WHERE figure = ? AND block ="
+        " (SELECT block FROM pass WHERE time_ms BETWEEN ? AND ? ORDER BY abs(time_ms - ?) LIMIT 1)",
+        (figure, time_ms - reach_ms, time_ms + reach_ms, time_ms),
+    )
+    return {(netuid, registered_at): value for netuid, registered_at, value in found}
+
+
+def values_at_slots(
+    db: sqlite3.Connection, figure: str, slots: range
+) -> dict[Identity, dict[int, int]]:
+    """Each subnet's values in the passes that stand for these slots. Blanks are left out."""
+    values: dict[Identity, dict[int, int]] = {}
+    # CROSS JOIN makes SQLite pick the slots first, not read every figure ever stored.
+    for netuid, registered_at, slot_ms, value in db.execute(
+        "SELECT netuid, registered_at, slot_ms, value FROM slot CROSS JOIN figure USING (block)"
+        " WHERE slot_ms BETWEEN ? AND ? AND (slot_ms - ?) % ? = 0"
+        " AND figure = ? AND value IS NOT NULL",
+        (slots[0], slots[-1], slots[0], slots.step, figure),
+    ):
+        values.setdefault((netuid, registered_at), {})[slot_ms] = value
+    return values
+
+
+def oldest_slot(db: sqlite3.Connection) -> int | None:
+    return db.execute("SELECT min(slot_ms) FROM slot").fetchone()[0]
 
 
 def truncate_wal(db: sqlite3.Connection) -> bool:

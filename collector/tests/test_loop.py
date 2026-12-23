@@ -25,7 +25,12 @@ def at(time: str) -> float:
 
 @pytest.fixture
 def collector(tmp_path, chain, monkeypatch):
-    """Run the collector over a stretch of time. `on_connect` sees every dial."""
+    """Run the collector over a stretch of time. `on_connect` sees every dial.
+
+    No history is wanted here: test_backfill.py covers the backfill.
+    """
+    monkeypatch.setattr("collector.backfill.HOURLY_DAYS", 0)
+    monkeypatch.setattr("collector.backfill.DAILY_DAYS", 0)
     clock = SimpleNamespace(now=0.0)
     this = SimpleNamespace(
         clock=clock, data=tmp_path, dials=[], on_connect=lambda: None, on_wait=lambda: None
@@ -141,7 +146,7 @@ def test_store_can_be_read_during_a_pass_and_its_wal_is_truncated_after(collecto
     def read_store():
         path = f"file:{collector.data}/store.sqlite3?mode=ro"
         with closing(sqlite3.connect(path, uri=True)) as db:
-            counts.append(db.execute("SELECT count(*) FROM figure").fetchone()[0])
+            counts.append(db.execute("SELECT count(*) FROM subnet_pass").fetchone()[0])
 
     wal_sizes = []
     collector.on_connect = read_store
@@ -150,14 +155,15 @@ def test_store_can_be_read_during_a_pass_and_its_wal_is_truncated_after(collecto
     )
     collector.run("18:59:55", "19:30:05")
 
-    assert counts == [0, 284]
+    assert counts == [0, 142]
     assert wal_sizes[-1] == 0
     assert subnet(collector.read("pass.json"), 64)["name"] == "Chutes"
 
 
 def statuses(collector) -> set[str]:
+    """The statuses of the chain readings. The window figures are blank without a history."""
     subnets = collector.read("pass.json")["subnets"]
-    return {figure["status"] for s in subnets for figure in s["figures"].values()}
+    return {s["figures"][name]["status"] for s in subnets for name in ("pool_tao", "alpha_price")}
 
 
 def test_figures_turn_stale_once_the_pass_is_over_an_hour_old(collector):

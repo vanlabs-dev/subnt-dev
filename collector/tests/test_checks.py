@@ -11,6 +11,9 @@ COLLECTOR = Path(__file__).parents[1]
 PACKAGE = "collector/src/collector"
 SCHEMA = f"{PACKAGE}/pass.schema.json"
 
+# The number the next real migration would take.
+NEXT = f"{len(list((COLLECTOR / 'src/collector/migrations').glob('*.sql'))) + 1:04}"
+
 
 class Repo:
     """A git repo with a `main` branch and a `pr` branch cut from it."""
@@ -216,7 +219,7 @@ ALTER TABLE "pass" ADD COLUMN backfilled INTEGER NOT NULL DEFAULT 0;
 
 @pytest.mark.parametrize("folder", [".", "collector"])
 def test_migrations_pass_on_an_additive_migration(repo, folder):
-    repo.commit("pr", {migration("0002_cross_check.sql"): ADDITIVE})
+    repo.commit("pr", {migration(f"{NEXT}_cross_check.sql"): ADDITIVE})
     passed, output = repo.check("migrations", folder)
     assert passed, output
 
@@ -270,22 +273,22 @@ def test_migrations_fail_on_a_removed_or_renamed_migration(repo, files):
 )
 def test_migrations_fail_outside_the_allowlist(repo, statement):
     sql = f"CREATE TABLE t (a TEXT DEFAULT ';');\n{statement};\n"
-    repo.commit("pr", {migration("0002_next.sql"): sql})
+    repo.commit("pr", {migration(f"{NEXT}_next.sql"): sql})
     passed, output = repo.check("migrations")
     assert not passed
-    assert "0002_next.sql: not allowed: " in output
+    assert f"{NEXT}_next.sql: not allowed: " in output
 
 
 @pytest.mark.parametrize("tail", ["CREATE TABLE t (a)", "CREATE TABLE t (a); /* open"])
 def test_migrations_fail_when_the_file_would_swallow_the_commit(repo, tail):
-    repo.commit("pr", {migration("0002_next.sql"): tail})
+    repo.commit("pr", {migration(f"{NEXT}_next.sql"): tail})
     passed, output = repo.check("migrations")
     assert not passed
     assert "not closed with a semicolon" in output
 
 
 def test_migrations_fail_when_they_do_not_apply(repo):
-    repo.commit("pr", {migration("0002_next.sql"): "CREATE INDEX i ON missing (a);"})
+    repo.commit("pr", {migration(f"{NEXT}_next.sql"): "CREATE INDEX i ON missing (a);"})
     passed, output = repo.check("migrations")
     assert not passed
     assert "no such table" in output
@@ -293,22 +296,22 @@ def test_migrations_fail_when_they_do_not_apply(repo):
 
 def test_migrations_fail_on_a_column_that_needs_an_empty_table(repo):
     sql = "ALTER TABLE pass ADD COLUMN kind TEXT NOT NULL;"
-    repo.commit("pr", {migration("0002_next.sql"): sql})
+    repo.commit("pr", {migration(f"{NEXT}_next.sql"): sql})
     passed, output = repo.check("migrations")
     assert not passed
     assert "on a store with rows" in output
 
 
 def test_migrations_fail_on_a_number_main_already_used(repo):
-    repo.commit("main", {migration("0002_mine.sql"): "CREATE TABLE a (x);"})
-    repo.commit("pr", {migration("0002_yours.sql"): "CREATE TABLE b (x);"})
+    repo.commit("main", {migration(f"{NEXT}_mine.sql"): "CREATE TABLE a (x);"})
+    repo.commit("pr", {migration(f"{NEXT}_yours.sql"): "CREATE TABLE b (x);"})
     passed, output = repo.check("migrations")
     assert not passed
-    assert "0002_yours.sql: its number must be above 0002" in output
+    assert f"{NEXT}_yours.sql: its number must be above {NEXT}" in output
 
 
 def test_migrations_pass_on_a_pr_that_is_behind_main(repo):
-    repo.commit("main", {migration("0002_mine.sql"): "CREATE TABLE a (x);"})
+    repo.commit("main", {migration(f"{NEXT}_mine.sql"): "CREATE TABLE a (x);"})
     repo.commit("pr", {"README.md": "changed\n"})
     passed, output = repo.check("migrations")
     assert passed, output
