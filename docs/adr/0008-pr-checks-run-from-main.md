@@ -14,3 +14,4 @@ Grokbot can push any workflow file to its own `grokbot/**` branches. A branch wo
 - A stranger's fork PR gets no checks. The owner reads it and merges by bypass, or redoes it on an own branch.
 - A PR that edits `checks.yml` still runs `main`'s copy. The edit takes effect only after the owner merges it.
 - No Actions cache anywhere: PR code would run in `main`'s cache scope.
+- Pushes to `main` run the same checks through `main.yml`, which calls `checks.yml`. The event policy on `checks.yml` can then stay at `pull_request_target` only, and the owner-only policy covers `main.yml`. GitHub's docs do not say how the event policy treats a called workflow, so confirm it in Evaluate mode first.

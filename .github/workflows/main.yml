@@ -1,0 +1,13 @@
+# Runs the PR checks again on every push to main (ADR 0008).
+name: main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
