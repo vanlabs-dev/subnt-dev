@@ -117,7 +117,7 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 
 Rules from the All subnets prototype (issue #28). The three layouts are kept on branch `prototype/all-subnets-variants`; the owner picked Lens.
 
-- **All subnets shows one column group at a time behind a group switch. The name, the 30-day chart, price and 7d stay in every group.** From 820 px wide the table never scrolls sideways; below 1024 px the headers use short labels.
+- **All subnets shows one column group at a time behind a group switch. The name, the 30-day chart, price and 7d stay in every group.** From 820 px wide the table never scrolls sideways; below 1200 px it uses short headers and a narrower name and chart.
   Why: the owner picked Lens over every column at once (Sheet) and chart rows that open to every figure. *Inferred*: a sideways scroll hides the figures being compared.
   <!-- 2026-12-23: "go with Lens, but pin the headers like Sheet" -->
 - **The table header is pinned in two rows, the group name over the column names, and the name column is pinned on the left.**
@@ -125,6 +125,9 @@ Rules from the All subnets prototype (issue #28). The three layouts are kept on 
   <!-- 2026-12-23: "go with Lens, but pin the headers like Sheet" -->
 - **On a phone, All subnets shows one figure at a time: pick a group, then a figure. The list sorts by that figure and shows it in each row's badge. The group switch and the figure picker stay pinned while the list scrolls.**
   Why (*inferred*): a phone has room for one figure beside a full-width row chart; pinned pickers follow from the pinned-header rule.
+  <!-- 2026-12-23: signed off with Lens. -->
+- **Owner flags show as one grey tag beside the subnet's name, at every width: the flag's short name, or "Owner ×2" when both apply.** The tag sits before the red-signal words, which are cut first.
+  Why (*inferred*): the owner flags are negative but not red signals (issue #26), and a tag cut to "O…" or hidden on a tablet tells the viewer nothing.
   <!-- 2026-12-23: signed off with Lens. -->
 - **Every star in the app writes the one watchlist.**
   Why (*inferred*): round 1's table kept its own list, so a star there never showed in the screener's Watchlist.

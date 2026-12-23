@@ -3,7 +3,7 @@ export type Status = 'blank' | 'stale' | 'mismatch' | 'unreviewed' | 'break' | '
 export type Fig = { v: number | null; s: Status; note?: string; injected?: true };
 
 export type FlagKey =
-  | 'ownerShareHigh' | 'gammaDiverted' | 'emissionBurnHigh' | 'emissionOff'
+  | 'ownerShareHigh' | 'ownerFreeAlphaHigh' | 'gammaDiverted' | 'emissionBurnHigh' | 'emissionOff'
   | 'registrationOff' | 'transfersOff' | 'nullConsensus' | 'newSubnet' | 'contested';
 
 export type Cols = {

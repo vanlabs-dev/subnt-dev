@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import type { MarketRow } from '../market';
 import type { BodyProps } from './AllSubnets';
-import { ACOL, AGROUPS, Chart30, Logo, NameCell, SortGlyph, Value, firstDesc, ownerFlags, text, toneOf, type ACol } from './AllParts';
+import { ACOL, AGROUPS, Chart30, Logo, NameCell, OwnerTag, SortGlyph, Value, firstDesc, ownerFlags, text, toneOf, type ACol } from './AllParts';
 import { RiskPips } from './Parts';
 
 const ANCHORS = ['price', 'ch7'];
@@ -116,8 +116,8 @@ function PhoneLensRow({ r, logos, fig, open }: { r: MarketRow; logos: BodyProps[
           <span className="as-prow-name">{s.name}</span>
           <span className="as-name-sub">
             <span>SN{s.netuid}</span>
+            {flags.length > 0 && <OwnerTag flags={flags} />}
             {r.reds.length > 0 && <span className="as-reds"><RiskPips n={Math.min(3, r.reds.length)} /></span>}
-            {flags.length > 0 && <span className="as-flag">{flags.length === 1 ? flags[0].label : `${flags.length} owner flags`}</span>}
           </span>
         </span>
         <Chart30 s={s} w={88} h={30} />

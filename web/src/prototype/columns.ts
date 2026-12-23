@@ -35,7 +35,9 @@ export const COLUMNS: Col[] = [
 export const GROUPS = [...new Set(COLUMNS.map((c) => c.group))];
 
 export const FLAGS: Record<FlagKey, { label: string; tone: 'risk' | 'info' }> = {
-  ownerShareHigh: { label: 'Owner share high', tone: 'risk' },
+  // issue #26: both owner flags are negative but not red signals, so never amber
+  ownerShareHigh: { label: 'Owner share high', tone: 'info' },
+  ownerFreeAlphaHigh: { label: 'Owner free alpha high', tone: 'info' },
   gammaDiverted: { label: 'Gamma diverted', tone: 'risk' },
   emissionBurnHigh: { label: 'Emission burn high', tone: 'risk' },
   emissionOff: { label: 'Emission off', tone: 'risk' },
