@@ -2,7 +2,7 @@
 
 Throwaway branch for [Polish the screener for a first-time viewer](https://github.com/vanlabs-dev/subnt-dev/issues/27). Never merged.
 
-Before is `490ee3f`; after is `c5897bb` on `prototype/screener`. Block 9,780,255. Captured with device emulation (touch on tablet and phone).
+Before is `490ee3f`; after is `9d1ef66` on `prototype/screener`. Block 9,780,255. Captured with device emulation (touch on tablet and phone).
 
 ## desktop
 
