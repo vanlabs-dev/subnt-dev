@@ -7,7 +7,7 @@
 A subnet screener that reads its figures straight from the chain, and says so when it cannot trust one.
 
 [![CI](https://github.com/vanlabs-dev/subnt-dev/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/vanlabs-dev/subnt-dev/actions/workflows/main.yml)
-[![Status](https://img.shields.io/badge/status-building%20v1-orange?style=flat-square)](https://github.com/vanlabs-dev/subnt-dev/issues/39)
+[![Status](https://img.shields.io/badge/status-v1%20built%2C%20not%20live-orange?style=flat-square)](https://github.com/vanlabs-dev/subnt-dev/issues/39)
 
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](collector/.python-version)
 [![Bittensor SDK](https://img.shields.io/badge/Bittensor%20SDK-11.3-111111?style=flat-square)](collector/pyproject.toml)
@@ -20,17 +20,17 @@ A subnet screener that reads its figures straight from the chain, and says so wh
 
 [Glossary](GLOSSARY.md) · [Decisions](docs/adr/) · [Design](DESIGN.md) · [Issues](https://github.com/vanlabs-dev/subnt-dev/issues)
 
-<img src="docs/images/screener.png" width="880" alt="The Market map: every subnet placed by its 30-day price change across and its 7-day change up, beside a Watchlist of eight subnets with 30-day price charts">
+<img src="docs/images/screener.png" width="880" alt="The Market map: every subnet placed by its 30-day price change across and its 7-day change up, with rings that count Red signals and dashed lines to where it would sit without its longs or shorts, beside the list of Turning points">
 
-*The Screener today, on a real pass at block 9,787,326, with the eight largest pools starred.*
+*The Screener on a real pass, at block 9,794,888.*
 
 </div>
 
 ## Why
 
-A subnet's price can mislead. Borrowed TAO can hold it up, and an owner can sell a whole stake in one block. A page of raw prices shows neither. Showing both is the goal of v1.
+A subnet's price can mislead. Borrowed TAO can hold it up, and an owner can sell a whole stake in one block. A page of raw prices shows neither. This one shows both.
 
-The chain also moves under the page. Its runtime upgraded **15 times in 32 days**. In 5 of those upgrades, something changed shape. In 7 more, a figure changed meaning while its shape stayed the same, so nothing broke and the number was simply wrong. Keeping figures right is the hard part, and [ADR 0005](docs/adr/0005-upgrades-caught-by-tag-diff-and-reviewed-spec.md) is the plan for it.
+The chain also moves under the page. Its runtime upgraded **15 times in 32 days**. In 5 of those upgrades, something changed shape. In 7 more, a figure changed meaning while its shape stayed the same, so nothing broke and the number was simply wrong. Keeping figures right is the hard part, and [ADR 0005](docs/adr/0005-upgrades-caught-by-tag-diff-and-reviewed-spec.md) says how.
 
 | It does | How |
 |---|---|
@@ -60,13 +60,14 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - An hourly **Cross-check** with TaoStats, when there is a key. A figure they disagree on keeps its value and gets a mark with both values and the block.
 > - **Liquidation ratio** and **Revenue** of 30 days, from TaoStats. After a day with no answer, a chain estimate takes over and gets a mark.
 >
-> Both containers build, and a host can deploy `main` by itself. No host runs it yet.
+> - Both containers. A host deploys each commit of `main` by itself, and goes back when one is not healthy.
+> - The upload of each pass to a public bucket, and the build of the public site that reads it.
 >
-> **Next:** the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> **Not live yet:** no host runs it, and the public site has no address. Both wait for the [install steps](host/README.md). The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 
-The collector takes a **Pass**: one reading of every subnet at one block. It stores the pass, works out the figures and writes one JSON file. The web app is static files that read that JSON, so a visitor never touches the store. Solid lines work today. Dashed lines are planned.
+The collector takes a **Pass**: one reading of every subnet at one block. It stores the pass, works out the figures and writes one JSON file. The web app is static files that read that JSON, so a visitor never touches the store. Dashed lines are built, and wait for a host and a public address.
 
 ```mermaid
 flowchart LR
@@ -75,9 +76,12 @@ flowchart LR
   collector <--> store[("SQLite<br/>every pass")]
   collector --> json["Pass JSON<br/>checked against a schema"]
   json --> web["Web app<br/>React, static files"]
-  taostats["TaoStats"] -->|"cross-check"| collector
+  taostats["TaoStats"] -->|"cross-check and two figures"| collector
   json -.-> r2["Cloudflare R2"]
   r2 -.-> site["Public site<br/>on Vercel"]
+  json -.-> edge["Edge<br/>private tailnet"]
+  store -.-> edge
+  edge -.-> grokbot["Grokbot<br/>three Routines"]
 ```
 
 | Path | Content |
@@ -93,7 +97,7 @@ flowchart LR
 
 In the open, and mostly by agents. The design was argued through before the code, using [Matt Pocock's skills](https://github.com/mattpocock/skills). That gave the [planning map](https://github.com/vanlabs-dev/subnt-dev/issues/1), the [decision records](docs/adr/), the [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) and one issue for each slice of work.
 
-**Grokbot**, a team of Grok Bot agents, will look after the running platform. It is planned, and has no access yet. Its limits do not rely on its good behaviour:
+**Grokbot**, a team of Grok Bot agents, will look after the running platform. Its shell, its **Requests** and its [**Routines**](grokbot/) are built. It has no access until the owner [starts it](host/README.md#start-grokbot). Its limits do not rely on its good behaviour:
 
 | Grokbot will | Only the owner can |
 |---|---|
@@ -168,7 +172,7 @@ npm run lint && npm run build && npm test && npm run check:design
 npm run screens                          # needs Docker
 ```
 
-`npm run screens` compares the page with its approved screenshots. CI runs all of these on every PR from this repo, builds both images on arm64, and runs two checks against `main`.
+`npm run screens` compares the page with its approved screenshots. CI runs all of these on every PR from this repo, builds both images on arm64, and runs three checks against `main`.
 
 <details>
 <summary>Review an <b>Upgrade</b></summary>
