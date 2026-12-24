@@ -1,0 +1,15 @@
+# Keeps the containers off the host, the home network and every private range. The public internet
+# stays open. It stands apart from Docker's own rules.
+table inet subnt_guard {
+  chain from_container {
+    type filter hook forward priority -10; policy accept;
+    iifname "br-subnt" ct state established,related accept
+    iifname "br-subnt" meta nfproto ipv6 counter drop
+    iifname "br-subnt" ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } counter drop
+  }
+  chain to_host {
+    type filter hook input priority -10; policy accept;
+    iifname "br-subnt" ct state established,related accept
+    iifname "br-subnt" counter drop
+  }
+}

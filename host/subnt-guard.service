@@ -1,0 +1,15 @@
+[Unit]
+Description=Block the subnt-dev containers from the host and private networks
+DefaultDependencies=no
+Before=docker.service network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/sbin/nft delete table inet subnt_guard
+ExecStart=/usr/sbin/nft -f /etc/subnt-guard.nft
+ExecStop=/usr/sbin/nft delete table inet subnt_guard
+
+[Install]
+WantedBy=multi-user.target

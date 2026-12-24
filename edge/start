@@ -1,0 +1,18 @@
+#!/bin/sh
+# Runs the web server and Tailscale. When either ends, so does the container, and Docker starts it.
+set -eu
+umask 022
+mkdir -m 700 /run/tailscale
+chmod 700 /var/lib/tailscale
+
+su-exec nginx nginx &
+web=$!
+mkfifo -m 600 /run/tailscale/log
+record-log /record/ssh </run/tailscale/log &
+record=$!
+containerboot >/run/tailscale/log 2>&1 &
+tailscale=$!
+
+while kill -0 "$web" && kill -0 "$record" && kill -0 "$tailscale"; do sleep 5; done
+echo "web server, record or tailscale ended" >&2
+exit 1

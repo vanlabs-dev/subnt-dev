@@ -1,0 +1,70 @@
+# Install on the host
+
+The owner runs these steps by hand, as root. Nothing here is applied by a deploy (ADR 0006).
+
+## 1. Folders
+
+Everything the platform keeps is in `/srv/subnt-dev/`. The `collector` runs as user 10001. The rest belongs to root.
+
+```sh
+cd /srv/subnt-dev
+mkdir -p data record/requests record/ssh tailscale secrets
+chown 10001:10001 data record/requests
+chmod 755 data record record/requests record/ssh
+chmod 700 tailscale secrets
+```
+
+Write the TaoStats key to `secrets/taostats_key`, then:
+
+```sh
+chown 10001:10001 secrets/taostats_key
+chmod 400 secrets/taostats_key
+```
+
+## 2. Firewall
+
+From the repo:
+
+```sh
+cp host/subnt-guard.nft /etc/subnt-guard.nft
+cp host/subnt-guard.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now subnt-guard
+nft list table inet subnt_guard
+```
+
+Do not put the table in `/etc/nftables.conf`. A reload of that file can remove Docker's rules.
+
+## 3. Tailnet
+
+1. In the platform's own tailnet, replace the whole policy with `tailnet/policy.hujson`. Put the owner's login in the tests first.
+2. Create an auth key: one-off, pre-approved, tagged `tag:subnt-dev`, not ephemeral, 1 day.
+
+## 4. Start
+
+From the repo:
+
+```sh
+export COMMIT=$(git rev-parse HEAD)
+TS_AUTHKEY=<the key> docker compose up -d --build
+docker compose exec edge tailscale --socket=/run/tailscale/tailscaled.sock status
+docker compose up -d edge
+```
+
+The last command starts `edge` again without the key. The node's identity is in `tailscale/`.
+
+## 5. Check the boundary
+
+With the guard on, the first two must time out and the last must answer:
+
+```sh
+docker compose exec edge wget -T 5 -qO- http://<host LAN address>:<open port>
+docker compose exec edge wget -T 5 -qO- http://<router address>
+docker compose exec edge wget -T 5 -qO /dev/null https://example.com && echo ok
+```
+
+Repeat them after a reboot and after `systemctl restart nftables`.
+
+## The record
+
+`record/ssh/` has one file a day, for 90 days, with each session of `ops` and its command line. A command can hold line breaks, so a line inside a command can look like a log line. Nothing `ops` does removes a line. Commands typed inside a nested shell show as that shell's one line.

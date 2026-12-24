@@ -1,0 +1,7 @@
+*
+!edge
+!web
+web/node_modules
+web/dist
+!collector/src/collector/pass.schema.json
+**/.env*
