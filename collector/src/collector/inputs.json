@@ -1,0 +1,216 @@
+{
+ "added": [
+  "prune_rank"
+ ],
+ "alpha_burned": [
+  "locked",
+  "unlock_30d"
+ ],
+ "alpha_emission": [
+  "sell_supply"
+ ],
+ "alpha_on": [
+  "chain_buy",
+  "sell_supply"
+ ],
+ "alpha_out": [
+  "locked",
+  "unlock_30d"
+ ],
+ "alpha_price": [
+  "alpha_price",
+  "sell_supply"
+ ],
+ "buying_longs": [
+  "leverage_out",
+  "long_held_premium",
+  "owner_holds_long",
+  "top_long_holder"
+ ],
+ "chain_buy": [
+  "chain_buy"
+ ],
+ "consensus": [
+  "null_consensus"
+ ],
+ "decaying_locks": [
+  "locked",
+  "unlock_30d"
+ ],
+ "default_swap_fee": [
+  "buy_depth"
+ ],
+ "emission_counter": [
+  "emission_counter"
+ ],
+ "emission_gates": [
+  "flow_rank",
+  "gate_multiplier"
+ ],
+ "emission_on": [
+  "emission_off"
+ ],
+ "emission_weights": [
+  "emission_burn_high",
+  "owner_share",
+  "owner_share_high",
+  "sell_supply"
+ ],
+ "flow_params": [
+  "flow_burn_bonus",
+  "flow_cut_rank",
+  "flow_decay",
+  "flow_gate_on",
+  "flow_lock_bonus",
+  "flow_maturity",
+  "flow_temperature",
+  "price_gate_on"
+ ],
+ "gamma_shares": [
+  "gamma_diverted",
+  "sell_supply"
+ ],
+ "immunity_blocks": [
+  "immune",
+  "prune_rank"
+ ],
+ "king": [
+  "contested"
+ ],
+ "king_owners": [
+  "contested"
+ ],
+ "lasting_locks": [
+  "locked"
+ ],
+ "lending_market": [
+  "long_cap_used",
+  "short_cap_used",
+  "short_rate"
+ ],
+ "lock_decays": [
+  "owner_lock_perpetual",
+  "owner_unlock_30d",
+  "owner_unlock_7d"
+ ],
+ "long_params": [
+  "buying_longs_on",
+  "long_cap",
+  "long_cap_used",
+  "long_rate",
+  "long_term",
+  "longs_on"
+ ],
+ "miner_burned": [
+  "emission_burn_high",
+  "sell_supply"
+ ],
+ "owner_auto_lock": [
+  "owner_auto_lock",
+  "sell_supply"
+ ],
+ "owner_stake": [
+  "owner_alpha",
+  "owner_exit_drop",
+  "owner_free",
+  "owner_free_alpha_high",
+  "owner_lock_perpetual",
+  "owner_locked",
+  "owner_locked_alpha",
+  "owner_locked_share",
+  "owner_unlock_30d",
+  "owner_unlock_7d"
+ ],
+ "owners": [
+  "contested",
+  "owner_holds_long",
+  "owner_lock_perpetual",
+  "owner_unlock_30d",
+  "owner_unlock_7d"
+ ],
+ "pool_alpha": [
+  "leverage_out",
+  "long_held_premium",
+  "owner_exit_drop",
+  "owner_free",
+  "owner_free_alpha_high",
+  "owner_locked",
+  "owner_unlock_30d",
+  "owner_unlock_7d",
+  "pool_alpha",
+  "short_held_discount"
+ ],
+ "pool_tao": [
+  "buy_depth",
+  "leverage_out",
+  "long_held_premium",
+  "open_shorts",
+  "pool_tao",
+  "sell_depth",
+  "sell_supply",
+  "short_held_discount"
+ ],
+ "pool_tax_bps": [
+  "pool_tax_bps"
+ ],
+ "protocol_alpha": [
+  "locked",
+  "unlock_30d"
+ ],
+ "registered_at": [
+  "immune",
+  "new_subnet",
+  "prune_rank"
+ ],
+ "registration_on": [
+  "chain_buy",
+  "registration_off",
+  "sell_supply"
+ ],
+ "short_funding": [
+  "short_cap_used"
+ ],
+ "short_params": [
+  "short_cap",
+  "short_cap_used",
+  "short_term",
+  "shorts_on"
+ ],
+ "shorts": [
+  "leverage_out",
+  "open_shorts",
+  "short_held_discount",
+  "short_lift"
+ ],
+ "slow_price": [
+  "prune_rank"
+ ],
+ "subnet_limit": [
+  "subnet_limit"
+ ],
+ "swap_fee": [
+  "buy_depth"
+ ],
+ "tao_usd": [
+  "tao_usd"
+ ],
+ "tao_weight": [
+  "buy_depth",
+  "leverage_out",
+  "long_held_premium",
+  "owner_exit_drop",
+  "owner_free_alpha_high",
+  "sell_depth",
+  "short_held_discount"
+ ],
+ "transfers_on": [
+  "transfers_off"
+ ],
+ "unlock_blocks": [
+  "locked",
+  "owner_unlock_30d",
+  "owner_unlock_7d",
+  "unlock_30d",
+  "unlock_blocks"
+ ]
+}

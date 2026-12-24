@@ -8,13 +8,25 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import backfill, document, gaps, logos, logs, recompute, specs, store, tags
+from collector import (
+    backfill,
+    crosscheck,
+    document,
+    gaps,
+    logos,
+    logs,
+    recompute,
+    specs,
+    store,
+    tags,
+)
 from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
 from collector.model import Pass
 from collector.publish import Site
 from collector.requests import Requests, Work
+from collector.taostats import TaoStats
 
 log = logging.getLogger(__name__)
 
@@ -36,11 +48,13 @@ def run_loop(
     spool: Path | None = None,
     record: Path | None = None,
     site: Site | None = None,
+    stats: TaoStats | None = None,
 ) -> None:
     """Run until the process is stopped, by a signal or a request.
 
     `spool` is where requests come in, and `record` is where they are recorded. By default both
-    are in `data`. Each pass goes to `site`, when there is one.
+    are in `data`. Each pass goes to `site`, when there is one. With
+    `stats`, TaoStats is compared with the chain once an hour.
     """
 
     # The marks that beat() made and the site does not have yet.
@@ -70,6 +84,15 @@ def run_loop(
         except Exception:
             log.exception("requests failed")
         show_health(idle=True)
+
+    def cross_check(db: sqlite3.Connection) -> None:
+        if not stats or now() >= spare_until() or not crosscheck.is_due(db, now()):
+            return
+        try:
+            crosscheck.run(db, stats, spare_until(), now, beat, connect_factory)
+        except Exception:
+            # The next hour tries again.
+            log.exception("the cross-check failed")
 
     def fill(db: sqlite3.Connection) -> None:
         until = spare_until()
@@ -127,6 +150,7 @@ def run_loop(
             except Exception:
                 log.exception("could not trim the alerts")
             beat()
+            cross_check(db)
             carry_out(db)
             # Health stays idle: a deploy may cut this backfill short, and nothing is lost.
             fill(db)

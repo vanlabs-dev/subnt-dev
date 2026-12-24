@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Changes, ParameterChanges } from './Changes.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS } from './columns.ts'
+import { CrossCheck } from './CrossCheck.tsx'
 import { utcMinute } from './format.ts'
 import { Item, type Pointing } from './Item.tsx'
 import { Link } from './Link.tsx'
@@ -155,6 +156,7 @@ export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props
         ) : (
           <p>Your Watchlist is empty. Star a subnet to keep it here. The list stays in this browser.</p>
         )}
+        <CrossCheck pass={pass} />
       </div>
     </>
   )

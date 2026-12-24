@@ -15,6 +15,7 @@ dependencies = [
 run-collector = "collector.cli:run_collector"
 run-pass = "collector.cli:run_pass"
 record-fixture = "collector.cli:record_fixture"
+record-cross-check = "collector.cli:record_cross_check"
 write-fingerprint = "collector.cli:write_fingerprint"
 affected-figures = "collector.cli:affected_figures"
 check-review = "collector.cli:check_review"

@@ -146,6 +146,16 @@ class LeverageEvent(NamedTuple):
 BlockEvents = dict[int, list[Event | OwnerEvent | LeverageEvent]]
 
 
+class Conflict(NamedTuple):
+    """An input that TaoStats and the chain disagree on. Both numbers are 0 for the network."""
+
+    input: str
+    netuid: int
+    registered_at: int
+    chain_value: int | float | str
+    taostats_value: int | float | str
+
+
 class Gap(NamedTuple):
     kind: Literal["passes", "events"]
     # Slots in ms for passes, block numbers for events. Both ends are missing.

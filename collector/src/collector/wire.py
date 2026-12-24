@@ -9,6 +9,7 @@ import gzip
 import json
 import os
 import tempfile
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,7 +19,7 @@ from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 from websockets.asyncio.client import connect
 
-from collector import events
+from collector import crosscheck, events, store, taostats
 from collector.chain import read_block
 from collector.readings import Readings
 
@@ -134,6 +135,23 @@ async def _read_all(endpoint: str, block: int | None, connect_factory) -> Readin
         async for _ in events.read(connection, range(readings.block, readings.block + 1)):
             pass
         return readings
+
+
+def record_cross_check(path: Path, key: str) -> None:
+    """Record what one Cross-check asks of TaoStats and of the chain."""
+    recorder, answers = Recorder(), {}
+
+    def get(url: str, headers: dict[str, str]) -> bytes:
+        body = taostats.get(url, headers)
+        answers[url] = json.loads(body)
+        return body
+
+    with _empty_metadata_cache(), tempfile.TemporaryDirectory() as folder:
+        with store.open_store(Path(folder) / "store.sqlite3") as db:
+            until, stats = time.time() + 600, taostats.TaoStats(key, get)
+            crosscheck.run(db, stats, until, time.time, connect_factory=recorder.connect)
+    fixture = {"taostats": answers, "responses": recorder.responses}
+    path.write_bytes(gzip.compress(json.dumps(fixture).encode(), mtime=0))
 
 
 def load(path: Path) -> dict[str, Any]:

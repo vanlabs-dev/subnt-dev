@@ -545,3 +545,34 @@ test('a pass with no time still draws its charts', async () => {
   expect(line.length).toBeGreaterThan(2)
   expect(line.join()).not.toMatch('NaN')
 })
+
+test('the footer gives the time of the last Cross-check', async () => {
+  serve(passJson)
+  render(<App />)
+  expect((await screen.findByRole('contentinfo')).textContent).toBe('Cross-checked with TaoStats 2026-12-23 18:01 UTC')
+})
+
+test('the footer says when there was no Cross-check, and an older pass JSON has no footer', async () => {
+  serve({ ...passJson, pass: { ...passJson.pass, cross_checked: null } })
+  render(<App />)
+  expect((await screen.findByRole('contentinfo')).textContent).toBe('Not cross-checked with TaoStats yet')
+
+  cleanup()
+  serve({ ...passJson, pass: { ...passJson.pass, cross_checked: undefined } })
+  render(<App />)
+  await screen.findByRole('main')
+  expect(screen.queryByRole('contentinfo')).toBeNull()
+})
+
+test('a figure that TaoStats disagrees on keeps its value and says what TaoStats has', async () => {
+  const reason = 'TaoStats has 5 for Pool TAO at block 9,794,366. The chain has 179,118.600972147.'
+  const subnets = passJson.subnets.map((one) =>
+    one.netuid === 64
+      ? { ...one, figures: { ...one.figures, pool_tao: { ...one.figures.pool_tao, status: 'mismatch', reason } } }
+      : one,
+  )
+  openTable({ ...passJson, subnets })
+  const chutes = await row('Chutes')
+  expect(chutes.getByText('179,119')).toBeTruthy()
+  expect(chutes.getByRole('button', { name: `Mismatch: ${reason}` })).toBeTruthy()
+})

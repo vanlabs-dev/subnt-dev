@@ -19,7 +19,7 @@
     "pass": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["block", "time", "spec", "commit", "reviewed_spec", "unreviewed"],
+      "required": ["block", "time", "spec", "commit", "reviewed_spec", "unreviewed", "cross_checked"],
       "properties": {
         "block": { "type": "integer", "minimum": 1 },
         "time": {
@@ -38,6 +38,10 @@
           "description": "How many figures, counted by name, an upgrade past the reviewed spec put in doubt.",
           "type": "integer",
           "minimum": 0
+        },
+        "cross_checked": {
+          "description": "The time of the last Cross-check with TaoStats, or null before the first.",
+          "type": ["string", "null"]
         }
       }
     },

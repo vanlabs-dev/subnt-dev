@@ -144,17 +144,27 @@ async def read_at(
     connection: SubstrateConnection, block: int, reads: dict[str, Read]
 ) -> dict[str, Any]:
     """A few reads at one block. Raises LookupError when any fails."""
-    block_hash = await connection.rpc_request("chain_getBlockHash", [block])
-    if block_hash is None:
-        raise LookupError(f"no block {block}")
-    codec = await connection._runtimes.codec_at(block_hash)
-    results = await _read_all(
-        connection, {name: (read, _fetch(codec, read, block_hash)) for name, read in reads.items()}
-    )
+    results = (await readings_at(connection, block, reads)).results
     for result in results.values():
         if isinstance(result, ReadFailure):
             raise LookupError(result.detail)
     return results
+
+
+async def readings_at(
+    connection: SubstrateConnection, block: int, reads: dict[str, Read]
+) -> Readings:
+    """A few reads at one block, for formulas that need no others."""
+    block_hash = await connection.rpc_request("chain_getBlockHash", [block])
+    if block_hash is None:
+        raise LookupError(f"no block {block}")
+    header = await connection.rpc_request("chain_getHeader", [block_hash])
+    spec = await connection.runtime_spec_version(header["parentHash"])
+    codec = await connection._runtimes.codec_at(block_hash)
+    results = await _read_all(
+        connection, {name: (read, _fetch(codec, read, block_hash)) for name, read in reads.items()}
+    )
+    return Readings(block, block_hash, spec, results)
 
 
 def _fetch_at(

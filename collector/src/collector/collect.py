@@ -14,6 +14,7 @@ from bittensor._transport.rpc import _default_connect
 
 from collector import (
     changes,
+    crosscheck,
     document,
     events,
     flags,
@@ -84,10 +85,11 @@ def run_pass(
         store.save_events(db, found)
         signals.add_signals(db, taken)
         store.save_signals(db, taken)
+        checked = crosscheck.checked_at(db, taken)
         # A pass that does not match the schema raises here, and is not stored.
         history, registered = windows.read_history(db, taken), store.registration_times(db)
         changed, shown = changes.read(db, taken), logos.current(db, taken)
-        text = document.dumps(document.build(taken, history, registered, changed, shown))
+        text = document.dumps(document.build(taken, history, registered, changed, shown, checked))
     replace_file(data / "pass.json", text)
     specs.note_blanks(db, data, taken)
     if not store.truncate_wal(db):
@@ -99,6 +101,8 @@ def save(db: sqlite3.Connection, taken: Pass, readings: Readings, slot_ms: int |
     """Store a pass, in the caller's transaction. One past the Reviewed spec is marked first, and
     keeps its readings for the review."""
     review.mark_unreviewed(db, taken)
+    if taken.origin == "live":
+        crosscheck.mark(db, taken)
     store.save(db, taken, slot_ms)
     _keep_unreviewed(db, taken, readings)
 
@@ -108,6 +112,8 @@ def replace(db: sqlite3.Connection, taken: Pass, readings: Readings) -> None:
     if taken.origin == "live":
         windows.add_figures(db, taken)
     review.mark_unreviewed(db, taken)
+    if taken.origin == "live":
+        crosscheck.mark(db, taken)
     store.replace(db, taken)
     _keep_unreviewed(db, taken, readings)
     if taken.origin == "live":
