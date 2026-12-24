@@ -18,6 +18,38 @@ test('All subnets', async ({ page }) => {
   await expect(page).toHaveScreenshot('all-subnets.png')
 })
 
+test('the header and the names stay in view, with no sideways scroll from 820 px', async ({ page }) => {
+  await open(page, '/?view=all', 'pass.json')
+  const table = page.locator('.table')
+  for (const width of [820, 1199, 1200]) {
+    await page.setViewportSize({ width, height: 800 })
+    expect(await table.evaluate((box) => box.scrollWidth - box.clientWidth), `${width} px`).toBe(0)
+  }
+  await page.setViewportSize({ width: 390, height: 800 })
+  const boxes = () => Promise.all(['.group', 'thead .number', 'thead .name'].map((part) => page.locator(part).first().boundingBox()))
+  const [group, number, name] = await boxes()
+  await table.evaluate((box) => box.scrollTo(100, 2000))
+  const [groupAfter, numberAfter, nameAfter] = await boxes()
+  expect([groupAfter!.y, numberAfter!.y, nameAfter!.y, nameAfter!.x]).toEqual([group!.y, number!.y, name!.y, name!.x])
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(800)
+})
+
+test('a note in the first row of the table is not cut off', async ({ page }) => {
+  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
+  const reason = 'This subnet was not registered 30 days ago, so this figure cannot be read.'
+  const first = pass.subnets.find((s: { netuid: number }) => s.netuid === 64)
+  Object.assign(first.figures.alpha_price, { status: 'stale', reason })
+  await open(page, '/?view=all', 'pass.json', pass)
+  await page.getByRole('button', { name: `Stale: ${reason}` }).hover()
+  // Every corner of the note is on top of what is under it.
+  const covered = await page.locator('.note:visible').evaluate((note) => {
+    const { left, right, top, bottom } = note.getBoundingClientRect()
+    const corners = [left + 2, right - 2].flatMap((x) => [top + 2, bottom - 2].map((y) => [x, y]))
+    return corners.filter(([x, y]) => !note.contains(document.elementFromPoint(x, y))).length
+  })
+  expect(covered).toBe(0)
+})
+
 test('Subnet view', async ({ page }) => {
   await open(page, '/sn/64', 'pass.json')
   await page.reload()

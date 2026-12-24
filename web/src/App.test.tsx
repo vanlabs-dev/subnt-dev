@@ -58,10 +58,10 @@ test('lists every subnet of the pass with its figures', async () => {
   openTable(passJson)
 
   const chutes = await row('Chutes')
-  expect(chutes.getByText('64')).toBeTruthy()
+  expect(chutes.getByText('SN64')).toBeTruthy()
   expect(chutes.getByText('0.05515')).toBeTruthy()
   expect(chutes.getByText('179,119')).toBeTruthy()
-  expect(screen.getAllByRole('row')).toHaveLength(1 + 142)
+  expect(screen.getAllByRole('row')).toHaveLength(2 + 142)
   expect(screen.getByText(/9,787,326/)).toBeTruthy()
 })
 
@@ -151,10 +151,11 @@ test('a missing field renders blank, not an error', async () => {
 
   const cells = async (name: string) =>
     (await row(name)).getAllByRole('cell').map((cell) => cell.textContent)
+  // The chart, then the figures.
   const blanks = (count: number) => Array(count).fill('')
-  expect(await cells('No figures')).toEqual(['7', 'No figures', ...blanks(7)])
-  expect(await cells('No price')).toEqual(['8', 'No price', ...blanks(6), '12'])
-  expect(await cells('9')).toEqual(['9', 'SN9', ...blanks(7)])
+  expect(await cells('No figures')).toEqual(blanks(7))
+  expect(await cells('No price')).toEqual([...blanks(6), '12'])
+  expect(await cells('SN9')).toEqual(blanks(7))
   expect(screen.queryAllByRole('img')).toEqual([])
   expect(document.body.textContent).not.toMatch(/undefined|NaN|null/)
 })

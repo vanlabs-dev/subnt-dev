@@ -1,0 +1,31 @@
+// The order of the All subnets table.
+import { COLUMNS } from './columns.ts'
+import type { FigureName, Subnet } from './pass.ts'
+
+export type Sort = { by: FigureName | 'name'; down: boolean }
+
+export const defaultSort: Sort = { by: 'pool_tao', down: true }
+
+/** The sort as the address holds it: `name`, or `-pool_tao` for largest first. */
+export const sortText = ({ by, down }: Sort) => (down ? '-' : '') + by
+
+export function readSort(text: string | null): Sort {
+  const down = text?.startsWith('-') ?? false
+  const key = down ? text?.slice(1) : text
+  const by = key === 'name' ? key : COLUMNS.find(({ name }) => name === key)?.name
+  return by ? { by, down } : defaultSort
+}
+
+/** The subnets in order. One with no value comes last in both directions, and ties go by netuid. */
+export function sortBy(subnets: Subnet[], { by, down }: Sort): Subnet[] {
+  const way = down ? -1 : 1
+  const value = (subnet: Subnet) => (by === 'name' ? subnet.name || undefined : (subnet.figures?.[by]?.value ?? undefined))
+  const compare = (a: string | number, b: string | number) =>
+    typeof a === 'string' ? a.localeCompare(String(b), 'en', { sensitivity: 'base' }) : a - Number(b)
+  return subnets.toSorted((one, other) => {
+    const [a, b] = [value(one), value(other)]
+    const ties = (one.netuid ?? 0) - (other.netuid ?? 0)
+    if (a === undefined || b === undefined) return Number(a === undefined) - Number(b === undefined) || ties
+    return way * compare(a, b) || ties
+  })
+}

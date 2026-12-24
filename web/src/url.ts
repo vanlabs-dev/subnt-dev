@@ -9,6 +9,14 @@ export function viewUrl(view?: 'all') {
   return query.size ? `/?${query}` : '/'
 }
 
+/** Sets one part of the query, or removes it, and stays on the page. */
+export function setQuery(name: string, value?: string) {
+  const url = new URL(location.href)
+  if (value === undefined) url.searchParams.delete(name)
+  else url.searchParams.set(name, value)
+  history.replaceState(history.state, '', url)
+}
+
 // Sent when a link in the app has changed the address.
 const FOLLOWED = 'followed'
 

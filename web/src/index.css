@@ -18,13 +18,6 @@ body {
   min-height: 100dvh;
 }
 
-.all {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px 16px;
-}
-
 .quiet {
   color: var(--mute);
   font-size: 12px;
@@ -32,15 +25,6 @@ body {
 
 .quiet:hover {
   color: var(--ink);
-}
-
-td a {
-  color: inherit;
-  text-decoration: none;
-}
-
-td a:hover {
-  text-decoration: underline;
 }
 
 .message {
@@ -61,42 +45,8 @@ td a:hover {
   color: var(--down);
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--rule);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-th {
-  color: var(--mute);
-  font-weight: 500;
-}
-
-.table {
-  overflow-x: auto;
-}
-
-/* From 820 px the table fits without a sideways scroll. Below, a name keeps a readable width. */
-@media (max-width: 819px) {
-  .name {
-    min-width: 120px;
-  }
-}
-
 .spark {
   display: block;
-}
-
-.number {
-  text-align: right;
-  overflow-wrap: normal;
 }
 
 .netuid {
