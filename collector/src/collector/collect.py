@@ -11,7 +11,18 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
-from collector import document, events, flags, flow, leverage, owner, pressure, store, windows
+from collector import (
+    document,
+    events,
+    flags,
+    flow,
+    leverage,
+    owner,
+    pressure,
+    signals,
+    store,
+    windows,
+)
 from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
 from collector.files import replace_file
 from collector.model import (
@@ -55,6 +66,7 @@ def run_pass(
     previous = store.newest_live_block(db)
     taken, found = _read_pass(commit, previous, endpoints, connect_factory, beat, now)
     windows.add_figures(db, taken)
+    signals.add_signals(db, taken)
     with db:
         store.save(db, taken, store.nearest_slot(taken))
         store.save_events(db, found)

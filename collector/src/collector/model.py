@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal, NamedTuple, get_args
 
 Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
@@ -47,6 +47,21 @@ class Figure:
     reason: str | None = None
 
 
+SignalKind = Literal["turning", "red"]
+
+
+@dataclass(frozen=True)
+class Signal:
+    """A Turning point or a Red signal that fired, with its published rule."""
+
+    kind: SignalKind
+    name: str
+    label: str
+    rule: str
+    # The figures that made it fire, in words. None for a flag.
+    detail: str | None
+
+
 @dataclass(frozen=True)
 class Subnet:
     """One registration of a netuid. Both numbers together are its identity."""
@@ -55,6 +70,7 @@ class Subnet:
     registered_at: int
     name: str | None
     figures: dict[str, Figure]
+    signals: list[Signal] = field(default_factory=list)
 
     @property
     def identity(self) -> Identity:

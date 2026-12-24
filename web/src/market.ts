@@ -23,7 +23,8 @@ export type Quadrant = 'Turning up' | 'Strong' | 'Turning down' | 'Weak'
 
 export type Placed = { netuid: number; name: string; across: number; up: number; pool: number; held: Held[]; subnet: Subnet }
 
-/** A percentage of the price that leverage must hold before the map draws a line for it. */
+/** A percentage of the price that leverage must hold before the map draws a line for it. The Red signal
+ * "Held up by longs" starts at the same premium, in signals.py. */
 const HELD = 5
 
 type Spot = { across: number; up: number }

@@ -39,6 +39,10 @@
   grid-column: 4;
 }
 
+.items li > .signals {
+  grid-column: 2 / -1;
+}
+
 .items a {
   display: block;
   overflow: hidden;

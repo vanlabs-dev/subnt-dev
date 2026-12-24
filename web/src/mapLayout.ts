@@ -201,8 +201,10 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   ]
 
   const plain: Box[] = []
-  for (const { x, y, r, large, pin } of marks) {
-    const box = { x: x - r - 2, y: y - r - 2, w: 2 * r + 4, h: 2 * r + 4 }
+  for (const { x, y, r, large, pin, subnet } of marks) {
+    // The count of Red signals sticks out of a mark.
+    const out = subnet.red_signals?.length ? 9 : 2
+    const box = { x: x - r - out, y: y - r - out, w: 2 * (r + out), h: 2 * (r + out) }
     if (large || pin) claimed.push(box)
     else plain.push(box)
   }
@@ -213,7 +215,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     const value = signed(mark.pin === 'up' || mark.pin === 'down' ? mark.up : mark.across)
     const text = mark.pin ? `${mark.name} ${value}` : mark.name
     const w = labelWidth(text)
-    const gap = mark.r + (mark.pin ? 12 : 6)
+    const gap = mark.r + (mark.pin ? 12 : mark.subnet.red_signals?.length ? 10 : 6)
     const beside = [
       { x: mark.x + gap, y: mark.y + 4, anchor: 'start' as Anchor },
       { x: mark.x - gap, y: mark.y + 4, anchor: 'end' as Anchor },

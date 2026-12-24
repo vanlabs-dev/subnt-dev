@@ -13,7 +13,7 @@ async function openWatching(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('watchlist', JSON.stringify([64, 3, 12, 129].map((netuid) => ({ netuid }))))
   })
-  await open(page, '/', 'pass.json')
+  await open(page, '/?list=Watchlist', 'pass.json')
 }
 
 test('Screener with a Watchlist', async ({ page }) => {
@@ -147,7 +147,7 @@ test('a phone on its side keeps a map', async ({ page }) => {
 })
 
 test('the star in the name of a mark can be reached across other marks', async ({ page }) => {
-  await open(page, '/', 'pass.json')
+  await open(page, '/?list=Watchlist', 'pass.json')
   // In the thick of the cloud, straight to the star at the speed of a hand.
   await page.getByRole('link', { name: /^Chutes, / }).focus()
   const chutes = (await page.getByRole('link', { name: /^Chutes, / }).locator('.disc').boundingBox())!
@@ -163,7 +163,7 @@ test('the star in the name of a mark can be reached across other marks', async (
 })
 
 test('the star in the name of a mark can be reached and pressed', async ({ page }) => {
-  await open(page, '/', 'pass.json')
+  await open(page, '/?list=Watchlist', 'pass.json')
   await page.getByRole('link', { name: /^Teutonic, / }).hover()
   await page.locator('.tip .star').hover()
   await page.waitForTimeout(400)

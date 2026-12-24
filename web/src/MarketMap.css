@@ -112,6 +112,22 @@
   text-anchor: middle;
 }
 
+.map .reds .ring {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 1.5;
+}
+
+.map .reds .count {
+  fill: var(--warn);
+}
+
+.map .marks .reds text {
+  fill: var(--map);
+  font-size: 8px;
+  font-weight: 500;
+}
+
 .map .pin,
 .map .controls path {
   fill: none;
