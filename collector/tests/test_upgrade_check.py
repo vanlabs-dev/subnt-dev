@@ -116,6 +116,7 @@ def test_it_fails_without_the_review_or_the_fixture(repo, check, missing):
         (VERDICT | {"source": [OWNER_KEYS]}, "is not lines of a file at the new tag"),
         (VERDICT | {"source": ["pallets/gone.rs#L1"]}, "is not lines of a file at the new tag"),
         (VERDICT | {"expected": {}}, "contested: no `expected` value"),
+        (VERDICT | {"expected": {"64": None}}, "contested: no `expected` value"),
         (VERDICT | {"expected": {"64": 1}}, "contested, 64: expected 1, got 0"),
         (VERDICT | {"expected": {"999": 1}}, "contested, 999: expected 1, got no such figure"),
     ],
@@ -125,6 +126,17 @@ def test_it_fails_on_a_verdict_that_is_not_complete_or_not_true(repo, check, ver
     passed, output = check()
     assert not passed
     assert fault in output
+
+
+def test_it_fails_on_a_fixture_of_another_spec(repo, check, subtensor):
+    subtensor[603] = subtensor[602]
+    old = (repo.root / FIXTURE).read_bytes()
+    repo.commit(
+        "pr", {REVIEW: review(603), "collector/reviews/603.json": verdicts(contested=VERDICT)}
+    )
+    (repo.root / FIXTURE.replace("602", "603")).write_bytes(old)
+    repo.commit("pr", {})
+    assert check() == (False, "spec-603.json.gz was recorded at spec 602")
 
 
 def test_it_fails_when_the_fingerprint_does_not_match(repo, check):

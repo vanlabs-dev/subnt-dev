@@ -8,11 +8,17 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
-from conftest import FIXTURE, RECORDED_AT, RECORDED_BLOCK, figure, rows, storage, subnet
+from conftest import FIXTURE, RECORDED_AT, RECORDED_BLOCK, SCREEN_AT, figure, rows, storage, subnet
 from test_shapes import altered, own_metadata  # noqa: F401
 
 from collector import flow, kept, recompute, review, sources, specs, store, tags, wire
-from collector.collect import network_formulas, network_tables, subnet_formulas, subnet_tables
+from collector.collect import (
+    network_formulas,
+    network_tables,
+    run_pass,
+    subnet_formulas,
+    subnet_tables,
+)
 from collector.model import DAY_MS
 from collector.readings import Blank, SubnetReadings
 from collector.registry import READS
@@ -135,11 +141,11 @@ def test_the_tag_diff_sees_added_edited_and_removed_pallet_files():
 def merge_review(tmp_path, chain, monkeypatch):
     """Raise the Reviewed spec to 603 and start the collector on the same store."""
 
-    def run(until=RECORDED_AT + 1) -> None:
+    def run() -> None:
         monkeypatch.setattr(review, "REVIEWED_SPEC", 603)
         chain.requests.clear()
         with store.open_store(tmp_path / "store.sqlite3") as db:
-            recompute.run(db, "fix", until, lambda: None, lambda: RECORDED_AT)
+            recompute.run(db, "fix", lambda: None)
         assert chain.requests == []
 
     return run
@@ -178,12 +184,43 @@ def test_past_passes_get_the_formula_that_the_review_added(
     ) == [(1064, "ok")]
 
 
-def test_a_review_that_runs_out_of_time_goes_on_later(collect, upgrade, merge_review, tmp_path):
+def test_a_read_that_a_kept_pass_did_not_make_blanks_only_its_figure(
+    collect, upgrade, merge_review, monkeypatch, tmp_path
+):
     collect.run()
-    merge_review(until=RECORDED_AT)
-    assert rows(tmp_path, "SELECT count(*) FROM kept_reading") == [(1,)]
+    fixed = (*flow.FORMULAS["flow_rank"], Version(603, lambda subnet: subnet["new_read"]))
+    monkeypatch.setitem(flow.FORMULAS, "flow_rank", fixed)
     merge_review()
-    assert rows(tmp_path, "SELECT count(*) FROM kept_reading") == [(0,)]
+    found = (
+        "SELECT figure, status FROM figure WHERE netuid = 64"
+        " AND figure IN ('flow_rank', 'pool_tao')"
+    )
+    assert rows(tmp_path, found) == [("flow_rank", "blank"), ("pool_tao", "ok")]
+
+
+def test_a_past_pass_gets_the_same_windows_as_when_it_was_live(past, screen, monkeypatch, tmp_path):
+    """The passes after it, with other pools, must not count."""
+    monkeypatch.setattr(review, "REVIEWED_SPEC", 601)
+    past.price = lambda netuid, time_ms: netuid * 10**6 + time_ms // 10**7
+    past.clock.now = SCREEN_AT / 1000
+    screen.fill()
+    screen.live()
+    windows = (
+        "SELECT figure, value FROM figure WHERE netuid = 64 AND block = "
+        "(SELECT min(block) FROM pass WHERE origin = 'live')"
+        " AND (figure LIKE '%7d%' OR figure IN ('chain_buys', 'drawdown_90d'))"
+    )
+    before = rows(tmp_path, windows)
+    assert ("net_flow_7d", None) not in before
+    past.price = lambda netuid, time_ms: netuid * 10**8
+    for _ in range(3):
+        past.clock.now += 1800
+        with store.open_store(tmp_path / "store.sqlite3") as db:
+            run_pass(db, tmp_path, "abc", connect_factory=past.connect, now=lambda: past.clock.now)
+    monkeypatch.setattr(review, "REVIEWED_SPEC", 602)
+    with store.open_store(tmp_path / "store.sqlite3") as db:
+        recompute.run(db, "fix", lambda: None)
+    assert rows(tmp_path, windows) == before
 
 
 def test_the_kept_readings_hold_no_account(collect, upgrade, tmp_path):
@@ -318,6 +355,6 @@ def test_a_break_on_another_reading_marks_nothing(past, screen, monkeypatch):
 
 
 def test_every_declared_break_is_one_that_a_window_reads():
-    made_from = {name for _, names in review.WINDOWS.values() for name in names}
+    made_from = {n for days, names in review.WINDOWS.values() if days in (7, 30) for n in names}
     for one in review.BREAKS:
         assert one["figure"] in made_from and one["spec"] <= review.REVIEWED_SPEC

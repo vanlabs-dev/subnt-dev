@@ -14,28 +14,19 @@ from collector.collect import assemble
 log = logging.getLogger(__name__)
 
 
-def run(
-    db: sqlite3.Connection,
-    commit: str,
-    until: float,
-    beat: Callable[[], None],
-    now: Callable[[], float],
-) -> None:
-    """Oldest pass first, since a window reads the pass at its start. Stops at the time `until`."""
-    blocks = store.kept_blocks(db, review.REVIEWED_SPEC)
-    done = 0
-    for block in blocks:
-        if now() >= until:
-            break
+def run(db: sqlite3.Connection, commit: str, beat: Callable[[], None]) -> None:
+    """Oldest pass first, since a window reads the pass at its start.
+
+    This runs at startup, before any live pass compares itself with one of these.
+    """
+    for block in store.kept_blocks(db, review.REVIEWED_SPEC):
         beat()
         try:
             _recompute(db, block, commit)
-            done += 1
+            log.info("worked out the pass at block %d again, after its review", block)
         except Exception:
-            # Its figures stay unreviewed, and the next start or slot tries again.
+            # Its figures stay unreviewed, and the next start tries again.
             log.exception("could not work out the pass at block %d again", block)
-    if blocks:
-        log.info("reviewed: worked out %d of %d passes again", done, len(blocks))
 
 
 def _recompute(db: sqlite3.Connection, block: int, commit: str) -> None:

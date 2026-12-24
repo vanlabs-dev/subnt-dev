@@ -173,7 +173,7 @@ In `collector/`, for an upgrade from spec 602 to 603:
 5. Run `uv run write-fingerprint tests/fixtures/spec-603.json.gz`, raise `reviewed_spec` in `src/collector/review.json`, and commit.
 6. Run `uv run python checks/upgrade.py main HEAD`.
 
-After the merge, the collector works out the figures of every pass since the upgrade again, from what those passes read.
+After the merge, the collector works out the figures of every pass since the upgrade again, from what those passes read. A reading they lack stays blank there.
 
 </details>
 

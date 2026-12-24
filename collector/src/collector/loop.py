@@ -45,7 +45,6 @@ def run_loop(
         until = (now() // SLOT_SECONDS + 1) * SLOT_SECONDS - SPARE_SECONDS
         if now() >= until:
             return
-        recompute.run(db, commit, until, beat, now)
         try:
             backfill.run(db, commit, until, beat, now, connect_factory)
         except Exception:
@@ -74,6 +73,9 @@ def run_loop(
     (data / "health.json").unlink(missing_ok=True)
     with store.open_store(data / "store.sqlite3") as db:
         show_health(idle=True)
+        recompute.run(db, commit, beat)
+        # A review changes what the next diff starts from.
+        specs.watch_tags(db, get_tag_diff)
         while True:
             # Health stays idle: a deploy may cut a backfill short, and nothing is lost.
             fill(db)

@@ -12,6 +12,9 @@ from collections.abc import Callable, Iterable
 TREE = "https://api.github.com/repos/RaoFoundation/subtensor/git/trees/v{}?recursive=1"
 TIMEOUT = 30
 
+# Where the code behind a chain value is. The rest is tests, tools and the node.
+FOLDERS = ("pallets/", "primitives/")
+
 
 class NoTag(Exception):
     """Subtensor has no tag for this Spec yet."""
@@ -35,13 +38,13 @@ def fetch_files(spec: int) -> dict[str, str]:
 def changed_paths(
     old: int, new: int, files: Callable[[int], dict[str, str]] = fetch_files
 ) -> list[str]:
-    """The pallet files that were added, edited or removed between two Specs."""
+    """The source files that were added, edited or removed between two Specs."""
     after = files(new)  # First: it is the one that may not exist yet.
     before = files(old)
     return sorted(
         path
         for path in before.keys() | after.keys()
-        if path.startswith("pallets/") and before.get(path) != after.get(path)
+        if path.startswith(FOLDERS) and before.get(path) != after.get(path)
     )
 
 

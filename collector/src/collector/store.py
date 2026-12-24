@@ -369,8 +369,10 @@ def network_changes(
     ).fetchall()
 
 
-def taxed_pools(db: sqlite3.Connection, first: int) -> dict[Identity, list[tuple[int, int, int]]]:
-    """How the pool tax met each pool, in the passes from block `first` on.
+def taxed_pools(
+    db: sqlite3.Connection, first: int, before: int
+) -> dict[Identity, list[tuple[int, int, int]]]:
+    """How the pool tax met each pool, in the passes from block `first` up to `before`.
 
     A subnet has a row for each tax rate: the rate, the sum of its pool TAO, and the passes.
     """
@@ -378,10 +380,10 @@ def taxed_pools(db: sqlite3.Connection, first: int) -> dict[Identity, list[tuple
     for netuid, registered_at, *row in db.execute(
         "SELECT f.netuid, f.registered_at, n.value, sum(f.value), count(*)"
         " FROM network_figure n CROSS JOIN figure f USING (block)"
-        " WHERE n.figure = 'pool_tax_bps' AND f.figure = 'pool_tao' AND block >= ?"
+        " WHERE n.figure = 'pool_tax_bps' AND f.figure = 'pool_tao' AND block >= ? AND block < ?"
         " AND n.value IS NOT NULL AND f.value IS NOT NULL"
         " GROUP BY f.netuid, f.registered_at, n.value",
-        (first,),
+        (first, before),
     ):
         pools.setdefault((netuid, registered_at), []).append(tuple(row))
     return pools

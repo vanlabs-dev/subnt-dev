@@ -57,7 +57,7 @@ def verdict_faults(figure: str, verdict: dict | None, files: dict[str, str]) -> 
         found = LINES.fullmatch(source)
         if not found or found[1] not in files:
             faults.append(f"{figure}: {source} is not lines of a file at the new tag")
-    if not verdict.get("expected"):
+    if all(value is None for value in (verdict.get("expected") or {}).values()):
         faults.append(f"{figure}: no `expected` value in the fixture")
     return faults
 
@@ -73,7 +73,7 @@ def run_change(tree: str, spec: int) -> list[str]:
         code = "from collector.cli import check_review; check_review()"
         done = subprocess.run(
             [sys.executable, "-c", code, str(spec), "--collector", root],
-            env=os.environ | {"PYTHONPATH": str(root / "src")},
+            env={"PATH": os.environ["PATH"], "HOME": folder, "PYTHONPATH": str(root / "src")},
             capture_output=True,
             text=True,
         )
@@ -95,14 +95,13 @@ def main() -> None:
     needed = [f"collector/reviews/{new}.json", f"collector/tests/fixtures/spec-{new}.json.gz"]
     if missing := [path for path in needed if not has(after, path)]:
         finish([f"{path}: missing" for path in missing], "")
-    # A change cannot take a figure out of the check by an edit of its own map.
+    # Both maps, so that a change cannot take a figure out of the check by an edit of its own.
     path_maps = [read(tree, f"{PACKAGE}/paths.json") for tree in (before, after)]
     files = tags.fetch_files(new)
     changed = tags.changed_paths(
         old, new, lambda spec: files if spec == new else tags.fetch_files(spec)
     )
-    known = {figure for figures in path_maps[1].values() for figure in figures}
-    flagged = known & {f for path_map in path_maps for f in tags.affected(path_map, changed)}
+    flagged = {f for path_map in path_maps for f in tags.affected(path_map, changed)}
     verdicts = read(after, needed[0]).get("verdicts", {})
     faults = [
         fault

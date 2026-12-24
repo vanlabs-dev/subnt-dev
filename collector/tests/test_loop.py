@@ -8,9 +8,10 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from conftest import Stopped, subnet
+from conftest import Stopped, rows, subnet
 from jsonschema import Draft202012Validator
 from PIL import Image
+from test_shapes import altered, own_metadata  # noqa: F401
 
 from collector.chain import ENDPOINTS
 from collector.document import SCHEMA
@@ -343,3 +344,16 @@ def test_failed_chain_read_blanks_its_figure_and_the_pass_counts(collector, chai
     assert len(collector.dials) == 1
     figures = subnet(collector.read("pass.json"), 64)["figures"]
     assert (figures["pool_tao"]["status"], figures["alpha_price"]["status"]) == ("ok", "blank")
+
+
+def test_a_review_is_applied_at_startup_before_any_pass(collector, chain, monkeypatch):
+    chain.responses = altered(chain.responses, "", "")
+    collector.run("18:59:50", "19:01:00")
+    marks = "SELECT DISTINCT status FROM figure WHERE value IS NOT NULL"
+    assert rows(collector.data, marks) == [("unreviewed",)]
+
+    monkeypatch.setattr("collector.review.REVIEWED_SPEC", 603)
+    collector.dials.clear()
+    collector.run("19:05:00", "19:06:00")
+    assert rows(collector.data, marks) == [("ok",)]
+    assert collector.dials == []

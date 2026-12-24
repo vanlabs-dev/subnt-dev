@@ -565,5 +565,28 @@
  ],
  "pallets/swap/src/pallet/swap_step.rs": [
   "buy_depth"
+ ],
+ "primitives/safe-math/src/": [
+  "alpha_price",
+  "buy_depth",
+  "leverage_out",
+  "long_held_premium",
+  "owner_exit_drop",
+  "owner_free_alpha_high",
+  "sell_depth",
+  "sell_supply",
+  "short_held_discount"
+ ],
+ "primitives/share-pool/src/": [
+  "owner_alpha",
+  "owner_exit_drop",
+  "owner_free",
+  "owner_free_alpha_high",
+  "owner_lock_perpetual",
+  "owner_locked",
+  "owner_locked_alpha",
+  "owner_locked_share",
+  "owner_unlock_30d",
+  "owner_unlock_7d"
  ]
 }

@@ -51,7 +51,7 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
         start = store.block_near(db, taken.time_ms - days * DAY_MS, REACH_MS)
         starts[days] = start
         before = {name: store.values_in(db, name, start) for name in AT_START}
-        taxed = {} if start is None else store.taxed_pools(db, start)
+        taxed = {} if start is None else store.taxed_pools(db, start, taken.block)
         for subnet in taken.subnets:
             change = _change(subnet, before["alpha_price"], days)
             figures = {

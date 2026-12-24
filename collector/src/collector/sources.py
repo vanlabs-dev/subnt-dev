@@ -33,7 +33,9 @@ MISC = _in(SUBTENSOR, "utils/misc")
 LOCK = _in(SUBTENSOR, "staking/lock")
 COINBASE = _in(SUBTENSOR, "coinbase/run_coinbase")
 GATES = _in(SUBTENSOR, "rpc_info/flow_info", "coinbase/subnet_emissions", "coinbase/credited_flow")
-BALANCER = _in(SWAP, "impls", "balancer")
+# The arithmetic that the pools and the stake shares use.
+MATH = "primitives/safe-math/src/"
+BALANCER = (*_in(SWAP, "impls", "balancer"), MATH)
 FEES = _in(SWAP, "mod", "impls", "swap_step")
 LENDING_VIEWS = _in(LENDING, "views", "params")
 RESERVES = (
@@ -84,7 +86,11 @@ SOURCES: dict[str, tuple[str, ...]] = {
         *_in(SUBTENSOR, "staking/recycle_alpha"),
     ),
     "owners": (*SUBNET, *LOCK, *_in(SUBTENSOR, "swap/swap_coldkey", "subnets/leasing")),
-    "owner_stake": (*LOCK, *_in(SUBTENSOR, "rpc_info/stake_info", "staking/stake_utils")),
+    "owner_stake": (
+        *LOCK,
+        *_in(SUBTENSOR, "rpc_info/stake_info", "staking/stake_utils"),
+        "primitives/share-pool/src/",
+    ),
     "lock_decays": LOCK,
     "emission_on": GATES,
     "transfers_on": _in(SUBTENSOR, "staking/move_stake"),

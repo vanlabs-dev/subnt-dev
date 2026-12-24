@@ -103,7 +103,7 @@ def check_review() -> None:
     args = parser.parse_args()
 
     fixture = args.collector / f"tests/fixtures/spec-{args.spec}.json.gz"
-    faults = verify.committed_faults(fixture)
+    faults = verify.committed_faults(fixture, args.spec)
     faults += verify.review_faults(fixture, args.collector / f"reviews/{args.spec}.json")
     if faults:
         sys.exit("\n".join(faults))

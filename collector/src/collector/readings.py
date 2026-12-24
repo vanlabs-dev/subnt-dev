@@ -35,6 +35,9 @@ class Readings:
 
     def whole(self, name: str) -> Any:
         """A whole reading. One that failed raises Blank."""
+        if name not in self.results:
+            # A kept pass from before the registry had this read.
+            raise Blank("This pass did not read what this figure needs.")
         return _read(self.results[name])
 
 

@@ -15,8 +15,10 @@ from collector.model import Pass
 from collector.review import PATHS
 
 
-def committed_faults(fixture: Path) -> list[str]:
-    """Whether the fingerprint and the path map are those of the code, at the fixture's Spec."""
+def committed_faults(fixture: Path, spec: int) -> list[str]:
+    """Whether the fixture is of the Spec, and the code gives the committed files."""
+    if (found := wire.readings(fixture).spec) != spec:
+        return [f"{fixture.name} was recorded at spec {found}"]
     faults = []
     if shapes.fingerprint(wire.runtime(fixture)) != shapes.FINGERPRINT:
         faults.append(f"fingerprint.json does not match the registry and {fixture.name}")
