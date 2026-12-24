@@ -2,6 +2,16 @@
 
 The owner runs these steps by hand, as root. Nothing here is applied by a deploy (ADR 0006).
 
+## Before you start
+
+Docker ignores the memory limits of the containers when the kernel has them off, as Raspberry Pi OS does. This must print `memory`:
+
+```sh
+grep -o memory /sys/fs/cgroup/cgroup.controllers
+```
+
+If it does not, add ` cgroup_enable=memory cgroup_memory=1` to the end of the one line in `/boot/firmware/cmdline.txt`, and reboot.
+
 ## 1. Folders
 
 Everything the platform keeps is in `/srv/subnt-dev/`. The `collector` runs as user 10001. The rest belongs to root.

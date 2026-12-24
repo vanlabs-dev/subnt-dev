@@ -7,7 +7,7 @@
 A subnet screener that reads its figures straight from the chain, and says so when it cannot trust one.
 
 [![CI](https://github.com/vanlabs-dev/subnt-dev/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/vanlabs-dev/subnt-dev/actions/workflows/main.yml)
-[![Status](https://img.shields.io/badge/status-v1%20built%2C%20not%20live-orange?style=flat-square)](https://github.com/vanlabs-dev/subnt-dev/issues/39)
+[![Site](https://img.shields.io/badge/site-subnt.dev-2EAD33?style=flat-square)](https://subnt.dev)
 
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](collector/.python-version)
 [![Bittensor SDK](https://img.shields.io/badge/Bittensor%20SDK-11.3-111111?style=flat-square)](collector/pyproject.toml)
@@ -43,7 +43,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 ## Status
 
 > [!NOTE]
-> **Works today**, on your own machine:
+> **Live** at [subnt.dev](https://subnt.dev), and on your own machine:
 >
 > - The collector, with 90 days of history and gap filling.
 > - The **Screener**: the **Market map**, with a line to where a subnet would sit without its leverage, under the **Network band**, beside search and your **Watchlist**.
@@ -60,14 +60,14 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - An hourly **Cross-check** with TaoStats, when there is a key. A figure they disagree on keeps its value and gets a mark with both values and the block.
 > - **Liquidation ratio** and **Revenue** of 30 days, from TaoStats. After a day with no answer, a chain estimate takes over and gets a mark.
 >
-> - Both containers. A host deploys each commit of `main` by itself, and goes back when one is not healthy.
-> - The upload of each pass to a public bucket, and the build of the public site that reads it.
+> - Both containers, on a Raspberry Pi 5. The host deploys each commit of `main` by itself, and goes back when one is not healthy.
+> - The public site, which reads each pass from a public bucket.
 >
-> **Not live yet:** no host runs it, and the public site has no address. Both wait for the [install steps](host/README.md). The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> **Next:** the last [go-live checks](https://github.com/vanlabs-dev/subnt-dev/issues/71), and the start of **Grokbot**. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 
-The collector takes a **Pass**: one reading of every subnet at one block. It stores the pass, works out the figures and writes one JSON file. The web app is static files that read that JSON, so a visitor never touches the store. Dashed lines are built, and wait for a host and a public address.
+The collector takes a **Pass**: one reading of every subnet at one block. It stores the pass, works out the figures and writes one JSON file. The web app is static files that read that JSON, so a visitor never touches the store. The dashed line is built, and waits for the owner to start **Grokbot**.
 
 ```mermaid
 flowchart LR
@@ -77,10 +77,9 @@ flowchart LR
   collector --> json["Pass JSON<br/>checked against a schema"]
   json --> web["Web app<br/>React, static files"]
   taostats["TaoStats"] -->|"cross-check and two figures"| collector
-  json -.-> r2["Cloudflare R2"]
-  r2 -.-> site["Public site<br/>on Vercel"]
-  json -.-> edge["Edge<br/>private tailnet"]
-  store -.-> edge
+  json --> site["Public site<br/>Cloudflare R2 and Vercel"]
+  json --> edge["Edge<br/>private tailnet"]
+  store --> edge
   edge -.-> grokbot["Grokbot<br/>three Routines"]
 ```
 
