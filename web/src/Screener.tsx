@@ -4,7 +4,7 @@ import { useDelayed } from './delay.ts'
 import { LARGEST } from './mapLayout.ts'
 import { MarketMap } from './MarketMap.tsx'
 import type { Held } from './market.ts'
-import type { Subnet } from './pass.ts'
+import type { Pass, Subnet } from './pass.ts'
 import { Rail } from './Rail.tsx'
 import { Sheet, type Snap } from './Sheet.tsx'
 import { useUpAxis } from './useUpAxis.ts'
@@ -16,8 +16,11 @@ const REST = { on: 110, off: 320 }
 /** On a window this low, the sheet starts lowered and covers the map when it opens. Also in Screener.css. */
 const SHORT = 600
 
+const NONE: Subnet[] = []
+
 /** The front page: the Market map beside the lists. */
-export function Screener({ subnets }: { subnets: Subnet[] }) {
+export function Screener({ pass }: { pass: Pass }) {
+  const { subnets = NONE } = pass
   const { axis, has, pick, placed } = useUpAxis(subnets)
   const unplaced = subnets.length - placed.length
   const [snap, setSnap] = useState<Snap>(() => (innerHeight < SHORT ? 'low' : 'half'))
@@ -42,7 +45,7 @@ export function Screener({ subnets }: { subnets: Subnet[] }) {
       {/* First, so that the keyboard reaches search before the marks. */}
       <Sheet snap={snap} onSnap={setSnap}>
         <Rail
-          subnets={subnets}
+          pass={pass}
           axis={axis}
           onPoint={onPoint}
           onLeave={onLeave}

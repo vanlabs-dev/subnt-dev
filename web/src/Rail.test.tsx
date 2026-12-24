@@ -140,7 +140,7 @@ test('every item has a mini chart, and a tab with no data says so', async () => 
   for (const item of found) expect(within(item).getByRole('img', { name: 'Price, 30 days' })).toBeTruthy()
 
   // A pass JSON from before the signals.
-  await open('/', { ...passJson, subnets: [{ netuid: 64, name: 'Chutes' }] })
+  await open('/', { ...passJson, changes_since: undefined, subnets: [{ netuid: 64, name: 'Chutes' }] })
   for (const tab of ['Turning', 'Red signals', 'Changes']) {
     fireEvent.click(rail().getByRole('radio', { name: tab }))
     expect(rail().getByText(`${tab}: no data yet.`)).toBeTruthy()
@@ -163,6 +163,41 @@ test('Red signals are ordered by count, and each rule is behind "Why?"', async (
   const first = within(rail().getAllByRole('listitem')[0])
   expect(first.getByText('Detail b', { exact: false })).toBeTruthy()
   expect(first.getByText('Why?').closest('details')?.textContent).toContain('Label b: Rule b.')
+})
+
+test('the Changes tab lists the owner and Red signals, then settings and leverage, then the rest', async () => {
+  const change = (order: number, label: string, red = false) => ({ order, label, detail: `Detail ${label}`, red })
+  const subnets = [
+    { netuid: 1, name: 'One', changes: [change(2, 'Renamed')] },
+    { netuid: 2, name: 'Two', changes: [change(1, 'Short opened')] },
+    { netuid: 3, name: 'Three', changes: [change(0, 'Contested: set', true), change(2, 'Renamed')] },
+    { netuid: 4, name: 'Four', changes: [] },
+  ]
+  const setting = { label: 'Short cap', old: '10%', new: '20%', time: '2026-12-23T18:00:00Z' }
+  const body = { ...passJson, subnets, changes_since: '2026-12-22T19:00:00Z', parameter_changes: [setting], last_parameter_change: setting }
+  await open('/?list=Changes', body)
+  expect(rail().getByRole('radio', { name: 'Changes 3' })).toBeTruthy()
+  const text = screen.getByRole('complementary', { name: 'Lists' }).textContent!
+  const places = ['What changed since', 'Three', 'Short cap 10% to 20%', 'Two', 'One'].map((words) => text.indexOf(words))
+  expect(places).not.toContain(-1)
+  expect(places).toEqual([...places].sort((a, b) => a - b))
+  expect(rail().getByText('Contested: set').className).toBe('red')
+  expect(rail().getByText('Short opened').className).not.toBe('red')
+  expect(screen.getByRole('group', { name: 'Last change' }).textContent).toBe('Last change: Short cap20% was 10%')
+
+  await open('/', { ...body, subnets: [], parameter_changes: [] })
+  fireEvent.click(rail().getByRole('radio', { name: 'Changes' }))
+  expect(rail().getByText(/^Nothing changed since/)).toBeTruthy()
+  // A setting that changed longer ago stays in view.
+  expect(rail().getByText('Last setting that changed before that:')).toBeTruthy()
+  expect(rail().getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Short cap 10% to 20%2026-12-23 18:00 UTC'])
+
+  await open('/sn/3', body)
+  const own = screen.getByRole('heading', { name: /^Changed since/ }).parentElement!
+  expect(within(own).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Contested: setDetail Contested: set',
+    'RenamedDetail Renamed',
+  ])
 })
 
 test('the map counts the Red signals of a subnet, and its page says why it is listed', async () => {

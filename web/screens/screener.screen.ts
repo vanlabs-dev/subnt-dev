@@ -28,6 +28,12 @@ test('Red signals', async ({ page }, { project }) => {
   await expect(page).toHaveScreenshot('red-signals.png')
 })
 
+test('Changes', async ({ page }, { project }) => {
+  test.skip(project.name === '390', 'the phone layout has its own tests')
+  await open(page, '/?list=Changes', 'pass.json')
+  await expect(page).toHaveScreenshot('changes.png')
+})
+
 test('Screener on an older pass JSON', async ({ page }) => {
   await open(page, '/', 'pass-older.json')
   await expect(page).toHaveScreenshot('screener-older.png')

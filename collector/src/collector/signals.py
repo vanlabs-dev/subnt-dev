@@ -7,12 +7,14 @@ are in flags.py.
 
 import math
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
-from collector import store
+from collector import outflows, store
 from collector.flags import EMISSION_BURN_ABOVE
 from collector.model import BLOCKS_PER_DAY, DAY_MS, Pass, Signal, SignalKind, Subnet
+from collector.outflows import Outflow
 from collector.windows import REACH_MS
 
 # A Turning point needs a trend, so a younger subnet gets none.
@@ -26,6 +28,8 @@ GATE_RISE = 0.2
 SHORT_CAP_USED = 90
 LONG_HELD_PREMIUM = 5
 PRUNE_RANK = 10
+OWNER_SOLD_SHARE = 5
+OWNER_SOLD_DAYS = 7
 GATE_FLOOR = 0.9
 
 # The figures that a rule compares with the pass of about 24 hours ago.
@@ -35,8 +39,12 @@ DAY_AGO = ("flow_rank", "gate_multiplier")
 class Values:
     """A subnet's figures as numbers, now and about 24 hours ago. A blank one is None."""
 
-    def __init__(self, subnet: Subnet, day_ago: dict[str, float | None]) -> None:
+    def __init__(
+        self, subnet: Subnet, day_ago: dict[str, float | None], outflows: Sequence[Outflow] = ()
+    ) -> None:
         self._figures, self._day_ago = subnet.figures, day_ago
+        # The Owner outflows of the last days, up to the last that Owner sold holds for.
+        self.outflows = outflows
 
     def now(self, name: str) -> float | None:
         value = self._figures[name].value
@@ -115,6 +123,19 @@ def _gate_fell(values: Values) -> str | None:
         return None
     then, now = gates
     return _gate(then, now) if now < GATE_FLOOR <= then else None
+
+
+def is_owner_sold(outflow: Outflow) -> bool:
+    return outflow.reached_pool and round(outflow.pool_share, 6) >= OWNER_SOLD_SHARE
+
+
+def _owner_sold(values: Values) -> str | None:
+    sold = [one for one in values.outflows if is_owner_sold(one)]
+    if not sold:
+        return None
+    most = max(sold, key=lambda one: one.pool_share)
+    day = datetime.fromtimestamp(most.time_ms / 1000, UTC).date()
+    return f"{most.pool_share:.0f}% of the pool on {day}"
 
 
 def _flag(name: str) -> Callable[[Values], str | None]:
@@ -215,6 +236,14 @@ RULES: dict[str, Rule] = {
         f"The Gate multiplier was {GATE_FLOOR} or more 24 hours ago and is lower now.",
         _gate_fell,
     ),
+    "owner_sold": Rule(
+        "red",
+        "Owner sold",
+        f"Alpha worth {OWNER_SOLD_SHARE}% of the pool or more left the owner's coldkey in 24 hours,"
+        " and the pool took in at least half of it."
+        f" It holds for {OWNER_SOLD_DAYS} days.",
+        _owner_sold,
+    ),
 }
 
 
@@ -229,10 +258,16 @@ def evaluate(values: Values, days_old: float) -> list[Signal]:
 
 
 def add_signals(db: sqlite3.Connection, taken: Pass) -> None:
-    """Add what fired to each subnet of a live pass that has its window figures."""
+    """Add what fired to each subnet of a live pass that is stored with its window figures."""
+    held_from = taken.time_ms - OWNER_SOLD_DAYS * DAY_MS
+    # A day more, for an outflow that began before.
+    recent_outflows = outflows.read(db, taken, held_from - DAY_MS)
     start = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
     before = {name: store.values_in(db, name, start) for name in DAY_AGO}
     for subnet in taken.subnets:
         day_ago = {name: values.get(subnet.identity) for name, values in before.items()}
         days_old = (taken.block - subnet.registered_at) / BLOCKS_PER_DAY
-        subnet.signals.extend(evaluate(Values(subnet, day_ago), days_old))
+        recent = [
+            one for one in recent_outflows.get(subnet.identity, []) if one.time_ms >= held_from
+        ]
+        subnet.signals.extend(evaluate(Values(subnet, day_ago, recent), days_old))

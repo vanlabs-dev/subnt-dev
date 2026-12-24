@@ -272,8 +272,8 @@ def test_store_keeps_the_pass_and_every_figure_with_its_status(chain, collect):
         (4531295, "pool_tao", None, "blank"),
         (4531295, "short_rate", 28.99, "ok"),
     ]
-    # Three inputs of later figures are stored too.
-    figures = len(subnet(document, 64)["figures"]) + len(subnet(document, 64)["flags"]) + 3
+    # Six inputs of later figures are stored too.
+    figures = len(subnet(document, 64)["figures"]) + len(subnet(document, 64)["flags"]) + 6
     assert rows(collect, "SELECT count(*) FROM figure") == [(142 * figures,)]
     assert rows(
         collect,
@@ -291,7 +291,7 @@ def test_store_is_wal_and_tracks_its_migration(collect):
     collect.run()  # A second start must not apply the migration again.
 
     assert rows(collect, "PRAGMA journal_mode") == [("wal",)]
-    assert rows(collect, "PRAGMA user_version") == [(6,)]
+    assert rows(collect, "PRAGMA user_version") == [(7,)]
     assert rows(collect, "SELECT count(*) FROM pass") == [(1,)]
 
 

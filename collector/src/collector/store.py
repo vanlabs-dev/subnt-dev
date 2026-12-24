@@ -5,7 +5,7 @@ from contextlib import closing
 from importlib.resources import files
 from pathlib import Path
 
-from collector.model import BlockEvents, Gap, Identity, Pass
+from collector.model import BlockEvents, Event, Gap, Identity, LeverageEvent, OwnerEvent, Pass
 
 SLOT_MS = 30 * 60 * 1000
 
@@ -63,6 +63,12 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
         "INSERT INTO network_figure (figure, block, value, status, reason) VALUES (?, ?, ?, ?, ?)",
         [(name, taken.block, f.value, f.status, f.reason) for name, f in taken.network.items()],
     )
+    if slot_ms is not None:
+        fill_slot(db, slot_ms, taken.block)
+
+
+def save_signals(db: sqlite3.Connection, taken: Pass) -> None:
+    """Store what fired in a stored pass, in the caller's transaction."""
     db.executemany(
         "INSERT INTO signal (netuid, registered_at, kind, name, block, detail)"
         " VALUES (?, ?, ?, ?, ?, ?)",
@@ -72,8 +78,6 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
             for fired in s.signals
         ],
     )
-    if slot_ms is not None:
-        fill_slot(db, slot_ms, taken.block)
 
 
 def save_events(db: sqlite3.Connection, events: BlockEvents) -> None:
@@ -82,7 +86,23 @@ def save_events(db: sqlite3.Connection, events: BlockEvents) -> None:
     db.executemany(
         "INSERT OR REPLACE INTO gamma_event (block, position, event, netuid, target, tao)"
         " VALUES (?, ?, ?, ?, ?, ?)",
-        [(block, *event) for block, found in events.items() for event in found],
+        [
+            (block, *event)
+            for block, found in events.items()
+            for event in found
+            if isinstance(event, Event)
+        ],
+    )
+    others = [event for found in events.values() for event in found]
+    db.executemany(
+        "INSERT OR REPLACE INTO owner_event (block, position, netuid, kind, alpha)"
+        " VALUES (?, ?, ?, ?, ?)",
+        [event for event in others if isinstance(event, OwnerEvent)],
+    )
+    db.executemany(
+        "INSERT OR REPLACE INTO leverage_event"
+        " (block, position, netuid, kind, pool_share, price_change) VALUES (?, ?, ?, ?, ?, ?)",
+        [event for event in others if isinstance(event, LeverageEvent)],
     )
 
 
@@ -186,6 +206,90 @@ def values_in(
         (figure, block),
     )
     return {(netuid, registered_at): value for netuid, registered_at, value in found}
+
+
+def names_in(db: sqlite3.Connection, block: int) -> dict[Identity, str | None]:
+    """The name of each subnet in the pass at a block."""
+    found = db.execute(
+        "SELECT netuid, registered_at, name FROM subnet_pass WHERE block = ?", (block,)
+    )
+    return {(netuid, registered_at): name for netuid, registered_at, name in found}
+
+
+def time_of(db: sqlite3.Connection, block: int) -> int:
+    return db.execute("SELECT time_ms FROM pass WHERE block = ?", (block,)).fetchone()[0]
+
+
+def holdings(
+    db: sqlite3.Connection, block: int, since_ms: int
+) -> dict[Identity, list[tuple[int, int, int, int]]]:
+    """For each subnet of the pass at a block, the block, time, owner's alpha and Pool alpha of each
+    pass from a time on, oldest first. A pass with either blank is left out."""
+    held: dict[Identity, list[tuple[int, int, int, int]]] = {}
+    # CROSS JOIN makes SQLite go by subnet, where the key holds one figure's blocks in order.
+    for netuid, registered_at, *row in db.execute(
+        "SELECT s.netuid, s.registered_at, o.block, p.time_ms, o.value, a.value"
+        " FROM subnet_pass s CROSS JOIN figure o CROSS JOIN figure a CROSS JOIN pass p"
+        " WHERE s.block = :block AND o.netuid = s.netuid AND o.registered_at = s.registered_at"
+        " AND o.figure = 'owner_alpha' AND o.value IS NOT NULL"
+        " AND o.block BETWEEN (SELECT min(block) FROM pass WHERE time_ms >= :since) AND :block"
+        " AND a.netuid = o.netuid AND a.registered_at = o.registered_at"
+        " AND a.figure = 'pool_alpha' AND a.block = o.block AND a.value IS NOT NULL"
+        " AND p.block = o.block ORDER BY s.netuid, o.block",
+        {"block": block, "since": since_ms},
+    ):
+        held.setdefault((netuid, registered_at), []).append(tuple(row))
+    return held
+
+
+def owner_events(db: sqlite3.Connection, after: int) -> dict[int, list[OwnerEvent]]:
+    """What the owners did after a block, by netuid."""
+    found: dict[int, list[OwnerEvent]] = {}
+    for row in db.execute(
+        "SELECT block, position, netuid, kind, alpha FROM owner_event WHERE block > ?", (after,)
+    ):
+        found.setdefault(row[2], []).append(OwnerEvent(*row))
+    return found
+
+
+def owner_changes(db: sqlite3.Connection) -> dict[int, list[int]]:
+    """The blocks where each netuid got another owner."""
+    found: dict[int, list[int]] = {}
+    for netuid, block in db.execute("SELECT netuid, block FROM owner_event WHERE kind = 'changed'"):
+        found.setdefault(netuid, []).append(block)
+    return found
+
+
+def leverage_events(db: sqlite3.Connection, after: int) -> dict[int, list[LeverageEvent]]:
+    """The Buying longs and shorts that opened or closed after a block, by netuid."""
+    found: dict[int, list[LeverageEvent]] = {}
+    for row in db.execute(
+        "SELECT block, position, netuid, kind, pool_share, price_change FROM leverage_event"
+        " WHERE block > ?",
+        (after,),
+    ):
+        found.setdefault(row[2], []).append(LeverageEvent(*row))
+    return found
+
+
+def network_changes(
+    db: sqlite3.Connection, figures: tuple[str, ...], since_ms: int
+) -> list[tuple[str, int, float, float]]:
+    """Each change of a network figure since a time, newest first.
+
+    A row is its name, the time of the pass that saw it, and the value before and after. A blank
+    between two values is no change.
+    """
+    marks = ", ".join("?" * len(figures))
+    return db.execute(
+        "SELECT figure, time_ms, old, value FROM ("
+        " SELECT figure, time_ms, value,"
+        " lag(value) OVER (PARTITION BY figure ORDER BY block) AS old"
+        f" FROM network_figure JOIN pass USING (block) WHERE figure IN ({marks})"
+        " AND value IS NOT NULL AND time_ms >= ?)"
+        " WHERE old <> value ORDER BY time_ms DESC, figure",
+        (*figures, since_ms),
+    ).fetchall()
 
 
 def taxed_pools(db: sqlite3.Connection, first: int) -> dict[Identity, list[tuple[int, int, int]]]:

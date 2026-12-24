@@ -1,12 +1,14 @@
 """The pass JSON: the contract between the collector and the app."""
 
 import json
+from dataclasses import asdict
 from datetime import datetime
 from importlib.resources import files
 from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from collector.changes import ChangeList, ParameterChange
 from collector.files import utc_stamp
 from collector.flags import FLAGS
 from collector.model import CHARTED, INPUTS, PRECEDENCE, RAO, Figure, Pass, SignalKind, Subnet
@@ -21,7 +23,9 @@ SCALED = (*CHARTED, "tao_usd")
 SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
 
-def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str, Any]:
+def build(
+    taken: Pass, history: History, registered: dict[int, int], changed: ChangeList
+) -> dict[str, Any]:
     """The pass as JSON data. `registered` holds the time in ms of each registration block read.
 
     Raises when it does not match the schema.
@@ -39,6 +43,9 @@ def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str
             for step, slots in history.slots.items()
         },
         "network": _figures(taken.network),
+        "changes_since": _stamp(changed.since_ms),
+        "parameter_changes": [_parameter(change) for change in changed.parameters],
+        "last_parameter_change": changed.last_parameter and _parameter(changed.last_parameter),
         "subnets": [
             {
                 "netuid": subnet.netuid,
@@ -51,6 +58,7 @@ def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str
                 "flags": _figures({name: subnet.figures[name] for name in FLAGS}),
                 "turning_points": _signals(subnet, "turning"),
                 "red_signals": _signals(subnet, "red"),
+                "changes": [asdict(one) for one in changed.subnets.get(subnet.identity, [])],
                 "series": {
                     step: {name: _series(history, step, name, subnet) for name in CHARTED}
                     for step in history.slots
@@ -99,6 +107,15 @@ def _series(history: History, step: str, name: str, subnet: Subnet) -> list[floa
         float(f"{values[slot_ms] / RAO:.5g}") if slot_ms in values else None
         for slot_ms in history.slots[step]
     ]
+
+
+def _parameter(change: ParameterChange) -> dict[str, Any]:
+    return {
+        "label": change.label,
+        "old": change.old,
+        "new": change.new,
+        "time": _stamp(change.time_ms),
+    }
 
 
 def _signals(subnet: Subnet, kind: SignalKind) -> list[dict[str, Any]]:

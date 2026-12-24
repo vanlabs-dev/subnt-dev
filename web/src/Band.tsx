@@ -15,6 +15,7 @@ export function Band({ pass, now, phone = false }: Props) {
   const network = pass.network ?? {}
   const { tao_usd, median_change_7d, subnet_limit, long_rate, price_gate_on, flow_gate_on } = network
   const count = pass.subnets?.length
+  const last = pass.last_parameter_change
   const limit = subnet_limit?.value
   const title = (
     <div className="cell">
@@ -62,6 +63,15 @@ export function Band({ pass, now, phone = false }: Props) {
         {count}
         {limit != null && <small> of {whole(limit)}</small>}
       </Cell>
+      {last && (
+        <div className="cell from-1600" role="group" aria-label="Last change" title={utcMinute(last.time)}>
+          <p className="label">Last change: {last.label}</p>
+          <p className="value">
+            {last.new}
+            <small> was {last.old}</small>
+          </p>
+        </div>
+      )}
     </>
   )
   if (!phone) {

@@ -184,6 +184,8 @@ NETWORK: dict[str, tuple[str, Callable[[Any], float]]] = {
         lambda view: view["short"]["max_short_duration_blocks"] / BLOCKS_PER_DAY,
     ),
     "long_cap": ("long_params", lambda view: view["long"]["max_long_share_bps"] / 100),
+    # For the Change list.
+    "longs_on": ("long_params", lambda view: int(view["is_longing_enabled"])),
     "buying_longs_on": ("long_params", lambda view: int(view["is_buy_longing_enabled"])),
     "long_term": (
         "long_params",
