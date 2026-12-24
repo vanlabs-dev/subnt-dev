@@ -1,7 +1,8 @@
 """The Cross-check: what the chain said at a block, against what TaoStats says of that block.
 
-It compares the inputs of the figures, not the figures. A disagreement never changes a value. It
-marks the figures of later passes that use the input, until the next check.
+It compares the inputs of the figures, not the figures. The two that come from TaoStats first are
+compared themselves: Liquidation ratio here, and Revenue in primary.py. A disagreement never
+changes a value. It marks the figures of later passes that use the input, until the next check.
 
 Not compared, since TaoStats counts another thing or has no value: miner burn, Flow rank, the
 Gate multiplier, and locks (TaoStats leaves out a lock while its alpha backs a Buying long).
@@ -13,17 +14,27 @@ import logging
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from collector import pressure, primary, review, store
 from collector.chain import ENDPOINTS, dial, readings_at
-from collector.model import DAY_MS, HOUR_MS, PRECEDENCE, RAO, ROOT_NETUID, Conflict, Pass
+from collector.model import (
+    CHAIN_BACKUPS,
+    DAY_MS,
+    ESTIMATE,
+    HOUR_MS,
+    PRECEDENCE,
+    RAO,
+    ROOT_NETUID,
+    Conflict,
+    Pass,
+    with_estimate,
+)
 from collector.pressure import SHARE_ONE
 from collector.readings import Blank, ReadFailure, Readings, SubnetReadings
 from collector.registry import FIXED_ONE, READS
-from collector.taostats import CALL_SECONDS, CallFailed, TaoStats, Wait
+from collector.taostats import CALL_SECONDS, CallFailed, TaoStats, Wait, time_ms
 from collector.versions import covering
 
 log = logging.getLogger(__name__)
@@ -278,7 +289,7 @@ TAO_USD = Input(
     band=0.01,
 )
 
-# The days that both sides have in full. primary.py compares them, with no call to the chain.
+# It gives the words of a mark. primary.py compares it, so nothing calls the two functions.
 REVENUE = Input(
     "the TAO paid for Gamma on complete days",
     (),
@@ -327,9 +338,9 @@ def run(
         primary.fetch_revenue(db, taostats, until, now, beat)
     except Wait as wait:
         log.warning("TaoStats waits for the next hour: %s", wait)
-    time_ms = round(now() * 1000)
-    if compared := primary.compare_revenue(db, time_ms):
-        _save(db, primary.REVENUE, time_ms, *compared)
+    checked_ms = round(now() * 1000)
+    if compared := primary.compare_revenue(db, checked_ms):
+        _save(db, primary.REVENUE_ENDPOINT, checked_ms, *compared)
     for answer in answers:
         if answer.endpoint == "subnets/pools":
             primary.save_ratios(db, answer.rows)
@@ -349,11 +360,11 @@ def run(
                 error,
             )
             continue
-        _save(db, answer.endpoint, time_ms, answer.block, found)
+        _save(db, answer.endpoint, checked_ms, answer.block, found)
 
 
-def _save(db, endpoint: str, time_ms: int, block: int, found: list[Conflict]) -> None:
-    store.save_cross_check(db, endpoint, time_ms, block, found)
+def _save(db, endpoint: str, checked_ms: int, block: int, found: list[Conflict]) -> None:
+    store.save_cross_check(db, endpoint, checked_ms, block, found)
     log.log(
         logging.WARNING if found else logging.INFO,
         "cross-check of %s at block %d: %d conflicts%s",
@@ -385,7 +396,7 @@ def _ask(
             else:
                 answers.append(_newest(endpoint, rows, now()))
         except Wait:
-            raise
+            raise  # It is a CallFailed too, but it also ends the other calls.
         except (CallFailed, LookupError, ValueError, TypeError) as error:
             log.warning("TaoStats %s failed: %s: %s", endpoint, type(error).__name__, error)
 
@@ -394,7 +405,7 @@ def _newest(endpoint: str, rows: list[dict[str, Any]], now: float) -> Answer:
     """The rows of the newest block. A subnet that ended can have an old one."""
     block = max(row["block_number"] for row in rows)
     rows = [row for row in rows if row["block_number"] == block]
-    if now * 1000 - _ms(rows[0]["timestamp"]) > OLDEST_ROW_MS:
+    if now * 1000 - time_ms(rows[0]["timestamp"]) > OLDEST_ROW_MS:
         raise ValueError(f"its newest rows are old, from {rows[0]['timestamp']}")
     if endpoint == "subnets/deregistrations":
         rows = _numbered_again(rows)
@@ -408,17 +419,13 @@ def _price_answer(rows: list[dict[str, Any]], others: list[Answer]) -> Answer:
     if not others:
         raise LookupError("no other answer to find its block with")
     near = others[0]
-    later_ms = _ms(near.rows[0]["timestamp"]) - _ms(rows[0]["last_updated"])
+    later_ms = time_ms(near.rows[0]["timestamp"]) - time_ms(rows[0]["last_updated"])
     if later_ms > OLDEST_ROW_MS:
         raise ValueError(f"it is old, from {rows[0]['last_updated']}")
     # A price from after the rows is compared at the block of the rows.
     return Answer(
         PRICE, near.block - max(0, later_ms) // (BLOCK_SECONDS * 1000), rows, ("tao_usd",)
     )
-
-
-def _ms(time: str) -> int:
-    return round(datetime.fromisoformat(time).timestamp() * 1000)
 
 
 def _read_chain(
@@ -515,9 +522,14 @@ def mark(db: sqlite3.Connection, taken: Pass) -> None:
         )
         names = {*one.marks} or review.with_windows({*FIGURES_BY_READ.get(one.reads[0], [])})
         for name in names & figures.keys():
+            # TaoStats made this value, so only a comparison of the figure itself is about it.
+            is_estimate = (figures[name].reason or "").startswith(ESTIMATE)
+            if name in CHAIN_BACKUPS and not one.marks and not is_estimate:
+                continue
             # The first conflict stays, and a blank has nothing to compare.
             if figures[name].status in outranked:
-                figures[name] = replace(figures[name], status="mismatch", reason=reason)
+                note = with_estimate(figures[name].reason, reason)
+                figures[name] = replace(figures[name], status="mismatch", reason=note)
 
 
 def checked_at(db: sqlite3.Connection, taken: Pass) -> int | None:

@@ -565,7 +565,7 @@ test('the footer says when there was no Cross-check, and an older pass JSON has 
 })
 
 test('a chain estimate has a mark that says so, and a value from TaoStats has none', async () => {
-  const reason = 'This is a chain estimate. TaoStats has given no value for 24 hours.'
+  const reason = 'This is a chain estimate. TaoStats has no value from the last 24 hours.'
   const estimate = { value: 98.2, status: 'ok', reason }
   const subnets = passJson.subnets.map((one) =>
     one.netuid === 64 ? { ...one, figures: { ...one.figures, liquidation_ratio: estimate } } : one,

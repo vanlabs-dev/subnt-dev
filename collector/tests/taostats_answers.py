@@ -13,9 +13,9 @@ from collector.taostats import API
 
 CHECK = wire.load(FIXTURE.with_name("cross-check.json.gz"))
 KEY = "tao-a-secret:a-signature"
-CALLS = 5
-# The first check of a day also gets the Revenue, here in two pages.
-REVENUE_CALLS = 2
+ENDPOINTS = 5
+# A check also gets the Revenue, here in two pages.
+CALLS = ENDPOINTS + 2
 GAMMA = "gamma/subnets/history"
 RECORDED_GAMMA = next(b for url, b in CHECK["taostats"].items() if GAMMA in url)["data"][0]
 
@@ -39,9 +39,10 @@ class Answers:
         self.paid: dict[tuple[str, int], int] = {}
         # TaoStats has rows up to this day.
         self.last_day = "2026-12-23"
+        self.first_block = 9_700_000
 
     def _gamma(self, query: str) -> dict:
-        """One row for each day that TaoStats has, and those of `paid`, with one row on a page."""
+        """One row for each day that TaoStats has, and those of `paid`. One row is on both pages."""
         asked = parse_qs(query)
         start, page = int(asked["timestamp_start"][0]) * 1000, int(asked["page"][0])
         days = range(start, ms(f"{self.last_day}T00:00:00") + 1, DAY_MS)
@@ -53,16 +54,14 @@ class Answers:
                 "netuid": netuid,
                 "timestamp": datetime.fromtimestamp(day / 1000, UTC).isoformat(),
                 "tao_spent_on_gamma": str(tao),
+                "first_block": self.first_block,
             }
-            | {"first_block": self.first_block}
             for (day, netuid), tao in paid.items()
             if day in days
         ]
         half = len(rows) // 2
-        pages = [rows[:half], rows[half:]]
+        pages = [rows[:half], rows[half - 1 :]]
         return {"data": pages[page - 1], "pagination": {"next_page": 2 if page == 1 else None}}
-
-    first_block = 9_700_000
 
     def get(self, url: str, headers: dict[str, str]) -> bytes:
         assert headers["Authorization"] == KEY

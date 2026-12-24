@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from collector import store, tags
-from collector.model import CHAIN_BACKUPS, Figure, Pass
+from collector.model import CHAIN_BACKUPS, Figure, Pass, with_estimate
 
 REVIEW = json.loads(Path(__file__).with_name("review.json").read_text())
 REVIEWED_SPEC: int = REVIEW["reviewed_spec"]
@@ -53,7 +53,8 @@ def mark_unreviewed(db: sqlite3.Connection, taken: Pass) -> None:
         for name, figure in figures.items():
             in_doubt = figure.value is not None and figure.status != "stale"
             if in_doubt and (names is None or name in names):
-                figures[name] = replace(figure, status="unreviewed", reason=reason)
+                note = with_estimate(figure.reason, reason)
+                figures[name] = replace(figure, status="unreviewed", reason=note)
 
 
 def mark_breaks(figures: dict[str, Figure], days: int, start: int, end: int) -> None:

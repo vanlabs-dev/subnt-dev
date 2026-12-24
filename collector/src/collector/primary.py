@@ -8,24 +8,33 @@ import logging
 import sqlite3
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import datetime
-from typing import Any
+from typing import Any, NamedTuple
 
 from collector import store
 from collector.files import utc_stamp
-from collector.model import CHAIN_BACKUPS, DAY_MS, HOUR_MS, RAO, Conflict, Figure, Identity, Pass
-from collector.taostats import CALL_SECONDS, CallFailed, TaoStats, Wait
+from collector.model import (
+    CHAIN_BACKUPS,
+    DAY_MS,
+    ESTIMATE,
+    HOUR_MS,
+    RAO,
+    Conflict,
+    Figure,
+    Identity,
+    Pass,
+    Payment,
+)
+from collector.taostats import CALL_SECONDS, CallFailed, TaoStats, Wait, time_ms
 
 log = logging.getLogger(__name__)
 
 REVENUE_DAYS = 30
-REVENUE = "gamma/subnets/history"
+REVENUE_ENDPOINT = "gamma/subnets/history"
 
 # TaoStats is asked once an hour, so an older value says that an answer is missing.
 FRESH_MS = 2 * HOUR_MS
 # After this long the chain takes over.
 STALE_MS = DAY_MS
-ESTIMATE = "This is a chain estimate. TaoStats has given no value for 24 hours."
 
 
 def ratio_of(row: dict[str, Any]) -> float:
@@ -37,8 +46,9 @@ def save_ratios(db: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
     found = []
     for row in rows:
         try:
-            time_ms = round(datetime.fromisoformat(row["timestamp"]).timestamp() * 1000)
-            found.append((row["netuid"], time_ms, row["block_number"], ratio_of(row)))
+            found.append(
+                (row["netuid"], time_ms(row["timestamp"]), row["block_number"], ratio_of(row))
+            )
         except (KeyError, TypeError, ValueError, ZeroDivisionError):
             continue  # It has no value for this subnet, and the last one stays.
     store.save_ratios(db, found)
@@ -51,49 +61,38 @@ def fetch_revenue(
     now: Callable[[], float],
     beat: Callable[[], None],
 ) -> None:
-    """Get the complete UTC days of the last 30 that are not stored. Most hours there are none.
+    """Get the complete UTC days of the last 30 that are not stored, and the last one again.
 
-    It stores all pages or none, so the pages must fit in the calls of one minute. The first 30
-    days took 3 in December 2026. Raises Wait when no more calls are allowed in this hour.
+    A row of the last day can come late, so it is asked for in every hour. All pages are stored or
+    none, so they must fit in the calls of one minute. The first 30 days took 3 in December 2026.
+    Raises Wait when no more calls are allowed in this hour.
     """
     today = round(now() * 1000) // DAY_MS * DAY_MS
     held = store.taostats_days(db)
     window = range(today - REVENUE_DAYS * DAY_MS, today, DAY_MS)
-    missing = [day for day in window if day not in held]
-    if not missing:
-        return
-    rows, page = [], 1
+    first = next((day for day in window if day not in held), window[-1])
+    days: dict[int, list[Payment]] = defaultdict(list)
+    page: int | None = 1
     try:
         while page:
             if now() + CALL_SECONDS > until:
                 log.info("no time for the Revenue of TaoStats before the next pass")
                 return
             beat()
-            query = f"?limit=200&timestamp_start={missing[0] // 1000}&page={page}"
-            found, page = taostats.page(db, REVENUE + query, now())
-            rows += found
-        days = _by_day(rows)
+            query = f"?limit=200&timestamp_start={first // 1000}&page={page}"
+            rows, page = taostats.page(db, REVENUE_ENDPOINT + query, now())
+            for row in rows:
+                paid = Payment(row["netuid"], row["first_block"], int(row["tao_spent_on_gamma"]))
+                days[time_ms(row["timestamp"])].append(paid)
     except Wait:
-        raise
+        raise  # It is a CallFailed too, but it also ends the other calls.
     except (CallFailed, KeyError, TypeError, ValueError) as error:
-        log.warning("TaoStats %s failed: %s: %s", REVENUE, type(error).__name__, error)
+        log.warning("TaoStats %s failed: %s: %s", REVENUE_ENDPOINT, type(error).__name__, error)
         return
-    # A day is complete once TaoStats has a row of a later one.
-    complete = {day: days.get(day, []) for day in missing if day < max(days)}
+    # A day is over for TaoStats once it has a row of a later one.
+    complete = {day: days.get(day, []) for day in window if first <= day < max(days)}
     store.save_taostats_days(db, complete)
-    log.info(
-        "TaoStats gave the Revenue of %d days, %d are left",
-        len(complete),
-        len(missing) - len(complete),
-    )
-
-
-def _by_day(rows: list[dict[str, Any]]) -> dict[int, list[tuple[int, int, int]]]:
-    days = defaultdict(list)
-    for row in rows:
-        day = round(datetime.fromisoformat(row["timestamp"]).timestamp() * 1000)
-        days[day].append((row["netuid"], row["first_block"], int(row["tao_spent_on_gamma"])))
-    return days
+    log.info("TaoStats gave the Revenue of %d days", len(complete))
 
 
 def compare_revenue(db: sqlite3.Connection, now_ms: int) -> tuple[int, list[Conflict]] | None:
@@ -129,8 +128,8 @@ def compare_revenue(db: sqlite3.Connection, now_ms: int) -> tuple[int, list[Conf
     ]
 
 
-def _by_subnet(subnets: list[Identity], paid: list[tuple[int, int, int]]) -> dict[Identity, int]:
-    """The TAO of each subnet, from a netuid, block and TAO each. None from before it began."""
+def _by_subnet(subnets: list[Identity], paid: list[Payment]) -> dict[Identity, int]:
+    """The TAO paid for each subnet, without what was paid before it began."""
     found = dict.fromkeys(subnets, 0)
     registered = dict(subnets)
     for netuid, block, tao in paid:
@@ -139,44 +138,72 @@ def _by_subnet(subnets: list[Identity], paid: list[tuple[int, int, int]]) -> dic
     return found
 
 
+class Held(NamedTuple):
+    """The last value of TaoStats, and how long ago a newer one was due."""
+
+    value: float
+    late_ms: int
+    note: str
+
+
 def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
     """Add both figures to a live pass, before its marks."""
     subnets = [subnet.identity for subnet in taken.subnets]
-    midnight = taken.time_ms // DAY_MS * DAY_MS
-    from_chain = _chain_revenue(db, subnets, midnight)
-    end = _newest_window(store.taostats_days(db), midnight)
-    paid = [] if end is None else store.taostats_revenue(db, end - REVENUE_DAYS * DAY_MS, end)
-    from_taostats = _by_subnet(subnets, paid)
-    ratios = store.ratios_at(db, taken.time_ms)
+    from_chain = _chain_revenue(db, subnets, taken.time_ms // DAY_MS * DAY_MS)
+    held = {
+        "revenue_30d": _held_revenue(db, taken, subnets),
+        "liquidation_ratio": _held_ratios(db, taken, subnets),
+    }
     for subnet in taken.subnets:
         subnet.figures[CHAIN_BACKUPS["revenue_30d"]] = (
             Figure(None, "blank", "The chain events of 30 days are not all read yet.")
             if from_chain is None
             else Figure(from_chain[subnet.identity] / RAO, "ok")
         )
-        revenue = ratio = None
-        if end is not None:
-            # The next window is due a day after this one ended.
-            late = taken.time_ms - end - DAY_MS
-            day = utc_stamp(end / 1000)[:10]
-            note = f"TaoStats last gave this for the 30 days before {day}."
-            revenue = from_taostats[subnet.identity] / RAO, late, note
-        time_ms, block, value = ratios.get(subnet.netuid, (0, -1, 0.0))
-        if block >= subnet.registered_at:
-            age = taken.time_ms - time_ms
-            ratio = value, age, f"TaoStats last gave this {age // HOUR_MS} hours ago."
-        for name, held in (("revenue_30d", revenue), ("liquidation_ratio", ratio)):
-            subnet.figures[name] = _shown(held, subnet.figures[CHAIN_BACKUPS[name]])
+        for name, values in held.items():
+            backup = subnet.figures[CHAIN_BACKUPS[name]]
+            subnet.figures[name] = _shown(values.get(subnet.identity), backup)
 
 
-def _shown(held: tuple[float, int, str] | None, backup: Figure) -> Figure:
-    """The figure to show, from the last value of TaoStats with how late it is, and the chain's."""
-    if held:
-        value, late_ms, note = held
-        if late_ms <= FRESH_MS:
-            return Figure(value, "ok")
-        if late_ms <= STALE_MS or backup.value is None:
-            return Figure(value, "stale", note)
+def _held_revenue(
+    db: sqlite3.Connection, taken: Pass, subnets: list[Identity]
+) -> dict[Identity, Held]:
+    end = _newest_window(store.taostats_days(db), taken.time_ms // DAY_MS * DAY_MS)
+    if end is None:
+        return {}
+    # The next window is due a day after this one ended.
+    late_ms = taken.time_ms - end - DAY_MS
+    day = utc_stamp(end / 1000)[:10]
+    note = (
+        f"TaoStats last gave this for the 30 days before {day}."
+        f" The next is {late_ms // HOUR_MS} hours late."
+    )
+    paid = store.taostats_revenue(db, end - REVENUE_DAYS * DAY_MS, end)
+    return {
+        identity: Held(tao / RAO, late_ms, note)
+        for identity, tao in _by_subnet(subnets, paid).items()
+    }
+
+
+def _held_ratios(
+    db: sqlite3.Connection, taken: Pass, subnets: list[Identity]
+) -> dict[Identity, Held]:
+    registered = dict(subnets)
+    found = {}
+    for netuid, (at_ms, block, ratio) in store.ratios_at(db, taken.time_ms).items():
+        # An older one is of the subnet that had the netuid before.
+        if netuid in registered and block >= registered[netuid]:
+            late_ms = taken.time_ms - at_ms
+            note = f"TaoStats last gave this {late_ms // HOUR_MS} hours ago."
+            found[netuid, registered[netuid]] = Held(ratio, late_ms, note)
+    return found
+
+
+def _shown(held: Held | None, backup: Figure) -> Figure:
+    if held and held.late_ms <= FRESH_MS:
+        return Figure(held.value, "ok")
+    if held and (held.late_ms <= STALE_MS or backup.value is None):
+        return Figure(held.value, "stale", held.note)
     return backup if backup.value is None else Figure(backup.value, "ok", ESTIMATE)
 
 

@@ -17,6 +17,7 @@ from collector.model import (
     Origin,
     OwnerEvent,
     Pass,
+    Payment,
 )
 
 SLOT_MS = 30 * 60 * 1000
@@ -540,37 +541,41 @@ def blocks_between(db: sqlite3.Connection, first_ms: int, last_ms: int) -> range
     return blocks if read.fetchone()[0] == len(blocks) else None
 
 
-def revenue(db: sqlite3.Connection, blocks: range) -> list[tuple[int, int, int]]:
-    """Each payment for Gamma: the netuid of the subnet whose alpha it burned, block and rao."""
-    return db.execute(
+def revenue(db: sqlite3.Connection, blocks: range) -> list[Payment]:
+    """Each payment for Gamma in the blocks."""
+    found = db.execute(
         "SELECT ifnull(target, netuid), block, tao FROM gamma_event WHERE block >= ? AND block < ?",
         (blocks.start, blocks.stop),
-    ).fetchall()
+    )
+    return [Payment(*row) for row in found]
 
 
-def save_taostats_days(db: sqlite3.Connection, days: dict[int, list[tuple[int, int, int]]]) -> None:
-    """Store whole days of Revenue: a netuid, its first block of the day and rao each."""
+def save_taostats_days(db: sqlite3.Connection, days: dict[int, list[Payment]]) -> None:
+    """Store whole days of Revenue. They replace what is stored of the same days."""
     with db:
-        db.executemany("INSERT INTO taostats_day (start_ms) VALUES (?)", [(day,) for day in days])
-        db.executemany(
-            "INSERT INTO taostats_revenue (start_ms, netuid, first_block, tao) VALUES (?, ?, ?, ?)",
-            [(day, *row) for day, rows in days.items() for row in rows],
-        )
+        for day, paid in days.items():
+            db.execute("DELETE FROM taostats_day WHERE start_ms = ?", (day,))
+            db.execute("INSERT INTO taostats_day (start_ms) VALUES (?)", (day,))
+            # A row can be on two pages, when a new one came between the calls.
+            db.executemany(
+                "INSERT OR REPLACE INTO taostats_revenue (start_ms, netuid, first_block, tao)"
+                " VALUES (?, ?, ?, ?)",
+                [(day, *one) for one in paid],
+            )
 
 
 def taostats_days(db: sqlite3.Connection) -> set[int]:
     return {start for (start,) in db.execute("SELECT start_ms FROM taostats_day")}
 
 
-def taostats_revenue(
-    db: sqlite3.Connection, first_ms: int, last_ms: int
-) -> list[tuple[int, int, int]]:
-    """The same as `revenue`, from TaoStats, with one row for a subnet and day."""
-    return db.execute(
+def taostats_revenue(db: sqlite3.Connection, first_ms: int, last_ms: int) -> list[Payment]:
+    """The same as `revenue`, from TaoStats, for the days from one midnight to another."""
+    found = db.execute(
         "SELECT netuid, first_block, tao FROM taostats_revenue"
         " WHERE start_ms >= ? AND start_ms < ?",
         (first_ms, last_ms),
-    ).fetchall()
+    )
+    return [Payment(*row) for row in found]
 
 
 def save_ratios(db: sqlite3.Connection, ratios: list[tuple[int, int, int, float]]) -> None:

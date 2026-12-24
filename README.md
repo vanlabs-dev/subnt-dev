@@ -35,7 +35,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 | It does | How |
 |---|---|
 | Reads figures from the chain | The Bittensor SDK reads every subnet at one block, every 30 minutes |
-| Never guesses | A failed read leaves its figure blank, with the reason |
+| Never guesses | A failed read leaves its figure blank, with the reason. An estimate has a mark that says so |
 | Keeps every pass | One SQLite file, with 90 days of history read back from archive nodes |
 | Says when it is old | A figure turns **Stale** after one hour, and the page **Late** after 90 minutes |
 | Knows a subnet from its netuid | A netuid registered again is a new subnet, and starts a new history |
@@ -57,7 +57,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - **Turning points** and **Red signals** beside the map, each with its published rule. The map rings a subnet with Red signals and counts them. It shows the logo of each subnet that a list names, and of the 12 largest pools.
 > - The **Change list** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
 > - After an **Upgrade**, each figure whose Subtensor source changed shows as **Unreviewed**, until a merged review raises the **Reviewed spec**. The band shows the count.
-> - An hourly **Cross-check** with TaoStats, when there is a key. A figure they disagree on keeps the chain value and gets a mark with the TaoStats value and block.
+> - An hourly **Cross-check** with TaoStats, when there is a key. A figure they disagree on keeps its value and gets a mark with both values and the block.
 > - **Liquidation ratio** and **Revenue** of 30 days, from TaoStats. After a day with no answer, a chain estimate takes over and gets a mark.
 >
 > Both containers build, and a host can deploy `main` by itself. No host runs it yet.
@@ -124,7 +124,8 @@ Each pass also reads the events of every block since the one before, and stores 
 
 1. The time each subnet was registered, once.
 2. The history, newest first: hourly for 30 days, then daily to 90, and every hour since the first live pass.
-3. The events of missed blocks, at 2 to 4 blocks a second.
+3. The first block of each UTC day, for the chain estimate of **Revenue**.
+4. The events of missed blocks, at 2 to 4 blocks a second.
 
 On an empty store the history takes about 4 hours. You can stop it at any time, and it goes on where it stopped.
 
@@ -221,6 +222,7 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of these scripts ([A
 3. Write its formula in `leverage.py`, `flow.py`, `pressure.py` or `owner.py`, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`. One with a chart goes in `CHARTED` too, in `series` in the schema, and in `SubnetView.tsx`.
    - Each formula says the first spec it holds for. When an upgrade changes a meaning, add a `Version` and keep the old one: a pass uses the one for its own spec.
    - A figure that looks back over stored passes goes in `windows.py`, and in `WINDOWS` in `review.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
+   - A figure that TaoStats is first for goes in `primary.py`, with its chain formula under the name in `CHAIN_BACKUPS` in `model.py`.
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
    - A flag is a yes or no figure. Its rule goes in `FLAGS` in `flags.py`, under `flags` in the schema, in `FlagName` in `web/src/pass.ts` and in `web/src/flags.ts`. It needs no column. A flag that is a **Red signal** also gets a rule in `signals.py`. Any other also gets its words in `FLAG_LABELS` in `changes.py`.
    - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. A figure it compares with a day ago goes in `DAY_AGO`. The page needs no change.

@@ -71,6 +71,15 @@ class Figure:
     reason: str | None = None
 
 
+# The reason on a figure that the chain gives in place of TaoStats. Its status is ok.
+ESTIMATE = "This is a chain estimate. TaoStats has no value from the last 24 hours."
+
+
+def with_estimate(old: str | None, new: str) -> str:
+    """The reason of a new mark, which still says that the figure is an estimate."""
+    return f"{ESTIMATE} {new}" if old and old.startswith(ESTIMATE) else new
+
+
 SignalKind = Literal["turning", "red"]
 
 
@@ -123,6 +132,17 @@ class Event(NamedTuple):
     netuid: int
     # The subnet whose Gamma an emission bought. None for a mint by a user.
     target: int | None
+    tao: int
+
+
+class Payment(NamedTuple):
+    """TAO paid for Gamma, in rao, by the subnet whose alpha it burned.
+
+    From TaoStats it is all of a day, and `block` is the first of that day with any activity.
+    """
+
+    netuid: int
+    block: int
     tao: int
 
 

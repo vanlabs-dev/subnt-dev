@@ -529,7 +529,7 @@
       "properties": {
         "value": { "type": ["number", "null"] },
         "status": { "enum": ["blank", "stale", "mismatch", "unreviewed", "break", "ok"] },
-        "reason": { "description": "Why the figure is not ok.", "type": "string" }
+        "reason": { "description": "Why the figure is not ok, or that it is an estimate.", "type": "string" }
       },
       "if": { "properties": { "status": { "const": "blank" } } },
       "then": { "required": ["reason"], "properties": { "value": { "type": "null" } } },

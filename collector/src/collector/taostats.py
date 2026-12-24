@@ -29,6 +29,11 @@ class Wait(CallFailed):
     """No more calls in this hour: the budget is spent, or TaoStats asked to slow down."""
 
 
+def time_ms(stamp: str) -> int:
+    """A time in an answer, in ms."""
+    return round(datetime.fromisoformat(stamp).timestamp() * 1000)
+
+
 def get(url: str, headers: dict[str, str]) -> bytes:
     body, _ = get_once(url, time.monotonic() + CALL_SECONDS, headers)
     if body is None:

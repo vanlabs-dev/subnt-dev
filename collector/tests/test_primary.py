@@ -5,8 +5,8 @@ from conftest import RECORDED_AT, RECORDED_BLOCK, figure, ms, rows
 from taostats_answers import GAMMA, marked, refuse
 
 from collector import review, store
-from collector.model import DAY_MS, Event
-from collector.primary import ESTIMATE
+from collector.model import DAY_MS, ESTIMATE, Event, Payment
+from collector.taostats import API
 
 SUBNET = 7
 BLOCK_MS = 12_000
@@ -67,10 +67,12 @@ def test_both_come_from_taostats(collector, answers):
     }
     assert shown(collector, "revenue_30d") == {"value": 5, "status": "ok"}
     assert shown(collector, "revenue_30d", 64) == {"value": 0, "status": "ok"}
-    # Two pages for the first 30 days, and no more calls on this day.
+    # Two pages of the 30 days, and in the next hours the last day again: a row can come late.
     assert answers.asked.count(GAMMA) == 2
-    collector.run("18:31:00", "20:31:00")
-    assert answers.asked.count(GAMMA) == 2
+    answers.paid["2026-12-22", SUBNET] = 4 * 10**9
+    answers.paid["2026-11-23", SUBNET] = 90 * 10**9
+    collector.run("19:05:00", "19:31:00")
+    assert shown(collector, "revenue_30d")["value"] == 6
 
 
 def test_the_chain_formula_runs_in_every_pass_and_is_not_shown(collector, answers):
@@ -103,7 +105,7 @@ def _keep(collector, ratio_at: str, revenue_to: str) -> None:
     end = ms(f"{revenue_to}T00:00:00")
     with store.open_store(collector.data / "store.sqlite3") as db:
         store.save_ratios(db, [(SUBNET, ms(ratio_at), 9_780_000, 80.0)])
-        days = {end - day * DAY_MS: [(SUBNET, 9_700_000, 10**9)] for day in range(1, 31)}
+        days = {end - day * DAY_MS: [Payment(SUBNET, 9_700_000, 10**9)] for day in range(1, 31)}
         store.save_taostats_days(db, days)
 
 
@@ -143,7 +145,9 @@ def test_revenue_goes_to_the_chain_only_when_its_events_are_complete(
     found = shown(collector, "revenue_30d")
     assert (found["status"], found["value"]) == (status, value)
     if status == "stale":
-        assert found["reason"] == f"TaoStats last gave this for the 30 days before {revenue_to}."
+        assert found["reason"].startswith(
+            f"TaoStats last gave this for the 30 days before {revenue_to}. The next is "
+        )
     elif value == 7:
         assert found["reason"] == ESTIMATE
 
@@ -209,3 +213,32 @@ def test_an_upgrade_does_not_hide_that_a_value_is_stale(collector, monkeypatch):
     collector.run("18:20:00", "18:31:00")
     assert shown(collector, "liquidation_ratio")["status"] == "stale"
     assert shown(collector, "revenue_30d")["status"] == "unreviewed"
+
+
+def test_a_conflict_of_an_input_does_not_mark_the_ratio_of_taostats(collector, answers):
+    row = answers.row("subnets/pools", 64)
+    row["tao_in_pool"] = str(int(row["tao_in_pool"]) + 1)
+    collector.run("18:05:00", "18:31:00")
+    names = {name for netuid, name in marked(collector.read("pass.json")) if netuid == 64}
+    assert "pool_tao" in names and "liquidation_ratio" not in names
+
+
+@pytest.mark.parametrize("mark", ["unreviewed", "mismatch", "stale"])
+def test_an_estimate_with_another_mark_still_says_that_it_is_one(
+    collector, answers, monkeypatch, mark
+):
+    if mark == "unreviewed":
+        monkeypatch.setattr(review, "REVIEWED_SPEC", 601)
+    if mark == "mismatch":
+        answers.row("subnets/pools", 64)["tao_in_pool"] = "5"
+    # TaoStats has no ratio, so the chain gives it.
+    for row in answers.bodies[f"{API}subnets/pools?limit=200"]["data"]:
+        row["liquidation_price"] = None
+    answers.row("subnets/pools", 1)["liquidation_price"] = "0.1"
+    collector.run("18:05:00", "18:31:00")
+    if mark == "stale":
+        collector.on_connect = lambda: (_ for _ in ()).throw(OSError)
+        collector.run("18:31:00", "20:31:00")
+    found = shown(collector, "liquidation_ratio", 64)
+    assert found["status"] == mark
+    assert found["reason"].startswith(ESTIMATE) and found["reason"] != ESTIMATE

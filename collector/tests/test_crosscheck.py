@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import FIXTURE, SCREEN_AT, at, figure, ms, rows
-from taostats_answers import CALLS, CHECK, KEY, REVENUE_CALLS, marked, refuse
+from taostats_answers import CALLS, CHECK, ENDPOINTS, KEY, marked, refuse
 from test_shapes import altered, own_metadata  # noqa: F401
 
 from collector import crosscheck, recompute, review, sources, store, taostats, wire
@@ -28,7 +28,7 @@ def test_an_hourly_check_that_agrees_marks_nothing(collector, answers):
     assert marked(document) == set()
     # The checks were at 18:05 and after the 19:00 pass.
     assert document["pass"]["cross_checked"] == "2026-12-23T19:00:00Z"
-    assert len(answers.asked) == 2 * CALLS + REVENUE_CALLS
+    assert len(answers.asked) == 2 * CALLS
     assert rows(collector.data, "SELECT count(*) FROM cross_check") == [(10,)]
     assert rows(collector.data, "SELECT count(*) FROM conflict") == [(0,)]
 
@@ -139,14 +139,14 @@ def test_a_429_ends_the_calls_of_the_hour(collector, answers):
 def test_a_failure_is_tried_again_in_the_next_hour_and_leaves_the_others(collector, answers):
     answers.on_call = refuse(500, "metrics")
     collector.run("18:05:00", "18:58:00")
-    assert len(answers.asked) == CALLS + REVENUE_CALLS
+    assert len(answers.asked) == CALLS
     done = {name for (name,) in rows(collector.data, "SELECT endpoint FROM cross_check")}
-    assert len(done) == CALLS - 1 and "subnets/metrics" not in done
+    assert len(done) == ENDPOINTS - 1 and "subnets/metrics" not in done
     assert collector.read("pass.json")["pass"]["cross_checked"] is None
 
     answers.on_call = lambda name: None
     collector.run("18:58:00", "19:31:00")
-    assert len(answers.asked) == 2 * CALLS + REVENUE_CALLS
+    assert len(answers.asked) == 2 * CALLS
     assert collector.read("pass.json")["pass"]["cross_checked"] == "2026-12-23T19:00:00Z"
 
 
@@ -189,7 +189,7 @@ def test_the_check_comes_before_backfill(collector, answers, monkeypatch):
     seen = []
     monkeypatch.setattr("collector.backfill.run", lambda *_: seen.append(len(answers.asked)))
     collector.run("18:05:00", "18:31:00")
-    assert seen[0] == CALLS + REVENUE_CALLS
+    assert seen[0] == CALLS
 
 
 @pytest.mark.parametrize(
@@ -341,7 +341,7 @@ def test_a_call_from_the_future_does_not_stop_the_checks(collector, answers):
     with store.open_store(collector.data / "store.sqlite3") as db:
         store.save_taostats_call(db, ms("2030-01-01T00:00:00"))
     collector.run("18:05:00", "18:31:00")
-    assert len(answers.asked) == CALLS + REVENUE_CALLS
+    assert len(answers.asked) == CALLS
 
 
 def test_a_missing_or_empty_key_means_no_check(tmp_path):
