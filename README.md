@@ -58,7 +58,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - The **Change list** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
 > - After an **Upgrade**, each figure whose Subtensor source changed shows as **Unreviewed**, until a merged review raises the **Reviewed spec**. The band shows the count.
 >
-> Both containers build. Nothing is deployed from this repo yet.
+> Both containers build, and a host can deploy `main` by itself. No host runs it yet.
 >
 > **Next:** the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
@@ -130,20 +130,22 @@ After a pass it fetches the logos whose URL changed, and each logo once a day, f
 
 The collector also reads testnet's **Spec** after each pass, because most upgrades run there first. For a spec past the **Reviewed spec** it asks GitHub which Subtensor files changed. Until that tag exists, every figure shows as **Unreviewed**.
 
+Before a migration the collector copies the store to `backup/`, and keeps the last copy.
+
 In `data/` it also writes:
 
 - `logos/`: a 96x96 PNG for each logo, named by the hash of its content.
 - `health.json`: the running commit, and whether the collector is idle.
 - `heartbeat`: the UTC time it last showed progress. It can be 5 minutes old while an endpoint hangs.
 - `logs/collector.log`: today's log. Earlier days carry their date, for 30 days.
-- `logs/alerts.log`: one line per **Alert**. The collector raises one for a **Gap** still unfilled 24 hours after it found it, for a new **Spec** on testnet or the main chain, and for figures that a **Shape change** left blank.
+- `logs/alerts.log`: one line per **Alert**, for 30 days. The collector raises one for a **Gap** still unfilled 24 hours after it found it, for a new **Spec** on testnet or the main chain, and for figures that a **Shape change** left blank.
 - `spool/` and `requests/`: the **Requests** that come in, and an entry for each. A container keeps them outside `data/`.
 
 `VITE_DATA_URL` points a build at another pass JSON.
 
 </details>
 
-[`host/README.md`](host/README.md) installs both containers on a host.
+[`host/README.md`](host/README.md) installs both containers on a host, which then deploys each commit of `main` by itself.
 
 ## Check it
 

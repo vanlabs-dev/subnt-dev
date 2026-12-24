@@ -5,7 +5,7 @@ import time
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
-from collector.files import utc_stamp
+from collector.files import replace_file, utc_stamp
 
 DAYS_KEPT = 30
 
@@ -25,6 +25,25 @@ def start(data: Path) -> None:
         root.addHandler(handler)
     root.setLevel(logging.WARNING)
     logging.getLogger("collector").setLevel(logging.INFO)
+
+
+def trim_alerts(data: Path, now: float) -> None:
+    """Drop the alerts that are over 30 days old.
+
+    So a reader keeps its place by the time of a line, never by a count of lines or bytes.
+
+    The deploy script appends to this file too, but only after a fault. It would have to write in
+    the instant between the read and the write here for its line to be lost.
+    """
+    path = data / "logs" / "alerts.log"
+    first = utc_stamp(now - DAYS_KEPT * 24 * 60 * 60)
+    try:
+        lines = path.read_text().splitlines(keepends=True)
+    except FileNotFoundError:
+        return
+    # Each line starts with its UTC time, so they compare as text.
+    if lines and lines[0] < first:
+        replace_file(path, "".join(line for line in lines if line >= first))
 
 
 def alert(data: Path, event: str) -> None:
