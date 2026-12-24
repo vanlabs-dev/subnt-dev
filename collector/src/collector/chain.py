@@ -14,7 +14,8 @@ from bittensor._transport.codec import RuntimeCodec
 from bittensor._transport.errors import SubstrateRequestException
 from bittensor._transport.runtime_api import decode_runtime_api_result, encode_runtime_api_params
 
-from collector.readings import ReadFailure, Readings
+from collector import shapes
+from collector.readings import SHAPE_CHANGED, ReadFailure, Readings
 from collector.registry import READS, Read
 
 PUBLIC_RPC = "wss://entrypoint-finney.opentensor.ai:443"
@@ -56,6 +57,12 @@ async def read_block(connection: SubstrateConnection, block_hash: str, live: boo
     codec = await connection._runtimes.codec_at(block_hash)
     reads = {name: read for name, read in READS.items() if live or not read.live_only}
     results = {name: read.before for name, read in reads.items() if spec < read.since}
+    broken = shapes.compare(codec).broken
+    results |= {
+        name: ReadFailure(f"{shapes.key(read)}: another shape at spec {spec}", SHAPE_CHANGED)
+        for name, read in reads.items()
+        if name not in results and shapes.key(read) in broken
+    }
     left = {name: read for name, read in reads.items() if name not in results}
     results |= await _read_all(
         connection,

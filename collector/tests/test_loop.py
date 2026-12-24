@@ -14,6 +14,8 @@ from PIL import Image
 
 from collector.document import SCHEMA
 from collector.loop import run_loop
+from collector.specs import TESTNET
+from collector.wire import Replay
 
 
 def at(time: str) -> float:
@@ -38,10 +40,13 @@ def collector(tmp_path, chain, monkeypatch):
         on_connect=lambda: None,
         on_wait=lambda: None,
         get_logo=lambda url: b"",
+        testnet=Replay({}),
     )
     replay_connect = chain.connect
 
     async def connect(url):
+        if url == TESTNET:
+            return await this.testnet.connect(url)
         this.dials.append(datetime.fromtimestamp(clock.now, UTC).strftime("%H:%M:%S"))
         this.on_connect()
         return await replay_connect(url)

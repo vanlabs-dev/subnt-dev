@@ -11,31 +11,15 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 
+from collector import shapes
 from collector.chain import BATCH, read_at
 from collector.model import BlockEvents, Event, LeverageEvent, OwnerEvent
-from collector.registry import EVENTS, READS, STORED_EVENTS
+from collector.registry import EVENTS, LEVERAGE_EVENTS, READS, SHORT_LIFTS, STORED_EVENTS
 
 log = logging.getLogger(__name__)
 
 # Blocks whose hashes are asked for in one call.
 CHUNK = 100
-
-# The Lending events that open or close a Buying long or a short, each with the field that holds the
-# TAO it moved. For a short that is only a part: see SHORT_LIFTS.
-LEVERAGE_EVENTS = {
-    "BuyLongOpened": ("long_opened", "lifted_tao"),
-    "BuyLongClosed": ("long_closed", "lifted_tao"),
-    "BuyLongDefaulted": ("long_closed", "lifted_tao"),
-    "BuyLongExpired": ("long_closed", "lifted_tao"),
-    "PositionOpened": ("short_opened", "proceeds"),
-    "PositionClosed": ("short_closed", "cost"),
-    "ShortDefaulted": ("short_closed", "tao_spent"),
-    "ShortExpired": ("short_closed", "tao_spent"),
-}
-
-# The TAO that a short lifts out of the pool is in an event of its own, beside the one above. The
-# size of a short is the two together, as in Open shorts.
-SHORT_LIFTS = {"ShortLifted": "short_opened", "ShortLiftReturned": "short_closed"}
 
 # The coldkey that owns each subnet, by netuid. It is used here and never stored.
 Owners = dict[int, str]
@@ -67,11 +51,15 @@ async def read(
             for block, codec, raw in zip(chunk[part], codecs[part], raws, strict=True):
                 try:
                     records = decode(codec, raw)
-                    found[block] = [
-                        *_gamma(records),
-                        *owner_events(block, records, owners or {}),
-                        *await _leverage_events(connection, block, records),
-                    ]
+                    broken = shapes.compare(codec).broken
+                    if broken & shapes.event_keys("gamma"):
+                        raise LookupError("a Gamma event changed shape")
+                    found[block] = _gamma(records)
+                    # Only the Change list uses these, so they do not hold up the others.
+                    if not broken & shapes.event_keys("owner"):
+                        found[block] += owner_events(block, records, owners or {})
+                    if not broken & shapes.event_keys("leverage"):
+                        found[block] += await _leverage_events(connection, block, records)
                 except (ValueError, LookupError, TypeError) as error:
                     log.warning(
                         "events failed at block %d: %s: %s", block, type(error).__name__, error

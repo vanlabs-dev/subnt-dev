@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import backfill, document, gaps, logos, store
+from collector import backfill, document, gaps, logos, specs, store
 from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
@@ -88,6 +88,7 @@ def run_loop(
                 taken = None
             show_health(idle=True)
             if taken:
+                specs.watch_testnet(db, data, now, connect_factory)
                 show_logos(db, taken)
 
 

@@ -159,3 +159,37 @@ STORED_EVENTS = {
     "GammaMinted": ("netuid", "tao"),
     "GammaEmissionMinted": ("netuid", "target", "tao"),
 }
+
+# The Lending events that open or close a Buying long or a short, each with the field that holds the
+# TAO it moved. For a short that is only a part: see SHORT_LIFTS.
+LEVERAGE_EVENTS = {
+    "BuyLongOpened": ("long_opened", "lifted_tao"),
+    "BuyLongClosed": ("long_closed", "lifted_tao"),
+    "BuyLongDefaulted": ("long_closed", "lifted_tao"),
+    "BuyLongExpired": ("long_closed", "lifted_tao"),
+    "PositionOpened": ("short_opened", "proceeds"),
+    "PositionClosed": ("short_closed", "cost"),
+    "ShortDefaulted": ("short_closed", "tao_spent"),
+    "ShortExpired": ("short_closed", "tao_spent"),
+}
+
+# The TAO that a short lifts out of the pool is in an event of its own, beside the one above. The
+# size of a short is the two together, as in Open shorts.
+SHORT_LIFTS = {"ShortLifted": "short_opened", "ShortLiftReturned": "short_closed"}
+
+# Every event that events.py uses, by what it is used for and by its pallet.
+EVENT_GROUPS: dict[str, dict[str, tuple[str, ...]]] = {
+    "gamma": {"SubtensorModule": tuple(STORED_EVENTS)},
+    "owner": {
+        "SubtensorModule": (
+            "StakeAdded",
+            "StakeRemoved",
+            "AlphaBurned",
+            "AlphaRecycled",
+            "SubnetOwnerChanged",
+            "ColdkeySwapped",
+        ),
+        "Lending": ("BuyLongOpened",),
+    },
+    "leverage": {"Lending": (*LEVERAGE_EVENTS, *SHORT_LIFTS)},
+}
