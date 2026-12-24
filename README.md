@@ -48,7 +48,7 @@ python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed 
 python3 checks/migrations.py main HEAD    # no migration edited, new ones only additive
 ```
 
-CI also compares the page with its approved screenshots, and uploads the actual and diff images when they differ. Here it needs Docker:
+CI also builds both images on arm64 with `docker compose build`. It compares the page with its approved screenshots, and uploads the actual and diff images when they differ. Here it needs Docker:
 
 ```sh
 npm run screens                          # actual and diff images go to test-results/
