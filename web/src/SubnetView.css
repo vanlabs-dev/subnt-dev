@@ -1,0 +1,94 @@
+.subnet {
+  width: 100%;
+  max-width: 752px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+
+.subnet h2 {
+  margin: 12px 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.subnet h2 .netuid {
+  font-weight: 400;
+}
+
+.subnet h3 {
+  margin: 24px 0 8px;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.subnet h3 .value {
+  margin-left: 4px;
+  color: var(--ink);
+}
+
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  color: var(--mute);
+}
+
+.lead p {
+  margin: 0;
+}
+
+.lead .value {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.lead .then {
+  margin-left: 12px;
+  color: var(--faint);
+}
+
+/* These values sit on the left, so their note opens to the right. */
+.lead .note,
+.subnet h3 .note {
+  right: auto;
+  left: calc(100% + 6px);
+}
+
+.subnet dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0 32px;
+  margin: 0;
+}
+
+.subnet .facts {
+  margin-top: 24px;
+}
+
+.subnet dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.subnet dt {
+  color: var(--mute);
+}
+
+.subnet dd {
+  margin: 0;
+  text-align: right;
+}
+
+.subnet small {
+  color: var(--faint);
+}

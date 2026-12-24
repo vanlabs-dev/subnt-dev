@@ -1,7 +1,7 @@
 // How values read on the page. A missing value is blank text.
 import type { Figure } from './pass.ts'
 
-type Format = (n?: number) => string
+export type Format = (n?: number) => string
 
 export const whole: Format = (n) => n?.toLocaleString('en-US', { maximumFractionDigits: 0 }) ?? ''
 
@@ -35,6 +35,9 @@ export function ago(ms: number): string {
   if (ms < 48 * HOUR) return `${Math.floor(ms / HOUR)} h ago`
   return `${Math.floor(ms / (24 * HOUR))} d ago`
 }
+
+/** `2026-12-23T18:59:24Z` as `2026-12-23`. */
+export const utcDay = (time: string) => time.slice(0, 10)
 
 /** `2026-12-23T18:59:24Z` as `2026-12-23 18:59 UTC`. */
 export const utcMinute = (time: string) => `${time.slice(0, 16).replace('T', ' ')} UTC`

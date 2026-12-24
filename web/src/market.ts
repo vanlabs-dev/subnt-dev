@@ -1,7 +1,6 @@
 // Where each subnet sits on the Market map.
-import type { Subnet } from './pass.ts'
+import type { FigureName, Subnet } from './pass.ts'
 
-type FigureName = keyof NonNullable<Subnet['figures']>
 export type UpAxis = 'price' | 'longsout' | 'flow'
 
 type Axis = { label: string; short: string; across: FigureName; up: FigureName }

@@ -77,6 +77,27 @@ def save_events(db: sqlite3.Connection, events: BlockEvents) -> None:
     )
 
 
+def save_registration(db: sqlite3.Connection, block: int, time_ms: int) -> None:
+    """Store the time of a registration block, in the caller's transaction."""
+    db.execute(
+        "INSERT OR REPLACE INTO registration (block, time_ms) VALUES (?, ?)", (block, time_ms)
+    )
+
+
+def registration_times(db: sqlite3.Connection) -> dict[int, int]:
+    """The time in ms of each registration block that was read."""
+    return dict(db.execute("SELECT block, time_ms FROM registration"))
+
+
+def undated_registrations(db: sqlite3.Connection) -> list[int]:
+    """The registration blocks in the newest pass whose time was not read, newest first."""
+    found = db.execute(
+        "SELECT DISTINCT registered_at FROM subnet_pass WHERE block = (SELECT max(block) FROM pass)"
+        " AND registered_at NOT IN (SELECT block FROM registration) ORDER BY registered_at DESC"
+    )
+    return [block for (block,) in found]
+
+
 def newest_live_block(db: sqlite3.Connection) -> int | None:
     return db.execute("SELECT max(block) FROM pass WHERE origin = 'live'").fetchone()[0]
 

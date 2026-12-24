@@ -1,8 +1,9 @@
-"""Reads past passes and block events from the archive nodes, to build history at first start and
-to fill gaps.
+"""Reads past passes, registration times and block events from the archive nodes, to build history
+at first start and to fill gaps.
 
-It keeps no record of its own progress. A slot with no stored pass is read, and so is a block with
-no stored events, so a backfill that was cut short goes on where it stopped.
+It keeps no record of its own progress. A slot with no stored pass is read, and so are a
+registration with no stored time and a block with no stored events, so a backfill that was cut
+short goes on where it stopped.
 """
 
 import asyncio
@@ -64,7 +65,7 @@ def run(
     A pass cut short stores nothing.
     """
     slots = missing_slots(db, round(now() * 1000))
-    if not slots and not store.unread_blocks(db):
+    if not slots and not store.undated_registrations(db) and not store.unread_blocks(db):
         return
     _log_missing(db, now, "to read")
     try:
@@ -114,11 +115,15 @@ async def _try_archives(db, commit, slots, until, beat, now, connect_factory) ->
                     limit.reschedule(asyncio.get_running_loop().time() + ENDPOINT_SECONDS)
 
                 head = await _head(connection)
+                # First, since the history takes hours. An empty store has no subnets to date until
+                # the history has begun, so again after it.
+                await _fill_registrations(connection, db, progress)
                 passes = await _fill_slots(
                     connection, db, commit, slots, head, until, progress, now
                 )
+                dated = await _fill_registrations(connection, db, progress)
                 blocks = await _fill_events(connection, db, head, progress)
-            if passes and blocks:
+            if passes and dated and blocks:
                 return
         except Exception as error:
             log.warning("archive failed: %s: %s: %s", endpoint, type(error).__name__, error)
@@ -167,6 +172,27 @@ async def _fill_slot(connection, db, commit, slot, block) -> None:
         return
     with db:
         store.save(db, taken, slot)
+
+
+async def _fill_registrations(connection, db, progress) -> bool:
+    """Read when each subnet was registered. False when the archive failed on any.
+
+    It never raises, so that it cannot hold up the passes and events.
+    """
+    faults = 0
+    for number in store.undated_registrations(db):
+        progress()
+        try:
+            block = await _block(connection, number)
+        except Exception as error:
+            log.warning("registration at %d failed: %s: %s", number, type(error).__name__, error)
+            faults += 1
+            if faults == FAULTS:
+                break
+        else:
+            with db:
+                store.save_registration(db, number, block.time_ms)
+    return not faults
 
 
 async def _fill_events(connection, db, head, progress) -> bool:

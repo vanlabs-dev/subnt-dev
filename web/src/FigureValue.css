@@ -1,0 +1,45 @@
+.figure {
+  white-space: nowrap;
+}
+
+.status-mark {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: var(--raised);
+  color: var(--mute);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: help;
+}
+
+/* Beside the mark, so that a table's edge does not cut it. */
+.status-mark .note {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: calc(100% + 6px);
+  display: none;
+  width: max-content;
+  max-width: 200px;
+  padding: 6px 8px;
+  border: 1px solid var(--edge);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: left;
+  white-space: normal;
+  transform: translateY(-50%);
+}
+
+.status-mark:hover .note,
+.status-mark:focus .note {
+  display: block;
+}

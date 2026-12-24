@@ -85,7 +85,7 @@ The state of a figure when the last **Pass** is more than one hour old. The figu
 _Avoid_: Late, old, expired
 
 **Backfill**:
-Reading a past **Pass** from an archive node, at the block it would have read, or the events of missed blocks: to fill a **Gap**, to build history at first start, or to replace a **Pass** on request. A backfilled **Pass** is exact but has no **Cross-check**.
+Reading a past **Pass** from an archive node, at the block it would have read, the events of missed blocks, or the time a **Subnet** was registered: to fill a **Gap**, to build history at first start, or to replace a **Pass** on request. A backfilled **Pass** is exact but has no **Cross-check**.
 _Avoid_: Import, rebuild, estimate
 
 **Request**:

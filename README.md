@@ -105,8 +105,9 @@ uv run --project collector run-collector
 
 Each pass also reads the events of every block since the one before, and stores the **Gamma** mints. Between passes the collector reads what is missing from the archive nodes, in this order:
 
-1. The history, newest first: hourly for 30 days, then daily to 90, and every hour since the first live pass.
-2. The events of missed blocks, at 2 to 4 blocks a second.
+1. The time each subnet was registered, once.
+2. The history, newest first: hourly for 30 days, then daily to 90, and every hour since the first live pass.
+3. The events of missed blocks, at 2 to 4 blocks a second.
 
 On an empty store the history takes about 4 hours. You can stop it at any time, and it goes on where it stopped.
 

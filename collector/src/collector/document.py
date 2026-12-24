@@ -21,8 +21,11 @@ SCALED = (*READ_FIGURES, "tao_usd")
 SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
 
-def build(taken: Pass, history: History) -> dict[str, Any]:
-    """The pass as JSON data. Raises when it does not match the schema."""
+def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str, Any]:
+    """The pass as JSON data. `registered` holds the time in ms of each registration block read.
+
+    Raises when it does not match the schema.
+    """
     document = {
         "version": VERSION,
         "pass": {
@@ -40,6 +43,7 @@ def build(taken: Pass, history: History) -> dict[str, Any]:
             {
                 "netuid": subnet.netuid,
                 "registered_at": subnet.registered_at,
+                "registered_time": _stamp(registered.get(subnet.registered_at)),
                 "name": subnet.name,
                 "figures": {n: _figure(n, figure) for n, figure in subnet.figures.items()},
                 "series": {
@@ -77,6 +81,10 @@ def mark_stale(document: dict[str, Any], now: float) -> bool:
     for figure in figures:
         figure.update(status="stale", reason="The last pass is over an hour old.")
     return bool(figures)
+
+
+def _stamp(time_ms: int | None) -> str | None:
+    return None if time_ms is None else utc_stamp(time_ms / 1000)
 
 
 def _series(history: History, step: str, name: str, subnet: Subnet) -> list[float | None]:

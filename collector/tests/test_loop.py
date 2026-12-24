@@ -27,6 +27,7 @@ def collector(tmp_path, chain, monkeypatch):
     """
     monkeypatch.setattr("collector.backfill.HOURLY_DAYS", 0)
     monkeypatch.setattr("collector.backfill.DAILY_DAYS", 0)
+    monkeypatch.setattr("collector.store.undated_registrations", lambda db: [])
     clock = SimpleNamespace(now=0.0)
     this = SimpleNamespace(
         clock=clock, data=tmp_path, dials=[], on_connect=lambda: None, on_wait=lambda: None

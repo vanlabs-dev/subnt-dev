@@ -1,0 +1,55 @@
+.choice {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.choice legend,
+.choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.choice span,
+.choice label {
+  padding: 6px 10px;
+}
+
+.choice span,
+.choice label:has(:disabled) {
+  color: var(--faint);
+}
+
+.choice label {
+  position: relative;
+  border-left: 1px solid var(--rule);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.choice label:has(:disabled) {
+  cursor: not-allowed;
+}
+
+.choice label:has(:checked) {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.choice label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.choice label:first-of-type:nth-child(2) {
+  border-left: 0;
+}

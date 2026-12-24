@@ -152,9 +152,9 @@ test('a missing field renders blank, not an error', async () => {
   const cells = async (name: string) =>
     (await row(name)).getAllByRole('cell').map((cell) => cell.textContent)
   const blanks = (count: number) => Array(count).fill('')
-  expect(await cells('No figures')).toEqual(['7', 'No figures', ...blanks(8)])
-  expect(await cells('No price')).toEqual(['8', 'No price', ...blanks(7), '12'])
-  expect(await cells('9')).toEqual(['9', ...blanks(9)])
+  expect(await cells('No figures')).toEqual(['7', 'No figures', ...blanks(7)])
+  expect(await cells('No price')).toEqual(['8', 'No price', ...blanks(6), '12'])
+  expect(await cells('9')).toEqual(['9', 'SN9', ...blanks(7)])
   expect(screen.queryAllByRole('img')).toEqual([])
   expect(document.body.textContent).not.toMatch(/undefined|NaN|null/)
 })
@@ -165,7 +165,8 @@ test('a blank figure shows no value and says why', async () => {
     subnets: [{ netuid: 7, name: 'Damaged', figures: { pool_tao: { value: null, status: 'blank', reason } } }],
   })
 
-  expect((await row('Damaged')).getByTitle(reason).textContent).toBe('')
+  const mark = (await row('Damaged')).getByRole('button', { name: `Blank: ${reason}` })
+  expect(mark.closest('td')?.textContent).toBe(`?Blank: ${reason}`)
 })
 
 test('says so when the pass cannot be loaded', async () => {
@@ -199,7 +200,7 @@ test('window figures show their sign, and a blank one says why', async () => {
   expect(moved.getByText('+12.3%')).toBeTruthy()
   expect(moved.getByText('−3.2%')).toBeTruthy()
   expect(moved.getByText('40.0%')).toBeTruthy()
-  expect(moved.getByTitle(reason).textContent).toBe('')
+  expect(moved.getByRole('button', { name: `Blank: ${reason}` })).toBeTruthy()
   expect((await row('Flat')).getByText('0.0%')).toBeTruthy()
 })
 
@@ -310,4 +311,102 @@ test.each(['/?up=flow', '/?up=toString'])('%s shows 7d price when the pass has n
   expect((await axis('7d price')).checked).toBe(true)
   expect((await axis('Net flow 7d')).disabled).toBe(true)
   expect(marks()).toHaveLength(128)
+})
+
+/** The value beside a label in the Subnet view. */
+const fact = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent
+
+test('a cold load of /sn/64 shows the subnet and leaves the focus alone', async () => {
+  visit('/sn/64')
+  serve(passJson)
+  render(<App />)
+
+  expect((await screen.findByRole('heading', { level: 2 })).textContent).toBe('SN64 Chutes')
+  expect(fact('Quadrant')).toBe('Weak')
+  expect(fact('Registered')).toBe('2024-12-21 block 4,531,295')
+  expect(fact('7d change')).toBe('−2.4%')
+  expect(fact('Pool TAO')).toBe('179,119')
+  expect(document.activeElement).toBe(document.body)
+  expect(screen.getByRole('link', { name: /Back/ }).getAttribute('href')).toBe('/')
+})
+
+test('opening a mark moves the focus to Back, which leads to where the viewer was', async () => {
+  visit('/?up=price')
+  serve(passJson)
+  render(<App />)
+
+  fireEvent.click(await mark('Chutes'))
+  expect(location.pathname).toBe('/sn/64')
+  const back = screen.getByRole('link', { name: /Back/ })
+  expect(document.activeElement).toBe(back)
+  fireEvent.click(back)
+  expect(location.pathname + location.search).toBe('/?up=price')
+  expect(await mark('Chutes')).toBeTruthy()
+
+  // The browser's own back is not a link in the app.
+  act(() => {
+    history.replaceState(null, '', '/sn/64')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  expect(screen.getByRole('heading', { level: 2 })).toBeTruthy()
+  expect(document.activeElement).toBe(document.body)
+})
+
+test('a click that asks for a new tab is left to the browser', async () => {
+  serve(passJson)
+  render(<App />)
+
+  const chutes = await mark('Chutes')
+  // Stops jsdom from trying to load the page.
+  window.addEventListener('click', (event) => event.preventDefault(), { once: true })
+  fireEvent.click(chutes, { ctrlKey: true })
+  expect(location.pathname).toBe('/')
+})
+
+test('the price chart switches between 7 days by the hour and 90 days by the day', async () => {
+  visit('/sn/7')
+  const hourly = Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2026, 11, 16, 20 + i)).toISOString())
+  const daily = Array.from({ length: 90 }, (_, i) => new Date(Date.UTC(2026, 8, 25 + i)).toISOString())
+  const series = (length: number) => ({ alpha_price: Array(length).fill(5), pool_tao: Array(length).fill(null) })
+  serve({
+    pass: { time: '2026-12-23T18:59:24Z' },
+    times: { hourly, daily },
+    subnets: [{ netuid: 7, name: 'Charted', figures: { alpha_price: ok(10) }, series: { hourly: series(168), daily: series(90) } }],
+  })
+  render(<App />)
+
+  const count = async (name: RegExp) => lines(await screen.findByRole('img', { name }))[0].length
+  expect(await count(/^Alpha price, 7d, from 5.00000 to 10.00000/)).toBe(168 + 1)
+  fireEvent.click(screen.getByRole('radio', { name: '90d' }))
+  expect(await count(/^Alpha price, 90d/)).toBe(90 + 1)
+  expect(screen.getByText('Pool TAO, 90d: no history yet.')).toBeTruthy()
+})
+
+test('an unused netuid says that there is no such subnet', async () => {
+  visit('/sn/999')
+  serve(passJson)
+  render(<App />)
+
+  expect(await screen.findByText(/No subnet has netuid 999/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: /Back/ })).toBeTruthy()
+})
+
+test('a subnet with no figures renders blank, not an error', async () => {
+  visit('/sn/7')
+  serve({ subnets: [{ netuid: 7 }] })
+  render(<App />)
+
+  expect((await screen.findByRole('heading', { level: 2 })).textContent).toBe('SN7 ')
+  expect(fact('Registered')).toBe('')
+  expect(document.body.textContent).not.toMatch(/undefined|NaN|null|Invalid/)
+})
+
+test('a pass with no time still draws its charts', async () => {
+  visit('/sn/64')
+  serve({ ...passJson, pass: undefined })
+  render(<App />)
+
+  const [line] = lines(await screen.findByRole('img', { name: /^Alpha price, 7d/ }))
+  expect(line.length).toBeGreaterThan(2)
+  expect(line.join()).not.toMatch('NaN')
 })

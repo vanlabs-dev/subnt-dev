@@ -13,58 +13,6 @@
   padding: 8px 12px;
 }
 
-.axes {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--edge);
-  background: var(--panel);
-  color: var(--mute);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-
-.axes legend,
-.axes input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-}
-
-.axes span,
-.axes label {
-  padding: 6px 10px;
-}
-
-.axes span,
-.axes label:has(:disabled) {
-  color: var(--faint);
-}
-
-.axes label {
-  position: relative;
-  border-left: 1px solid var(--rule);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.axes label:has(:disabled) {
-  cursor: not-allowed;
-}
-
-.axes label:has(:checked) {
-  background: var(--raised);
-  color: var(--ink);
-}
-
-.axes label:has(:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
 /* The map fills what is left of the window. Its content is placed for that size. */
 .map {
   position: relative;

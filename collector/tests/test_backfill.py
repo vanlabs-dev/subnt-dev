@@ -1,13 +1,16 @@
 """The collector starts on an empty store, against a chain with a past. Its store comes out."""
 
+import json
 import time
 from datetime import UTC, datetime
 
 import pytest
 from conftest import HANG, RECORDED_BLOCK, Stopped, ms, rows
 
+from collector.collect import run_pass
 from collector.loop import run_loop
 from collector.model import DAY_MS, HOUR_MS
+from collector.store import open_store
 
 ARCHIVE = "wss://archive.chain.opentensor.ai:443"
 ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
@@ -207,3 +210,53 @@ def test_archive_calls_are_paced(past, two_days, tmp_path, monkeypatch):
 
     assert len(sent) > 100
     assert min(b - a for a, b in zip(sent, sent[1:], strict=False)) > 0.0035
+
+
+def registered_times(past, data) -> dict[int, str | None]:
+    """Take a live pass, and return what its JSON says of each registration."""
+    with open_store(data / "store.sqlite3") as db:
+        run_pass(db, data, "abc1234", connect_factory=past.connect, now=lambda: past.clock.now)
+    found = json.loads((data / "pass.json").read_text())["subnets"]
+    return {s["netuid"]: s["registered_time"] for s in found}
+
+
+def test_registration_times_are_the_blocks_own_and_read_once(past, two_days, tmp_path):
+    # Without the halt, 12 seconds a block would put netuid 1 a day later.
+    past.halts = {1497824 + 10: DAY_MS}
+    assert registered_times(past, tmp_path) == {1: None, 7: None, 64: None}
+
+    start(past, tmp_path, "2026-12-23T19:12:00")
+    times = registered_times(past, tmp_path)
+    assert times == {n: stamp(past.time_ms(b)) + "Z" for n, b in past.registered_at.items()}
+    assert past.time_ms(1497824) == past.time_ms(1497834 + 1) - 11 * 12_000 - DAY_MS
+
+    past.requests.clear()
+    start(past, tmp_path, "2026-12-23T19:14:00")
+    assert ("chain_getBlockHash", [1497824]) not in past.requests
+
+
+def test_a_registration_time_that_fails_is_read_from_the_next_archive(past, two_days, tmp_path):
+    def lose_one(url, method, params):
+        if url == ARCHIVE and method == "chain_getBlockHash" and params == [4531295]:
+            return {"result": None}
+
+    past.on_request = lose_one
+    start(past, tmp_path, "2026-12-23T19:12:00")
+    assert past.dials == [ARCHIVE, ONFINALITY]
+    assert registered_times(past, tmp_path)[64] == stamp(past.time_ms(4531295)) + "Z"
+
+
+def test_registration_times_come_before_the_history_and_never_hold_it_up(past, two_days, tmp_path):
+    registered_times(past, tmp_path)
+    past.requests.clear()
+    past.on_request = lambda url, method, params: (
+        {"result": None}
+        if method == "chain_getBlockHash" and params[0] in past.registered_at.values()
+        else None
+    )
+    start(past, tmp_path, "2026-12-23T19:12:00")
+
+    asked = [params[0] for method, params in past.requests if method == "chain_getBlockHash"]
+    # The SDK asks for block 0, and the backfill for the head, before anything else.
+    assert asked[2:5] == sorted(past.registered_at.values(), reverse=True)
+    assert rows(tmp_path, "SELECT count(*) FROM slot") == [(25,)]
