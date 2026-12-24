@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from collector import document, shapes, sources, wire
+from collector import crosscheck, document, shapes, sources, wire
 from collector.collect import assemble
 from collector.model import Pass
 from collector.review import PATHS
@@ -24,6 +24,8 @@ def committed_faults(fixture: Path, spec: int) -> list[str]:
         faults.append(f"fingerprint.json does not match the registry and {fixture.name}")
     if sources.path_map(wire.readings(fixture)) != PATHS:
         faults.append(f"paths.json does not match sources.py, the formulas and {fixture.name}")
+    if sources.read_map(wire.readings(fixture)) != crosscheck.FIGURES_BY_READ:
+        faults.append(f"reads.json does not match the formulas and {fixture.name}")
     return faults
 
 

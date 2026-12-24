@@ -98,6 +98,8 @@ export type Pass = {
     reviewed_spec?: number
     /** How many figures an upgrade past the Reviewed spec put in doubt. */
     unreviewed?: number
+    /** The time of the last Cross-check with TaoStats. null before the first. */
+    cross_checked?: string | null
   }
   network?: {
     tao_usd?: Figure

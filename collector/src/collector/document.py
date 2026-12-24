@@ -40,8 +40,10 @@ def build(
     registered: dict[int, int],
     changed: ChangeList,
     logos: dict[Identity, str],
+    checked_ms: int | None,
 ) -> dict[str, Any]:
-    """The pass as JSON data. `registered` holds the time in ms of each registration block read.
+    """The pass as JSON data. `registered` holds the time in ms of each registration block read,
+    and `checked_ms` that of the last Cross-check.
 
     Raises when it does not match the schema.
     """
@@ -61,6 +63,7 @@ def build(
             "commit": taken.commit,
             "reviewed_spec": review.REVIEWED_SPEC,
             "unreviewed": len(unreviewed),
+            "cross_checked": _stamp(checked_ms),
         },
         "times": {
             step: [utc_stamp(slot_ms / 1000) for slot_ms in slots]

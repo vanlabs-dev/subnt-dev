@@ -8,6 +8,7 @@ from pathlib import Path
 
 from collector.model import (
     BlockEvents,
+    Conflict,
     Event,
     Gap,
     Identity,
@@ -447,6 +448,62 @@ def values_at_slots(
 
 def oldest_slot(db: sqlite3.Connection) -> int | None:
     return db.execute("SELECT min(slot_ms) FROM slot").fetchone()[0]
+
+
+def save_taostats_call(db: sqlite3.Connection, time_ms: int) -> None:
+    with db:
+        db.execute("INSERT INTO taostats_call (time_ms) VALUES (?)", (time_ms,))
+
+
+def taostats_calls(db: sqlite3.Connection, since_ms: int, up_to_ms: int | None = None) -> int:
+    """How many calls to TaoStats were made from a time on. Without an end, also later than now."""
+    found = db.execute(
+        "SELECT count(*) FROM taostats_call WHERE time_ms >= ? AND time_ms <= ifnull(?, time_ms)",
+        (since_ms, up_to_ms),
+    )
+    return found.fetchone()[0]
+
+
+def save_cross_check(
+    db: sqlite3.Connection, endpoint: str, time_ms: int, block: int, conflicts: list[Conflict]
+) -> None:
+    with db:
+        db.execute(
+            "INSERT INTO cross_check (endpoint, time_ms, block) VALUES (?, ?, ?)",
+            (endpoint, time_ms, block),
+        )
+        db.executemany(
+            "INSERT INTO conflict (endpoint, time_ms, input, netuid, registered_at, chain_value,"
+            " taostats_value) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [(endpoint, time_ms, *conflict) for conflict in conflicts],
+        )
+
+
+def conflicts_at(db: sqlite3.Connection, time_ms: int, reach_ms: int) -> list[tuple[int, Conflict]]:
+    """What the last check of each endpoint before a time found, with the block it was made at.
+
+    A check from more than `reach_ms` before is left out.
+    """
+    found = db.execute(
+        "SELECT block, input, netuid, registered_at, chain_value, taostats_value FROM ("
+        " SELECT endpoint, max(time_ms) AS time_ms, block FROM cross_check"
+        " WHERE time_ms BETWEEN ? AND ? GROUP BY endpoint)"
+        " JOIN conflict USING (endpoint, time_ms) ORDER BY endpoint, netuid, input",
+        (time_ms - reach_ms, time_ms),
+    )
+    return [(block, Conflict(*row)) for block, *row in found]
+
+
+def checked_at(db: sqlite3.Connection, endpoints: tuple[str, ...], time_ms: int) -> int | None:
+    """The oldest of the last checks of these endpoints before a time. None when one has none."""
+    last = [
+        db.execute(
+            "SELECT max(time_ms) FROM cross_check WHERE endpoint = ? AND time_ms <= ?",
+            (endpoint, time_ms),
+        ).fetchone()[0]
+        for endpoint in endpoints
+    ]
+    return None if None in last else min(last)
 
 
 def truncate_wal(db: sqlite3.Connection) -> bool:

@@ -212,8 +212,8 @@ def migration(name: str) -> str:
 
 ADDITIVE = """
 -- A comment; with a semicolon.
-CREATE TABLE cross_check (block INTEGER PRIMARY KEY, note TEXT DEFAULT 'a;b') WITHOUT ROWID;
-CREATE INDEX cross_check_note ON cross_check (note);
+CREATE TABLE sample (block INTEGER PRIMARY KEY, note TEXT DEFAULT 'a;b') WITHOUT ROWID;
+CREATE INDEX sample_note ON sample (note);
 /* DROP TABLE pass; */
 ALTER TABLE "pass" ADD COLUMN backfilled INTEGER NOT NULL DEFAULT 0;
 """

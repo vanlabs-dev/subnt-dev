@@ -122,6 +122,15 @@ def path_map(readings: Readings) -> dict[str, list[str]]:
     return {path: sorted(names) for path, names in sorted(figures.items())}
 
 
+def read_map(readings: Readings) -> dict[str, list[str]]:
+    """The figures that use each read, from the readings of a live pass."""
+    figures: dict[str, set[str]] = {}
+    for figure, reads in _reads_of_figures(readings).items():
+        for read in reads:
+            figures.setdefault(read, set()).add(figure)
+    return {read: sorted(names) for read, names in sorted(figures.items())}
+
+
 class _Traced(dict):
     """The results of a block, with the names that were asked for."""
 

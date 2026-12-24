@@ -22,7 +22,7 @@ chown 10001:10001 secrets/taostats_key secrets/r2
 chmod 400 secrets/taostats_key secrets/r2
 ```
 
-While `secrets/r2` is empty, nothing is public. To upload each pass, write the key of the R2 bucket to it as below. The key must be limited to that one bucket. Repeat the two commands above, since an editor can replace the file, then run `docker restart subnt-dev-collector-1`.
+While `secrets/taostats_key` is empty, there is no cross-check. While `secrets/r2` is empty, nothing is public. To upload each pass, write the key of the R2 bucket to it as below. The key must be limited to that one bucket. Repeat the two commands above, since an editor can replace the file, then run `docker restart subnt-dev-collector-1`.
 
 ```json
 {

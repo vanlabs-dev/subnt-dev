@@ -457,6 +457,7 @@ def collector(tmp_path, chain, monkeypatch):
         get_logo=lambda url: b"",
         testnet=wire.Replay({}),
         site=None,
+        stats=None,
     )
     replay_connect = chain.connect
 
@@ -486,6 +487,7 @@ def collector(tmp_path, chain, monkeypatch):
                 sleep=sleep,
                 get_logo=this.get_logo,
                 site=this.site,
+                stats=this.stats,
             )
 
     def read(name: str) -> dict:

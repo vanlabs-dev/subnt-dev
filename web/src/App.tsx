@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AllSubnets } from './AllSubnets.tsx'
 import { Band } from './Band.tsx'
+import { CrossCheck } from './CrossCheck.tsx'
 import { loadPass, type Pass, type Subnet } from './pass.ts'
 import { PhoneHome } from './PhoneHome.tsx'
 import { PhoneLists } from './PhoneLists.tsx'
@@ -44,6 +45,7 @@ export default function App() {
   if (!pass) return <p className="message">Loading the latest pass</p>
 
   const subnets = pass.subnets ?? NONE
+  const hasRail = page.view === 'lists' || (page.view === 'screener' && !phone)
   return (
     <>
       {/* On a phone these pages have a head of their own. */}
@@ -54,6 +56,8 @@ export default function App() {
       {page.view === 'all' &&
         (phone ? <PhoneAllSubnets subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}
       {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} now={now} phone={phone} />}
+      {/* The rail has it at the end of its lists, so that it takes no height from the map. */}
+      {!hasRail && <CrossCheck pass={pass} />}
     </>
   )
 }

@@ -93,7 +93,7 @@ One of three named jobs **Grokbot** can ask **subnt-dev** to carry out: restart 
 _Avoid_: Command, action, job
 
 **Cross-check**:
-A comparison of a **Pass**'s chain readings with TaoStats at the same block. A failed cross-check marks the figure but never hides or replaces it.
+A comparison of the chain with TaoStats at the same block, once an hour. A disagreement marks the figures of the passes after it, but never hides or replaces them.
 _Avoid_: Validation, conflict check, verification
 
 **Network band**:

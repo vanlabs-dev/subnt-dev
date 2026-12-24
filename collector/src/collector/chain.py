@@ -12,6 +12,7 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 from bittensor._transport.errors import SubstrateRequestException
+from bittensor._transport.rpc import _default_connect
 from bittensor._transport.runtime_api import decode_runtime_api_result, encode_runtime_api_params
 
 from collector import shapes
@@ -144,6 +145,26 @@ async def read_at(
     connection: SubstrateConnection, block: int, reads: dict[str, Read]
 ) -> dict[str, Any]:
     """A few reads at one block. Raises LookupError when any fails."""
+    _, results = await _results_at(connection, block, reads)
+    for result in results.values():
+        if isinstance(result, ReadFailure):
+            raise LookupError(result.detail)
+    return results
+
+
+async def readings_at(
+    connection: SubstrateConnection, block: int, reads: dict[str, Read]
+) -> Readings:
+    """A few reads at one block, for formulas that need no others."""
+    block_hash, results = await _results_at(connection, block, reads)
+    header = await connection.rpc_request("chain_getHeader", [block_hash])
+    spec = await connection.runtime_spec_version(header["parentHash"])
+    return Readings(block, block_hash, spec, results)
+
+
+async def _results_at(
+    connection: SubstrateConnection, block: int, reads: dict[str, Read]
+) -> tuple[str, dict[str, Any]]:
     block_hash = await connection.rpc_request("chain_getBlockHash", [block])
     if block_hash is None:
         raise LookupError(f"no block {block}")
@@ -151,10 +172,7 @@ async def read_at(
     results = await _read_all(
         connection, {name: (read, _fetch(codec, read, block_hash)) for name, read in reads.items()}
     )
-    for result in results.values():
-        if isinstance(result, ReadFailure):
-            raise LookupError(result.detail)
-    return results
+    return block_hash, results
 
 
 def _fetch_at(
@@ -269,6 +287,14 @@ async def _ask(connection: SubstrateConnection, requests: list[Request]) -> list
 def _raise_unless_view_failed(error: SubstrateRequestException) -> None:
     if error.payload is None or "Execution failed" not in str(error):
         raise error
+
+
+def dial(endpoint: str, connect_factory) -> SubstrateConnection:
+    """A connection to an endpoint, which is slow enough for an archive."""
+    connect = connect_factory or _default_connect
+    return SubstrateConnection(
+        endpoint, connect_factory=paced(connect) if endpoint in ARCHIVES else connect
+    )
 
 
 def paced(connect_factory):

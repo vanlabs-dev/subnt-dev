@@ -9,6 +9,7 @@ from pathlib import Path
 
 from collector import (
     collect,
+    crosscheck,
     logs,
     loop,
     publish,
@@ -17,6 +18,7 @@ from collector import (
     sources,
     store,
     tags,
+    taostats,
     verify,
     wire,
 )
@@ -47,6 +49,9 @@ def run_collector() -> None:
     parser.add_argument("--spool", type=Path, help="where requests come in, default: <data>/spool")
     parser.add_argument("--record", type=Path, help="their record, default: <data>/requests")
     parser.add_argument("--r2", type=Path, help="the file with the R2 key, default: no upload")
+    parser.add_argument(
+        "--taostats-key", type=Path, help="the file with the TaoStats key, default: no cross-check"
+    )
     args = parser.parse_args()
 
     # `ops` reads these files as another user.
@@ -55,7 +60,10 @@ def run_collector() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     logs.start(args.data)
     site = publish.open_site(args.r2) if args.r2 else None
-    loop.run_loop(args.data, _commit(), spool=args.spool, record=args.record, site=site)
+    stats = taostats.open_taostats(args.taostats_key) if args.taostats_key else None
+    loop.run_loop(
+        args.data, _commit(), spool=args.spool, record=args.record, site=site, stats=stats
+    )
 
 
 def record_fixture() -> None:
@@ -75,10 +83,22 @@ def record_fixture() -> None:
     print(f"recorded block {readings.block}, spec {readings.spec}, to {args.path}")
 
 
+def record_cross_check() -> None:
+    parser = argparse.ArgumentParser(
+        description="Record one Cross-check, for offline tests. It makes 5 calls to TaoStats."
+    )
+    parser.add_argument("path", type=Path, help="tests/fixtures/cross-check.json.gz")
+    parser.add_argument("--taostats-key", type=Path, required=True, help="the file with the key")
+    args = parser.parse_args()
+
+    logging.basicConfig(format="%(message)s", level=logging.INFO)
+    wire.record_cross_check(args.path, args.taostats_key.read_text().strip())
+
+
 def write_fingerprint() -> None:
     parser = argparse.ArgumentParser(
-        description="Write the shape of every declared read, and the figures behind each Subtensor"
-        " source file, from a fixture."
+        description="Write the shape of every declared read, and the figures behind each"
+        " Subtensor source file and each read, from a fixture."
     )
     parser.add_argument("path", type=Path, help="for example tests/fixtures/spec-602.json.gz")
     args = parser.parse_args()
@@ -89,6 +109,9 @@ def write_fingerprint() -> None:
     paths = sources.path_map(wire.readings(args.path))
     review.PATHS_FILE.write_text(json.dumps(paths, indent=1) + "\n")
     print(f"wrote {len(paths)} source paths to {review.PATHS_FILE}")
+    figures = sources.read_map(wire.readings(args.path))
+    crosscheck.FIGURES_FILE.write_text(json.dumps(figures, indent=1) + "\n")
+    print(f"wrote the figures of {len(figures)} reads to {crosscheck.FIGURES_FILE}")
 
 
 def affected_figures() -> None:
