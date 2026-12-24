@@ -1,0 +1,246 @@
+.screener {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px;
+}
+
+.axes {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.axes legend,
+.axes input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.axes span,
+.axes label {
+  padding: 6px 10px;
+}
+
+.axes span,
+.axes label:has(:disabled) {
+  color: var(--faint);
+}
+
+.axes label {
+  position: relative;
+  border-left: 1px solid var(--rule);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.axes label:has(:disabled) {
+  cursor: not-allowed;
+}
+
+.axes label:has(:checked) {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.axes label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* The map fills what is left of the window. Its content is placed for that size. */
+.map {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+}
+
+.map > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.map > svg:active {
+  cursor: grabbing;
+}
+
+.map .low {
+  fill: var(--low);
+}
+
+.map .grid {
+  stroke: var(--rule);
+}
+
+.map .axis {
+  stroke: var(--edge);
+}
+
+.map .ticks,
+.map .names,
+.map .labels {
+  pointer-events: none;
+}
+
+.map .ticks {
+  fill: var(--faint);
+  font-size: 11px;
+}
+
+.map .names {
+  fill: var(--mute);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.map .names .count {
+  fill: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.map .marks a {
+  cursor: pointer;
+  outline: none;
+}
+
+.map .hit {
+  fill: transparent;
+}
+
+.map .disc {
+  fill: var(--rule);
+  stroke: var(--ring);
+}
+
+.map .large .disc {
+  fill: var(--raised);
+}
+
+.map .marks a:hover .disc {
+  stroke: var(--ink);
+}
+
+.map .marks a:focus-visible .disc {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+
+.map .marks text {
+  fill: var(--mute);
+  font-size: 11px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+
+.map .pin,
+.map .controls path {
+  fill: none;
+  stroke: var(--mute);
+  stroke-width: 1.25;
+}
+
+.map .labels {
+  fill: var(--mute);
+  font-size: 12px;
+}
+
+.controls {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.controls button + button {
+  border-top: 1px solid var(--rule);
+}
+
+.controls button:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.tip {
+  position: absolute;
+  padding: 8px 10px;
+  border: 1px solid var(--edge);
+  background: var(--raised);
+  font-size: 12px;
+  line-height: 18px;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.tip.below {
+  transform: translate(-50%, 0);
+}
+
+.tip p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tip strong,
+.tip b {
+  font-weight: 500;
+}
+
+.tip .quadrant,
+.tip .change {
+  color: var(--mute);
+}
+
+.tip .change + .change {
+  margin-left: 12px;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+  font-size: 12px;
+}

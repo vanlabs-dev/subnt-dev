@@ -1,11 +1,30 @@
 // A pass JSON goes in, the rendered page comes out. The figures expected here were decoded by
 // hand from the chain bytes in collector/tests/fixtures/spec-602.json.gz.
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import Ajv from 'ajv/dist/2020'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import schema from '../../collector/src/collector/pass.schema.json'
 import App from './App.tsx'
 import passJson from './fixtures/pass.json'
+
+// jsdom does no layout, so the map gets a fixed size.
+class FixedSize {
+  report: (entries: unknown[]) => void
+  constructor(report: (entries: unknown[]) => void) {
+    this.report = report
+  }
+  observe() {
+    this.report([{ contentRect: { width: 1200, height: 700 } }])
+  }
+  disconnect() {}
+}
+
+const visit = (path: string) => history.replaceState(null, '', path)
+
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', FixedSize)
+  visit('/')
+})
 
 afterEach(() => {
   cleanup()
@@ -15,6 +34,13 @@ afterEach(() => {
 
 function serve(body: unknown, status = 200) {
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }))
+}
+
+/** Opens All subnets on a pass JSON. */
+function openTable(body: unknown) {
+  visit('/?view=all')
+  serve(body)
+  render(<App />)
 }
 
 /** Fixes the page's clock, and leaves its timers running. */
@@ -29,8 +55,7 @@ test('the committed pass JSON matches the schema', () => {
 })
 
 test('lists every subnet of the pass with its figures', async () => {
-  serve(passJson)
-  render(<App />)
+  openTable(passJson)
 
   const chutes = await row('Chutes')
   expect(chutes.getByText('64')).toBeTruthy()
@@ -107,7 +132,7 @@ test('an open page turns Late by itself, then follows a new pass', async () => {
   serve({}, 503)
   await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
   expect(screen.getByText('Late')).toBeTruthy()
-  expect(screen.getByText('Chutes')).toBeTruthy()
+  expect(screen.getByRole('link', { name: /^Chutes/ })).toBeTruthy()
 
   serve({ ...passJson, pass: { ...passJson.pass, time: '2026-12-23T20:29:30Z' } })
   await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
@@ -115,7 +140,7 @@ test('an open page turns Late by itself, then follows a new pass', async () => {
 })
 
 test('a missing field renders blank, not an error', async () => {
-  serve({
+  openTable({
     version: 1,
     subnets: [
       { netuid: 7, registered_at: 1, name: 'No figures' },
@@ -123,7 +148,6 @@ test('a missing field renders blank, not an error', async () => {
       { netuid: 9, registered_at: 1, figures: {} },
     ],
   })
-  render(<App />)
 
   const cells = async (name: string) =>
     (await row(name)).getAllByRole('cell').map((cell) => cell.textContent)
@@ -137,10 +161,9 @@ test('a missing field renders blank, not an error', async () => {
 
 test('a blank figure shows no value and says why', async () => {
   const reason = 'The chain read failed.'
-  serve({
+  openTable({
     subnets: [{ netuid: 7, name: 'Damaged', figures: { pool_tao: { value: null, status: 'blank', reason } } }],
   })
-  render(<App />)
 
   expect((await row('Damaged')).getByTitle(reason).textContent).toBe('')
 })
@@ -156,7 +179,7 @@ const ok = (value: number) => ({ value, status: 'ok' })
 
 test('window figures show their sign, and a blank one says why', async () => {
   const reason = 'This subnet was not registered 30 days ago.'
-  serve({
+  openTable({
     subnets: [
       {
         netuid: 7,
@@ -171,7 +194,6 @@ test('window figures show their sign, and a blank one says why', async () => {
       { netuid: 8, name: 'Flat', figures: { change_7d: ok(-0.04) } },
     ],
   })
-  render(<App />)
 
   const moved = await row('Moved')
   expect(moved.getByText('+12.3%')).toBeTruthy()
@@ -188,7 +210,7 @@ test('the price chart covers 30 days up to now and skips days with no reading', 
   // 90 days at 5, then 10 now. Two of the last 30 days have no reading.
   const days: (number | null)[] = Array(90).fill(5)
   days[70] = days[88] = null
-  serve({
+  openTable({
     subnets: [
       {
         netuid: 7,
@@ -198,7 +220,6 @@ test('the price chart covers 30 days up to now and skips days with no reading', 
       },
     ],
   })
-  render(<App />)
 
   const charted = await row('Charted')
   const [older, recent] = lines(charted.getByRole('img', { name: 'Price, 30 days' }))
@@ -209,4 +230,84 @@ test('the price chart covers 30 days up to now and skips days with no reading', 
   expect(recent.at(-1)).toBe('95.0,2.0')
   // The pool has one value only, which makes no line.
   expect(charted.queryByRole('img', { name: 'Pool, 30 days' })).toBeNull()
+})
+
+const marks = () => screen.queryAllByRole('link', { name: /, SN\d+, / })
+const mark = (name: string) => screen.findByRole('link', { name: new RegExp(`^${name}, `) })
+const mover = (netuid: number, name: string, change_30d: number | null, change_7d: number, rest = {}) => ({
+  netuid,
+  name,
+  figures: { pool_tao: ok(1000 - netuid), change_30d: ok(change_30d as number), change_7d: ok(change_7d), ...rest },
+})
+
+test('the Screener opens on the Market map, with each subnet linked to its page', async () => {
+  serve(passJson)
+  render(<App />)
+
+  const chutes = await mark('Chutes')
+  expect(chutes.getAttribute('href')).toBe('/sn/64')
+  expect(marks()).toHaveLength(128)
+  expect(screen.getByText('14 subnets without both changes not placed')).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.getByRole('link', { name: 'All subnets' }).getAttribute('href')).toBe('/?view=all')
+})
+
+test('a mark is in the quadrant its two changes give', async () => {
+  serve({ subnets: [mover(1, 'A', -9, 4), mover(2, 'B', 9, 4), mover(3, 'C', 9, -4), mover(4, 'D', -9, -4)] })
+  render(<App />)
+
+  expect((await mark('A')).getAttribute('aria-label')).toBe('A, SN1, Turning up, 30d −9.0%, 7d +4.0%')
+  expect((await mark('B')).getAttribute('aria-label')).toMatch('Strong')
+  expect((await mark('C')).getAttribute('aria-label')).toMatch('Turning down')
+  expect((await mark('D')).getAttribute('aria-label')).toMatch('Weak')
+})
+
+test('a subnet with one change is counted, not placed', async () => {
+  serve({ subnets: [mover(1, 'Old', 5, 5), mover(2, 'Young', null, 5)] })
+  render(<App />)
+
+  await mark('Old')
+  expect(marks()).toHaveLength(1)
+  expect(screen.getByText('1 subnet without both changes not placed')).toBeTruthy()
+})
+
+test('focus names a mark, with the status of a figure that is not ok', async () => {
+  const change_7d = { value: 4, status: 'stale', reason: 'The last pass is over an hour old.' }
+  serve({ subnets: [mover(1, 'Named', -9, 0, { change_7d })] })
+  const { container } = render(<App />)
+
+  fireEvent.focusIn(await mark('Named'))
+  expect(container.querySelector('.tip')?.textContent).toBe('SN1 NamedTurning up30d −9.0%7d +4.0%stale')
+  fireEvent.focusOut(await mark('Named'))
+  expect(container.querySelector('.tip')).toBeNull()
+})
+
+const axis = (name: string) => screen.findByRole<HTMLInputElement>('radio', { name })
+
+test('the up axis is 7d price by default, and a choice moves the marks and stays in the URL', async () => {
+  serve({ subnets: [mover(1, 'Bought', -9, -4, { net_flow_7d: ok(6) })] })
+  render(<App />)
+
+  expect((await axis('7d price')).checked).toBe(true)
+  expect((await mark('Bought')).getAttribute('aria-label')).toMatch('Weak')
+  fireEvent.click(await axis('Net flow 7d'))
+  expect(location.search).toBe('?up=flow')
+  expect(screen.getByRole('link', { name: 'All subnets' }).getAttribute('href')).toBe('/?up=flow&view=all')
+  expect((await mark('Bought')).getAttribute('aria-label')).toBe('Bought, SN1, Turning up, 30d −9.0%, Net flow 7d +6.0%')
+
+  cleanup()
+  render(<App />)
+  expect((await axis('Net flow 7d')).checked).toBe(true)
+  fireEvent.click(await axis('7d price'))
+  expect(location.search).toBe('')
+})
+
+test.each(['/?up=flow', '/?up=toString'])('%s shows 7d price when the pass has no figures for it', async (path) => {
+  visit(path)
+  serve(passJson)
+  render(<App />)
+
+  expect((await axis('7d price')).checked).toBe(true)
+  expect((await axis('Net flow 7d')).disabled).toBe(true)
+  expect(marks()).toHaveLength(128)
 })
