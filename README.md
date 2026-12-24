@@ -5,6 +5,8 @@ One platform for everything Bittensor. Terms are in `GLOSSARY.md`, decisions in 
 - `collector/`: Python. Reads a pass from the chain, stores it in SQLite and writes the pass JSON.
 - `web/`: the static React app that renders the pass JSON.
 - `collector/src/collector/pass.schema.json`: the contract between the two.
+- `edge/`: the container that serves the app on the tailnet and gives `ops` its shell.
+- `compose.yaml`: both containers. `host/README.md` installs them, with the firewall and the tailnet policy in `tailnet/`.
 
 ## Run it
 
@@ -46,7 +48,7 @@ python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed 
 python3 checks/migrations.py main HEAD    # no migration edited, new ones only additive
 ```
 
-CI also compares the page with its approved screenshots, and uploads the actual and diff images when they differ. Here it needs Docker:
+CI also builds both images on arm64 with `docker compose build`. It compares the page with its approved screenshots, and uploads the actual and diff images when they differ. Here it needs Docker:
 
 ```sh
 npm run screens                          # actual and diff images go to test-results/

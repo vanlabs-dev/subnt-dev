@@ -1,0 +1,23 @@
+// The whole policy of the platform's own tailnet, which holds only `edge` and Grokbot's device.
+// Paste it into the admin console. Before saving, replace owner@example.com with the owner's
+// login there, and do not commit that. The tests run on every save.
+{
+  "tagOwners": { "tag:subnt-dev": ["autogroup:admin"] },
+  "grants": [
+    // The owner's devices here, which is only Grokbot's device.
+    { "src": ["autogroup:owner"], "dst": ["tag:subnt-dev"], "ip": ["tcp:22"] },
+    // The owner's everyday devices, through the node share.
+    { "src": ["autogroup:shared"], "dst": ["tag:subnt-dev"], "ip": ["tcp:8080"] }
+  ],
+  "ssh": [
+    { "action": "accept", "src": ["autogroup:owner"], "dst": ["tag:subnt-dev"], "users": ["ops"] }
+  ],
+  "tests": [
+    { "src": "owner@example.com", "proto": "tcp", "accept": ["tag:subnt-dev:22"], "deny": ["tag:subnt-dev:8080"] },
+    // No rule has the tag as a source, so `edge` cannot start a connection.
+    { "src": "tag:subnt-dev", "proto": "tcp", "deny": ["owner@example.com:22", "owner@example.com:443"] }
+  ],
+  "sshTests": [
+    { "src": "owner@example.com", "dst": ["tag:subnt-dev"], "accept": ["ops"], "deny": ["root"] }
+  ]
+}

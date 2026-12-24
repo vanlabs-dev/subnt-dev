@@ -1,0 +1,7 @@
+#!/bin/sh
+# The login shell of `ops`. The record holds each command line, so a session must have one.
+if [ "${1:-}" != -c ]; then
+  echo "This login needs a command, such as: ssh ops@subnt-dev 'tail /data/logs/alerts.log'" >&2
+  exit 1
+fi
+exec /bin/sh "$@"

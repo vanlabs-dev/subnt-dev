@@ -1,0 +1,67 @@
+# The platform: `collector` writes the data, `edge` serves it on the tailnet (ADR 0003).
+# Neither publishes a host port. The first install is in host/README.md.
+name: subnt-dev
+
+services:
+  collector:
+    image: subnt-dev-collector:${COMMIT:-dev}
+    build:
+      context: collector
+      args:
+        COMMIT: ${COMMIT:-dev}
+    volumes:
+      - ${SUBNT_ROOT:-/srv/subnt-dev}/data:/data
+      - ${SUBNT_ROOT:-/srv/subnt-dev}/record/requests:/record/requests
+    secrets: [taostats_key]
+    tmpfs: ["/tmp:nosuid,nodev,noexec"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+    mem_limit: 2g
+    networks: [guarded]
+    dns: &public_dns [1.1.1.1, 9.9.9.9]
+    restart: unless-stopped
+    logging: &short_log
+      driver: local
+      options: { max-size: 1m, max-file: "2" }
+
+  edge:
+    image: subnt-dev-edge:${COMMIT:-dev}
+    build:
+      context: .
+      dockerfile: edge/Dockerfile
+    environment:
+      # Needed at the first join only. After that the node lives in tailscale/.
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+    volumes:
+      - ${SUBNT_ROOT:-/srv/subnt-dev}/data:/data:ro
+      - ${SUBNT_ROOT:-/srv/subnt-dev}/record/requests:/record/requests:ro
+      - ${SUBNT_ROOT:-/srv/subnt-dev}/record/ssh:/record/ssh
+      - ${SUBNT_ROOT:-/srv/subnt-dev}/tailscale:/var/lib/tailscale
+    # Small, so `ops` cannot fill the memory that Tailscale needs.
+    tmpfs: ["/tmp:nosuid,nodev,noexec,size=32m", "/run:nosuid,nodev,noexec,size=1m"]
+    pids_limit: 200
+    read_only: true
+    cap_drop: [ALL]
+    # Root starts the web server and each `ops` session as another user, and stops them.
+    cap_add: [SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    mem_limit: 256m
+    networks: [guarded]
+    dns: *public_dns
+    restart: unless-stopped
+    logging: *short_log
+
+networks:
+  guarded:
+    enable_ipv6: false
+    driver_opts:
+      # host/subnt-guard.nft matches this name.
+      com.docker.network.bridge.name: br-subnt
+      com.docker.network.bridge.enable_icc: "false"
+
+secrets:
+  taostats_key:
+    file: ${SUBNT_ROOT:-/srv/subnt-dev}/secrets/taostats_key

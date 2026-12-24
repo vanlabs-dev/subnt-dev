@@ -1,0 +1,15 @@
+#!/bin/sh
+# Copies its input to one file a day in a folder, and to stdout. Keeps 90 days.
+# Usage: record-log <folder>
+# It ends when it cannot write, which stops the container: no session goes unrecorded.
+set -eu
+today=
+while IFS= read -r line; do
+  day=$(date -u +%F)
+  if [ "$day" != "$today" ]; then
+    find "$1" -name '*.log' -mtime +90 -delete
+    today=$day
+  fi
+  printf '%s\n' "$line" >>"$1/$day.log"
+  printf '%s\n' "$line"
+done

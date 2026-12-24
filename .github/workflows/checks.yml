@@ -94,6 +94,21 @@ jobs:
           path: web/test-results/
           if-no-files-found: ignore
 
+  images:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - name: Skip fork PRs
+        if: github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository
+        working-directory: ${{ github.workspace }}
+        run: echo "::error::Fork PRs get no checks (ADR 0008)" && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      # Arm64, as on the Pi. Nothing is pushed: the host builds its own (ADR 0006).
+      - run: docker compose build
+
   # The two jobs below check out main and read the PR as git objects, so they run no PR code.
   # MAIN tests the event name because a PR event also has a `before`: the PR's own last commit.
   schema:
