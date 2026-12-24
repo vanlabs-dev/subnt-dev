@@ -12,7 +12,6 @@ from collector import store
 from collector.model import DAY_MS, HOUR_MS, READ_FIGURES, Figure, Identity, Pass, Subnet
 
 CHANGE_DAYS = {"change_7d": 7, "change_30d": 30}
-LONGS_OUT_DAYS = {"change_7d_longs_out": 7, "change_30d_longs_out": 30}
 REACH_MS = 6 * HOUR_MS
 
 DRAWDOWN_DAYS = 90
@@ -35,14 +34,11 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
     for name, days in CHANGE_DAYS.items():
         start = taken.time_ms - days * DAY_MS
         before = store.values_near(db, "alpha_price", start, REACH_MS)
-        for subnet in taken.subnets:
-            subnet.figures[name] = _change(subnet, before, days)
-    for name, days in LONGS_OUT_DAYS.items():
-        start = taken.time_ms - days * DAY_MS
-        before = store.values_near(db, "alpha_price", start, REACH_MS)
         premiums = store.values_near(db, "long_held_premium", start, REACH_MS)
         for subnet in taken.subnets:
-            subnet.figures[name] = _change_longs_out(subnet, before, premiums, days)
+            change = _change(subnet, before, days)
+            subnet.figures[name] = change
+            subnet.figures[f"{name}_longs_out"] = _longs_out(subnet, change, premiums, days)
 
     changes = [s.figures["change_7d"] for s in taken.subnets]
     known = [change.value for change in changes if change.value is not None]
@@ -98,14 +94,10 @@ def _change(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Fi
     return Figure((now / then - 1) * 100, "ok")
 
 
-def _change_longs_out(
-    subnet: Subnet,
-    before: dict[Identity, int | None],
-    premiums: dict[Identity, float | None],
-    days: int,
+def _longs_out(
+    subnet: Subnet, change: Figure, premiums: dict[Identity, float | None], days: int
 ) -> Figure:
-    """The change of the Longs-out price, so the longs are out at both ends."""
-    change = _change(subnet, before, days)
+    """The same change of the Longs-out price, so the longs are out at both ends."""
     now, then = subnet.figures["long_held_premium"].value, premiums.get(subnet.identity)
     if change.value is None:
         return change

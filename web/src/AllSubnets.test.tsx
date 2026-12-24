@@ -9,7 +9,6 @@ vi.mock(import('./columns.ts'), async (load) => {
   const { COLUMNS, TABLE_COLUMNS, groupsIn } = await load()
   const { signed } = await import('./format.ts')
   const flow = { name: 'net_flow_7d', label: 'Net flow 7d', short: 'Flow 7d', group: 'Flow', format: signed, help: '' } as const
-  // The lists themselves grow, since `groupsIn` reads one.
   COLUMNS.push(flow)
   TABLE_COLUMNS.push(flow)
   return { COLUMNS, TABLE_COLUMNS, groupsIn }

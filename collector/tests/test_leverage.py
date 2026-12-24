@@ -88,15 +88,17 @@ def test_no_wallet_reaches_the_pass_json_or_the_store(chain, collect):
         assert address not in written and address.encode() not in stored
 
 
-def test_failed_lending_view_blanks_only_what_uses_it(chain, collect):
-    answer = answer_to(chain, "state_call", "LendingRuntimeApi_market_v2")
+def test_failed_lending_view_blanks_only_that_subnet(chain, collect):
+    answer = answer_to(chain, "state_call", "LendingRuntimeApi_market_v2", "0d00")
     del answer["result"]
     answer["error"] = {"code": 4003, "message": "Client error: Execution failed"}
 
-    figures = subnet(collect.run(), 13)["figures"]
+    document = collect.run()
+    figures = subnet(document, 13)["figures"]
 
     blank = {name for name, f in figures.items() if f.get("reason") == "The chain read failed."}
     assert blank == {"short_cap_used", "long_cap_used", "short_rate"}
+    assert figure(document, "short_rate", 44)["status"] == "ok"
 
 
 def test_missing_pool_weight_blanks_only_the_subnets_with_leverage(chain, collect):

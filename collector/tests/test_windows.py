@@ -4,11 +4,9 @@ Prices are set per block, so every expected value is worked out by hand from the
 """
 
 import pytest
-from conftest import figure, ms, subnet
+from conftest import SCREEN_AT, figure, ms, subnet
 
 from collector.model import DAY_MS, HOUR_MS
-
-NOW = ms("2026-12-23T19:00:00")
 
 
 def steps(*changes: tuple[str, int]):
@@ -35,7 +33,7 @@ def test_changes_compare_the_price_with_7_and_30_days_ago(past, screen):
 
 def test_against_median_is_the_7d_change_less_the_median_change(past, screen):
     after = {1: 90, 7: 120, 64: 105}
-    past.price = lambda netuid, t: after[netuid] if t > NOW - DAY_MS else 100
+    past.price = lambda netuid, t: after[netuid] if t > SCREEN_AT - DAY_MS else 100
     screen.fill()
     document = screen.live()
 
@@ -171,7 +169,7 @@ def test_subnet_registered_today_has_no_daily_price(past, screen):
 
 
 def test_series_hold_7_days_hourly_and_90_days_daily(past, screen):
-    past.price = lambda netuid, t: netuid * 10**6 + (NOW - t) // HOUR_MS * 1000
+    past.price = lambda netuid, t: netuid * 10**6 + (SCREEN_AT - t) // HOUR_MS * 1000
     screen.fill()
     screen.lose("2026-12-20T04:30:00", "2026-12-20T05:30:00")
     document = screen.live()

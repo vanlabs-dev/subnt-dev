@@ -115,8 +115,8 @@ export const COLUMNS: Column[] = [
 export const TABLE_COLUMNS = COLUMNS.filter(({ viewOnly }) => !viewOnly)
 
 /** The column groups that have a figure in this pass. An older pass JSON can lack a whole group. */
-export const groupsIn = (subnets: Subnet[]) => [
+export const groupsIn = (columns: Column[], subnets: Subnet[]) => [
   ...new Set(
-    COLUMNS.filter(({ name }) => subnets.some(({ figures }) => figures?.[name])).map(({ group }) => group),
+    columns.filter(({ name }) => subnets.some(({ figures }) => figures?.[name])).map(({ group }) => group),
   ),
 ]

@@ -178,9 +178,10 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([AD
 
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
-3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`.
+   - Set `since` when an older spec lacks the item, and `live_only` when it costs a call for each subnet.
+3. Write its formula in `leverage.py`, or a file like it, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`.
    - A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2.
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
-4. Add it as an optional field in `web/src/pass.ts` and render it.
+4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.
 
 </details>

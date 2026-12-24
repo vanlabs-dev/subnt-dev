@@ -13,6 +13,12 @@ class Blank(Exception):
     """A figure has no value. The message is the reason a viewer sees."""
 
 
+def _read(result: Any | ReadFailure) -> Any:
+    if isinstance(result, ReadFailure):
+        raise Blank("The chain read failed.")
+    return result
+
+
 @dataclass(frozen=True)
 class Readings:
     block: int
@@ -24,10 +30,7 @@ class Readings:
 
     def whole(self, name: str) -> Any:
         """A whole reading. One that failed raises Blank."""
-        result = self.results[name]
-        if isinstance(result, ReadFailure):
-            raise Blank("The chain read failed.")
-        return result
+        return _read(self.results[name])
 
 
 @dataclass(frozen=True)
@@ -42,7 +45,7 @@ class SubnetReadings:
         values = self.readings.whole(name)
         if self.netuid not in values:
             raise Blank("The chain has no value for this subnet.")
-        return values[self.netuid]
+        return _read(values[self.netuid])
 
     def rows(self, name: str) -> list:
         """The subnet's rows in a reading where a subnet can have none."""

@@ -158,12 +158,12 @@ class StorageRows:
         return next(r for r in self.rows if r[0].endswith(netuid.to_bytes(2, "little").hex()))
 
 
-def answer_to(chain, method: str, first_param: str | None) -> dict:
+def answer_to(chain, method: str, *first_params: str | None) -> dict:
     for request, answer in chain.responses.items():
         name, params = json.loads(request)
-        if name == method and (params[0] if params else None) == first_param:
+        if name == method and tuple(params[: len(first_params)] or [None]) == first_params:
             return answer
-    raise AssertionError(f"{method} {first_param} is not in the fixture")
+    raise AssertionError(f"{method} {first_params} is not in the fixture")
 
 
 HANG = {"hang": True}  # What `on_request` returns for a request that never gets an answer.

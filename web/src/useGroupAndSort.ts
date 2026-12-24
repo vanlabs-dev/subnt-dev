@@ -9,7 +9,7 @@ export function useGroupAndSort(subnets: Subnet[]) {
   const query = new URLSearchParams(location.search)
   const [picked, setPicked] = useState(query.get('group'))
   const [sort, setSort] = useState(() => readSort(query.get('sort')))
-  const groups = groupsIn(subnets)
+  const groups = groupsIn(TABLE_COLUMNS, subnets)
   const group = groups.find((name) => name === picked) ?? TABLE_COLUMNS[0].group
   const own = TABLE_COLUMNS.filter((column) => column.group === group)
 

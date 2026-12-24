@@ -6,7 +6,7 @@ recorded responses.
 """
 
 import asyncio
-from collections.abc import Generator, Sequence
+from collections.abc import Generator
 from typing import Any
 
 from bittensor._transport import SubstrateConnection
@@ -51,29 +51,43 @@ async def read_block(connection: SubstrateConnection, block_hash: str, live: boo
     codec = await connection._runtimes.codec_at(block_hash)
     reads = {name: read for name, read in READS.items() if live or not read.live_only}
     results = {name: read.before for name, read in reads.items() if spec < read.since}
-    single, by_subnet = {}, {}
-    for name, read in reads.items():
-        if name not in results:
-            (by_subnet if read.kind == "subnet_view" else single)[name] = read
+    left = {name: read for name, read in reads.items() if name not in results}
     results |= await _read_all(
-        connection, {name: _fetch(codec, read, block_hash) for name, read in single.items()}
+        connection,
+        {
+            name: (read, _fetch(codec, read, block_hash))
+            for name, read in left.items()
+            if read.kind != "subnet_view"
+        },
     )
     # The netuids are known now. A pass with no list of them fails, whatever these hold.
     added = results["added"]
     netuids = (
         [] if isinstance(added, ReadFailure) else [n for n, is_added in added.items() if is_added]
     )
-    results |= await _read_all(
+    by_subnet = {name: read for name, read in left.items() if read.kind == "subnet_view"}
+    # Each subnet is a read of its own, so one that fails leaves the others alone.
+    rows = await _read_all(
         connection,
-        {name: _fetch_views(codec, read, block_hash, netuids) for name, read in by_subnet.items()},
+        {
+            (name, netuid): (read, _fetch(codec, read, block_hash, netuid))
+            for name, read in by_subnet.items()
+            for netuid in netuids
+        },
     )
+    for name in by_subnet:
+        found = {netuid: rows[name, netuid] for netuid in netuids}
+        results[name] = {netuid: row for netuid, row in found.items() if row is not None}
     return Readings(int(header["number"], 16), block_hash, spec, results)
 
 
-def _fetch(codec: RuntimeCodec, read: Read, block_hash: str) -> Fetch:
-    if read.kind == "view":
-        [answer] = yield [_call(codec, read, [], block_hash)]
-        return read.parse(_result(codec, read, answer))
+def _fetch(codec: RuntimeCodec, read: Read, block_hash: str, *params: int) -> Fetch:
+    if read.kind in ("view", "subnet_view"):
+        encoded = encode_runtime_api_params(codec, read.container, read.item, list(params))
+        name = f"{read.container}_{read.item}"
+        [answer] = yield [("state_call", [name, encoded, block_hash])]
+        raw = bytes.fromhex(answer.removeprefix("0x"))
+        return read.parse(decode_runtime_api_result(codec, read.container, read.item, raw))
     entry = codec.storage_entry(read.container, read.item)
     prefix = "0x" + codec.storage_key(entry, []).hex()
     if read.kind == "value":
@@ -94,34 +108,17 @@ def _fetch(codec: RuntimeCodec, read: Read, block_hash: str) -> Fetch:
         start = keys[-1]
 
 
-def _fetch_views(codec: RuntimeCodec, read: Read, block_hash: str, netuids: Sequence[int]) -> Fetch:
-    answers = yield [_call(codec, read, [netuid], block_hash) for netuid in netuids]
-    results = [_result(codec, read, answer) for answer in answers]
-    rows = zip(netuids, results, strict=True)
-    return read.parse({netuid: row for netuid, row in rows if row is not None})
-
-
-def _call(codec: RuntimeCodec, read: Read, params: list, block_hash: str) -> Request:
-    encoded = encode_runtime_api_params(codec, read.container, read.item, params)
-    return "state_call", [f"{read.container}_{read.item}", encoded, block_hash]
-
-
-def _result(codec: RuntimeCodec, read: Read, answer: str) -> Any:
-    raw = bytes.fromhex(answer.removeprefix("0x"))
-    return decode_runtime_api_result(codec, read.container, read.item, raw)
-
-
 async def _read_all(
-    connection: SubstrateConnection, fetches: dict[str, Fetch]
-) -> dict[str, Any | ReadFailure]:
+    connection: SubstrateConnection, fetches: dict[Any, tuple[Read, Fetch]]
+) -> dict[Any, Any | ReadFailure]:
     """Run the reads side by side. One that fails leaves the others alone."""
-    results: dict[str, Any | ReadFailure] = {}
+    results: dict[Any, Any | ReadFailure] = {}
     # What each read under way gets next. None starts it.
-    given: dict[str, Any] = dict.fromkeys(fetches)
+    given: dict[Any, Any] = dict.fromkeys(fetches)
     while given:
-        wanted: dict[str, list[Request]] = {}
+        wanted: dict[Any, list[Request]] = {}
         for name, answers in given.items():
-            fetch = fetches[name]
+            read, fetch = fetches[name]
             fault = next((a for a in answers or [] if isinstance(a, Exception)), None)
             try:
                 wanted[name] = fetch.throw(fault) if fault else fetch.send(answers)
@@ -135,7 +132,6 @@ async def _read_all(
                 AttributeError,
             ) as error:
                 # The view failed, or the value is missing or does not decode.
-                read = READS[name]
                 results[name] = ReadFailure(
                     f"{read.container}.{read.item}: {type(error).__name__}: {error}"
                 )

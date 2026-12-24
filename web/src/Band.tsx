@@ -37,7 +37,7 @@ export function Band({ pass, now, phone = false }: Props) {
       <CapCell label="Short cap" cap={network.short_cap} on={network.shorts_on} />
       <CapCell label="Long cap" cap={network.long_cap} on={network.buying_longs_on} />
       <TermCell short={network.short_term} long={network.long_term} />
-      <Cell label="Long rate" figure={long_rate}>
+      <Cell label="Long rate" figure={long_rate} className="terms">
         {long_rate?.value != null && (
           <>
             {show(long_rate, plain)}%<small> a year</small>
@@ -82,6 +82,9 @@ export function Band({ pass, now, phone = false }: Props) {
 
 type CellProps = { label: string; figure?: Figure; className?: string; children: ReactNode }
 
+/** The figure to mark on a cell that shows two: the one in doubt. */
+const doubtful = (first?: Figure, second?: Figure) => (first && first.status !== 'ok' ? first : second)
+
 function Cell({ label, figure, className = '', children }: CellProps) {
   const marked = figure?.status !== 'ok' && figure?.status !== 'blank'
   return (
@@ -97,7 +100,7 @@ function Cell({ label, figure, className = '', children }: CellProps) {
 
 /** A Lending cap and its switch. */
 const CapCell = ({ label, cap, on }: { label: string; cap?: Figure; on?: Figure }) => (
-  <Cell label={label} figure={cap}>
+  <Cell label={label} figure={doubtful(cap, on)}>
     {cap?.value != null && `${show(cap, plain)}%`}
     {on?.value != null && <small> {on.value ? 'on' : 'off'}</small>}
   </Cell>
@@ -105,18 +108,25 @@ const CapCell = ({ label, cap, on }: { label: string; cap?: Figure; on?: Figure 
 
 /** The Lending term, in days. The chain sets one for each side. */
 const TermCell = ({ short, long }: { short?: Figure; long?: Figure }) => (
-  <Cell label="Lending term" figure={long}>
-    {long?.value != null && (
+  <Cell label="Lending term" figure={doubtful(long, short)} className="terms">
+    {long?.value != null && short?.value === long.value ? (
       <>
-        {short?.value != null && short.value !== long.value && (
-          <>
-            {show(short, plain)}
-            <small> short </small>
-          </>
-        )}
         {show(long, plain)}
-        <small> {short?.value === long.value ? 'days' : 'long, days'}</small>
+        <small> days</small>
       </>
+    ) : (
+      [
+        { side: 'short', term: short },
+        { side: 'long', term: long },
+      ].map(
+        ({ side, term }) =>
+          term?.value != null && (
+            <span key={side}>
+              {show(term, plain)}
+              <small> days {side} </small>
+            </span>
+          ),
+      )
     )}
   </Cell>
 )

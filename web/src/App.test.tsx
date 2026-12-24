@@ -103,7 +103,7 @@ test('the band says that a lending switch is off, and when the two terms differ'
   render(<App />)
 
   expect((await cell('Short cap')).textContent).toBe('Short cap20% off')
-  expect((await cell('Lending term')).textContent).toBe('Lending term7 short 365 long, days')
+  expect((await cell('Lending term')).textContent).toBe('Lending term7 days short 365 days long ')
   expect((await cell('Long cap')).textContent).toBe('Long cap')
 })
 
