@@ -161,17 +161,17 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
         >
           <p className="price">
             <span className="value">
-              <FigureValue figure={figures.alpha_price} format={price} />
+              {show(figures.alpha_price, price)}
             </span>{' '}
-            TAO per alpha
+            TAO per alpha {doubt(figures.alpha_price)}
           </p>
-          <LineChart label={`Alpha price, ${period}`} points={prices} height={220} format={price} {...span} at={undefined} />
+          <LineChart label={`Alpha price, ${period}`} points={prices} height={Math.min(220, Math.max(80, innerHeight - 280))} format={price} {...span} at={undefined} onPoint={() => {}} />
           <dl>
             {(['change_7d', 'change_30d'] as const).map((of) => (
               <div key={of}>
                 <dt>{of === 'change_7d' ? '7d' : '30d'}</dt>
                 <dd className={direction(figures[of]?.value)}>
-                  <FigureValue figure={figures[of]} format={signed} />
+                  {show(figures[of], signed)} {doubt(figures[of])}
                 </dd>
               </div>
             ))}
@@ -180,7 +180,9 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
               <dd>{placed ? quadrantOf(placed) : 'Not placed'}</dd>
             </div>
           </dl>
-          <p>Alpha price over {PERIODS[period].days} days</p>
+          <p>
+            Alpha price over {PERIODS[period].days} days {signed(change(period) ?? undefined)}
+          </p>
         </Share>
       </div>
       <div ref={lead} className="lead">

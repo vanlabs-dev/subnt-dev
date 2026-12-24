@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useDelayed, type SetLater } from './delay.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Post, type Size, type View } from './mapLayout.ts'
+import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
 import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
 import { logoUrl, type Subnet } from './pass.ts'
@@ -22,14 +22,14 @@ type Props = {
   axis: UpAxis
   pointed?: number
   /** For a post: what to frame. No buttons, no lines that need a key, and nothing of the viewer's own Watchlist. */
-  post?: Post
+  post?: Framed
 }
 
 /** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
 export function MarketMap({ placed, axis, pointed, post }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
-  const [view, setView] = useState<View>(post && post !== 'all' ? viewOf(post) : HOME)
+  const [view, setView] = useState<View>(() => viewOf(post ?? 'all'))
   const [hovered, setHovered] = useDelayed<number>()
   const watchlist = useWatchlist()
   const isWatched = post ? never : watchlist.isWatched
@@ -121,7 +121,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
               <line y1={map.centre.y} y2={map.centre.y} x2={size.width} />
             </g>
             <g className="ticks">
-              {[...map.ticks, map.title].map(({ text, x, y, anchor }) => (
+              {(post ? map.ticks : [...map.ticks, map.title]).map(({ text, x, y, anchor }) => (
                 <text key={`${text}${anchor}`} x={x} y={y} textAnchor={anchor}>
                   {text}
                 </text>

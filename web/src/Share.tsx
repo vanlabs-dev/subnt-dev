@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Late } from './Band.tsx'
 import { utcMinute } from './format.ts'
 import { MarketMap } from './MarketMap.tsx'
 import { AXES, quadrantOf, type Placed, type Quadrant, type UpAxis } from './market.ts'
 import './Share.css'
+import './Star.css'
 
 type Props = { title: ReactNode; time?: string; children: ReactNode }
 
-/** Opens the post view: a clean frame to screenshot, with nothing to press. A click or Escape closes it. */
+/** Opens the post view: a clean frame to screenshot, with no controls in it. A click or Escape closes it. */
 export function Share({ title, time, children }: Props) {
   const [isOpen, setIsOpen] = useState(false)
   return (
@@ -28,17 +30,25 @@ export function Share({ title, time, children }: Props) {
 
 function Post({ title, time, children, onClose }: Props & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [now] = useState(Date.now)
   // The page stays as it was under a modal dialog, and gets its focus back from it.
   useEffect(() => dialog.current!.showModal(), [])
   return createPortal(
     <dialog ref={dialog} className="post" aria-label="Post view" onClick={() => dialog.current!.close()} onClose={onClose}>
-      <div className="frame" inert>
+      <div className="frame">
         <h2>{title}</h2>
-        {time && <time dateTime={time}>{utcMinute(time)}</time>}
+        {time && (
+          <p className="time">
+            <time dateTime={time}>{utcMinute(time)}</time> <Late time={time} now={now} />
+          </p>
+        )}
         {children}
         <p className="watermark">subnt.dev</p>
       </div>
-      <p className="hint">Take a screenshot. Tap or press Escape to close.</p>
+      {/* The click goes on to the dialog, which closes. */}
+      <button type="button" className="hint">
+        Take a screenshot. Tap or press Escape to close.
+      </button>
     </dialog>,
     document.body,
   )
@@ -47,17 +57,21 @@ function Post({ title, time, children, onClose }: Props & { onClose: () => void 
 /** Shares the Market map: one quadrant, or all four. */
 export function ShareMap({ placed, axis, time, quadrant }: { placed: Placed[]; axis: UpAxis; time?: string; quadrant?: Quadrant }) {
   const count = quadrant ? placed.filter((mark) => quadrantOf(mark) === quadrant).length : placed.length
+  const subnets = count === 1 ? 'subnet' : 'subnets'
   return (
     <Share
       time={time}
       title={
         <>
-          {quadrant ?? 'Market map'} <small>{count === 1 ? '1 subnet' : `${count} subnets`}</small>
+          {quadrant ?? 'Market map'} <small>{`${count} ${subnets}${quadrant ? '' : ' placed'}`}</small>
         </>
       }
     >
-      <MarketMap placed={placed} axis={axis} post={quadrant ?? 'all'} />
+      <div className="map-box" inert>
+        <MarketMap placed={placed} axis={axis} post={quadrant ?? 'all'} />
+      </div>
       <p>
+        {count === 0 && 'No subnet is here in this pass. '}
         Up: {AXES[axis].label}. Across: {AXES[axis].title}. Amber: Red signals.
       </p>
     </Share>
