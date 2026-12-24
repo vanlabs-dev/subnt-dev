@@ -20,22 +20,22 @@ A subnet screener that reads its figures straight from the chain, and says so wh
 
 [Glossary](GLOSSARY.md) · [Decisions](docs/adr/) · [Design](DESIGN.md) · [Issues](https://github.com/vanlabs-dev/subnt-dev/issues)
 
-<img src="docs/images/screener.png" width="880" alt="The Network band above a table of subnets, each with 30-day price and pool charts, its price, 7d and 30d changes, drawdown and pool">
+<img src="docs/images/screener.png" width="880" alt="The Market map: every subnet placed by its 30-day price change across and its 7-day change up, beside a Watchlist of eight subnets with 30-day price charts">
 
-*The page today, on a real pass at block 9,787,326.*
+*The Screener today, on a real pass at block 9,787,326, with the eight largest pools starred.*
 
 </div>
 
 ## Why
 
-A subnet's price can mislead. Borrowed TAO can hold it up, and an owner can sell a whole stake in one block. A page of raw prices shows neither.
+A subnet's price can mislead. Borrowed TAO can hold it up, and an owner can sell a whole stake in one block. A page of raw prices shows neither. Showing both is the goal of v1.
 
 The chain also moves under the page. Its runtime upgraded **15 times in 32 days**. In 5 of those upgrades, something changed shape. In 7 more, a figure changed meaning while its shape stayed the same, so nothing broke and the number was simply wrong. Keeping figures right is the hard part, and [ADR 0005](docs/adr/0005-upgrades-caught-by-tag-diff-and-reviewed-spec.md) is the plan for it.
 
 | It does | How |
 |---|---|
 | Reads figures from the chain | The Bittensor SDK reads every subnet at one block, every 30 minutes |
-| Never guesses | A failed read leaves its figure blank, with the reason, and touches no other figure |
+| Never guesses | A failed read leaves its figure blank, with the reason |
 | Keeps every pass | One SQLite file, with 90 days of history read back from archive nodes |
 | Says when it is old | A figure turns **Stale** after one hour, and the page **Late** after 90 minutes |
 | Knows a subnet from its netuid | A netuid registered again is a new subnet, and starts a new history |
@@ -43,11 +43,16 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 ## Status
 
 > [!NOTE]
-> **Works today:** the collector, its history and gap filling, and a page with the **Network band** and a table of every subnet: price, pool, 7d and 30d change, change against the median, and 90d drawdown. Both containers build. Nothing is deployed from this repo yet.
+> **Works today**, on your own machine:
 >
-> **Also built:** the **Market map**, the **Subnet view**, **All subnets**, the **Watchlist**, search and a phone layout.
+> - The collector, with 90 days of history and gap filling.
+> - The **Screener**: the **Market map** under the **Network band**, beside search and your **Watchlist**.
+> - A **Subnet view** for each subnet, **All subnets** as a table, and a phone layout.
+> - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 >
-> **Next:** leverage, flow and owner figures, **Red signals** and **Turning points**, the upgrade check, and the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> Both containers build. Nothing is deployed from this repo yet.
+>
+> **Next:** leverage, flow and owner figures, **Red signals**, **Turning points** and the **Change list**, the upgrade check, and the public site. The app already has empty tabs for the signals and the changes, and two map axes that wait for data. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 
