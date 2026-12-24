@@ -12,10 +12,26 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-main {
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.all {
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 24px 16px;
+}
+
+.quiet {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.quiet:hover {
+  color: var(--ink);
 }
 
 .message {

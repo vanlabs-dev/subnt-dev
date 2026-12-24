@@ -1,13 +1,6 @@
 // A committed pass JSON goes in, the page must look like its approved screenshot.
-import { expect, test, type Page } from '@playwright/test'
-
-/** Opens a page on a committed pass JSON, with the clock 12 minutes after that pass. */
-async function open(page: Page, path: string, fixture: string) {
-  await page.clock.setFixedTime('2026-12-23T19:11:24Z')
-  await page.route('**/pass.json', (route) => route.fulfill({ path: `src/fixtures/${fixture}` }))
-  await page.goto(path)
-  await page.getByRole('banner').waitFor()
-}
+import { expect, test } from '@playwright/test'
+import { open } from './open.ts'
 
 test('Screener', async ({ page }) => {
   await open(page, '/', 'pass.json')
@@ -17,6 +10,11 @@ test('Screener', async ({ page }) => {
 test('Screener on an older pass JSON', async ({ page }) => {
   await open(page, '/', 'pass-older.json')
   await expect(page).toHaveScreenshot('screener-older.png')
+})
+
+test('All subnets', async ({ page }) => {
+  await open(page, '/?view=all', 'pass.json')
+  await expect(page).toHaveScreenshot('all-subnets.png')
 })
 
 test('the band fits on desktop and scrolls sideways on the sheet layout', async ({ page }) => {
