@@ -1,10 +1,10 @@
-// The whole policy of the platform's own tailnet, which holds only `edge` and the Grok Bot device.
+// The whole policy of the platform's own tailnet, which holds only `edge` and Grokbot's device.
 // Paste it into the admin console. Before saving, replace owner@example.com with the owner's
 // login there, and do not commit that. The tests run on every save.
 {
   "tagOwners": { "tag:subnt-dev": ["autogroup:admin"] },
   "grants": [
-    // The owner's devices here, which is only the Grok Bot device.
+    // The owner's devices here, which is only Grokbot's device.
     { "src": ["autogroup:owner"], "dst": ["tag:subnt-dev"], "ip": ["tcp:22"] },
     // The owner's everyday devices, through the node share.
     { "src": ["autogroup:shared"], "dst": ["tag:subnt-dev"], "ip": ["tcp:8080"] }

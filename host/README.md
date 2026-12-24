@@ -7,10 +7,10 @@ The owner runs these steps by hand, as root. Nothing here is applied by a deploy
 Everything the platform keeps is in `/srv/subnt-dev/`. The `collector` runs as user 10001. The rest belongs to root.
 
 ```sh
-cd /srv/subnt-dev
-mkdir -p data record/requests record/ssh tailscale secrets
-chown 10001:10001 data record/requests
-chmod 755 data record record/requests record/ssh
+mkdir -p /srv/subnt-dev && cd /srv/subnt-dev &&
+mkdir -p data record/requests record/ssh tailscale secrets &&
+chown 10001:10001 data record/requests &&
+chmod 755 data record record/requests record/ssh &&
 chmod 700 tailscale secrets
 ```
 
@@ -46,12 +46,14 @@ From the repo:
 
 ```sh
 export COMMIT=$(git rev-parse HEAD)
-TS_AUTHKEY=<the key> docker compose up -d --build
+read -rs TS_AUTHKEY && export TS_AUTHKEY    # paste the key, which is not shown
+docker compose up -d --build
+unset TS_AUTHKEY
 docker compose exec edge tailscale --socket=/run/tailscale/tailscaled.sock status
 docker compose up -d edge
 ```
 
-The last command starts `edge` again without the key. The node's identity is in `tailscale/`.
+Start the containers only when step 2 shows the table: Docker starts them with or without it. The last command starts `edge` again without the key. The node's identity is in `tailscale/`.
 
 ## 5. Check the boundary
 
@@ -64,6 +66,11 @@ docker compose exec edge wget -T 5 -qO /dev/null https://example.com && echo ok
 ```
 
 Repeat them after a reboot and after `systemctl restart nftables`.
+
+## Cut off Grokbot
+
+1. Remove the `ssh` rule from the tailnet policy. Open sessions end.
+2. Run `docker compose restart edge`, which also ends any process a session left behind.
 
 ## The record
 

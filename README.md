@@ -4,9 +4,9 @@ One platform for everything Bittensor. Terms are in `GLOSSARY.md`, decisions in 
 
 - `collector/`: Python. Reads a pass from the chain, stores it in SQLite and writes the pass JSON.
 - `web/`: the static React app that renders the pass JSON.
+- `collector/src/collector/pass.schema.json`: the contract between the two.
 - `edge/`: the container that serves the app on the tailnet and gives `ops` its shell.
 - `compose.yaml`: both containers. `host/README.md` installs them, with the firewall and the tailnet policy in `tailnet/`.
-- `collector/src/collector/pass.schema.json`: the contract between the two.
 
 ## Run it
 

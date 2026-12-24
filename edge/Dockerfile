@@ -14,8 +14,9 @@ COPY edge/ops-shell edge/record-log edge/start /usr/local/bin/
 RUN adduser -D -u 10002 -s /usr/local/bin/ops-shell ops
 COPY edge/nginx.conf /etc/nginx/nginx.conf
 COPY --from=web /repo/web/dist /srv/www
-# Tailscale drops repeated log lines by default, which would leave commands out of the record.
-ENV TS_DEBUG_LOG_RATE=all
+# By default Tailscale drops repeated log lines, and any line that holds "[v1] " or "[v2] ". Both
+# would let a command stay out of the record.
+ENV TS_DEBUG_LOG_RATE=all TS_LOG_VERBOSITY=2
 # The record cannot show what these two carry.
 ENV TS_SSH_DISABLE_SFTP=true TS_SSH_DISABLE_FORWARDING=true
 # The socket's folder is root only, so `ops` cannot open it.

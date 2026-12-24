@@ -3,6 +3,9 @@ Description=Block the subnt-dev containers from the host and private networks
 DefaultDependencies=no
 Before=docker.service network-pre.target
 Wants=network-pre.target
+# Stopping nftables.service flushes every table. This loads ours again when it restarts.
+After=nftables.service
+PartOf=nftables.service
 
 [Service]
 Type=oneshot
