@@ -101,10 +101,13 @@ def run_loop(
         show_health(idle=True)
         recompute.run(db, commit, beat)
         # A review changes what the next diff starts from.
-        specs.watch_tags(db, get_tag_diff)
+        specs.watch_tags(db, get_tag_diff, beat)
         while True:
             requests.tidy()
-            logs.trim_alerts(data, now())
+            try:
+                logs.trim_alerts(data, now())
+            except Exception:
+                log.exception("could not trim the alerts")
             beat()
             carry_out(db)
             # Health stays idle: a deploy may cut this backfill short, and nothing is lost.
@@ -123,7 +126,7 @@ def run_loop(
             show_health(idle=True)
             if taken:
                 specs.watch_testnet(db, data, now, connect_factory)
-                specs.watch_tags(db, get_tag_diff)
+                specs.watch_tags(db, get_tag_diff, beat)
                 show_logos(db, taken)
 
 

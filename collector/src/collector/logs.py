@@ -30,6 +30,8 @@ def start(data: Path) -> None:
 def trim_alerts(data: Path, now: float) -> None:
     """Drop the alerts that are over 30 days old.
 
+    So a reader keeps its place by the time of a line, never by a count of lines or bytes.
+
     The deploy script appends to this file too, but only after a fault. It would have to write in
     the instant between the read and the write here for its line to be lost.
     """

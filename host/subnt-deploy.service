@@ -5,4 +5,6 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
+# Longer than a build, the wait for an idle collector, and a rollback.
+TimeoutStartSec=2h
 ExecStart=/usr/local/sbin/subnt-deploy

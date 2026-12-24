@@ -60,10 +60,13 @@ def note_blanks(db: sqlite3.Connection, data: Path, taken: Pass) -> None:
 
 
 def watch_tags(
-    db: sqlite3.Connection, get: Callable[[int, int], list[str]] = tags.changed_paths
+    db: sqlite3.Connection,
+    get: Callable[[int, int], list[str]] = tags.changed_paths,
+    beat: Callable[[], None] = lambda: None,
 ) -> None:
     """Run the meaning check on each Spec past the Reviewed spec, once its tag is there."""
     for spec in store.specs_without_diff(db, review.REVIEWED_SPEC):
+        beat()
         try:
             changed = get(review.REVIEWED_SPEC, spec)
         except Exception as error:

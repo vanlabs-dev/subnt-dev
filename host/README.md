@@ -42,7 +42,7 @@ Do not put the table in `/etc/nftables.conf`. A reload of that file can remove D
 
 ## 4. Start
 
-From the repo, install the deploy script and give it a clone of its own:
+The deploy script needs `git`, `jq` and `curl`. From the repo, install it and give it a clone of its own:
 
 ```sh
 install -m 755 host/subnt-deploy /usr/local/sbin/subnt-deploy
@@ -83,7 +83,16 @@ Every 5 minutes the timer looks at `main`. It deploys a new commit once its requ
 
 - **Stop deploys:** `touch /srv/subnt-dev/hold`. Remove the file to go on.
 - **Pin or roll back:** `subnt-deploy <sha>`, with any commit of `main`. For an older one it makes the `hold` file itself. It does not look at the checks.
-- **A commit that changes `host/`** waits. Read the change, install the files again as in steps 2 and 4, then run `subnt-deploy <sha>`.
+- **A commit that changes `host/`** waits, with those after it. Read the change, then install the files and deploy the newest commit:
+
+  ```sh
+  cd /srv/subnt-dev/repo && git fetch origin main && git checkout --detach origin/main
+  cp host/subnt-guard.nft /etc/
+  cp host/subnt-guard.service host/subnt-deploy.service host/subnt-deploy.timer /etc/systemd/system/
+  install -m 755 host/subnt-deploy /usr/local/sbin/subnt-deploy
+  systemctl daemon-reload && systemctl restart subnt-guard subnt-deploy.timer
+  subnt-deploy "$(git rev-parse HEAD)"
+  ```
 - **Watch it:** `journalctl -u subnt-deploy`, or `data/logs/deploy-*.log`. Faults also go to `data/logs/alerts.log`.
 
 The same timer restarts a collector whose heartbeat is over 10 minutes old.
@@ -91,8 +100,10 @@ The same timer restarts a collector whose heartbeat is over 10 minutes old.
 Before a migration the collector copies its store to `data/backup/store.sqlite3`, and keeps the last copy. To restore it:
 
 ```sh
-touch /srv/subnt-dev/hold && docker stop subnt-dev-collector-1 && cd /srv/subnt-dev/data &&
-rm -f store.sqlite3-wal store.sqlite3-shm && cp -p backup/store.sqlite3 store.sqlite3 &&
+touch /srv/subnt-dev/hold
+docker stop subnt-dev-collector-1
+cd /srv/subnt-dev/data && setpriv --reuid 10001 --regid 10001 --clear-groups -- \
+  sh -c 'rm -f store.sqlite3 store.sqlite3-wal store.sqlite3-shm && cp backup/store.sqlite3 .'
 subnt-deploy <the commit before the migration>
 ```
 

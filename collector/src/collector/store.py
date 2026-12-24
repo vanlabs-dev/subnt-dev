@@ -32,7 +32,7 @@ def open_store(path: Path) -> closing[sqlite3.Connection]:
 
 
 def _migrate(db: sqlite3.Connection, backup: Path) -> None:
-    """Apply each migration above `user_version`, in one transaction each."""
+    """Apply each migration above `user_version`, all in one transaction."""
     applied = db.execute("PRAGMA user_version").fetchone()[0]
     scripts = {
         int(f.name.split("_")[0]): f
@@ -40,17 +40,16 @@ def _migrate(db: sqlite3.Connection, backup: Path) -> None:
         if f.name.endswith(".sql")
     }
     due = sorted(number for number in scripts if number > applied)
-    if due and applied:
+    if not due:
+        return
+    if applied:
         _snapshot(db, backup)
-    for number in due:
-        script = scripts[number]
-        try:
-            db.executescript(
-                f"BEGIN;\n{script.read_text()}\nPRAGMA user_version = {number};\nCOMMIT;"
-            )
-        except sqlite3.Error:
-            db.rollback()
-            raise
+    steps = "\n".join(scripts[number].read_text() for number in due)
+    try:
+        db.executescript(f"BEGIN;\n{steps}\nPRAGMA user_version = {due[-1]};\nCOMMIT;")
+    except sqlite3.Error:
+        db.rollback()
+        raise
 
 
 def _snapshot(db: sqlite3.Connection, backup: Path) -> None:
