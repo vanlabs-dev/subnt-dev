@@ -1,18 +1,9 @@
-// The table with a second column group, declared in one place as a later figure would be.
+// The All subnets table: its groups, its order and its address.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test } from 'vitest'
 import { AllSubnets } from './AllSubnets.tsx'
 import type { Subnet } from './pass.ts'
 import { SubnetView } from './SubnetView.tsx'
-
-vi.mock(import('./columns.ts'), async (load) => {
-  const { COLUMNS, TABLE_COLUMNS, groupsIn } = await load()
-  const { signed } = await import('./format.ts')
-  const flow = { name: 'net_flow_7d', label: 'Net flow 7d', short: 'Flow 7d', group: 'Flow', format: signed, help: '' } as const
-  COLUMNS.push(flow)
-  TABLE_COLUMNS.push(flow)
-  return { COLUMNS, TABLE_COLUMNS, groupsIn }
-})
 
 const ok = (value: number | null) => ({ value, status: value === null ? 'blank' : 'ok' })
 const subnet = (netuid: number, name: string, pool: number | null, flow: number | null): Subnet => ({
@@ -61,7 +52,7 @@ test('another group keeps the name, chart, price and 7d, and the sort', () => {
   render(<AllSubnets subnets={subnets} opened />)
 
   fireEvent.click(screen.getByRole('radio', { name: 'Flow' }))
-  expect(headers().join('|')).toBe('Subnet|30 days|Price|Flow|Alpha price, TAOPrice|7d change7d|Net flow 7dFlow 7d')
+  expect(headers().join('|')).toBe('Subnet|30 days|Price|Flow|Alpha price, TAOPrice|7d change7d|Net flow 7dFlow 7d|Net flow 30dFlow 30d|Flow rankRank|Gate multiplierGates')
   expect(names()).toEqual(['gamma', 'Delta', 'beta', 'Alpha'])
   expect(screen.getByText('Sorted by Pool TAO, in Price')).toBeTruthy()
 })
@@ -107,4 +98,13 @@ test('a figure for the Subnet view alone is no column', () => {
   cleanup()
   render(<SubnetView pass={{ subnets: lent }} netuid={1} opened={false} now={0} />)
   expect(screen.getByText('Short rate, a year').nextElementSibling?.textContent).toBe('51.5%')
+})
+
+test('a rank sorts from 1, its best', () => {
+  const ranked = subnets.map((one, i) => ({ ...one, figures: { ...one.figures, flow_rank: ok([3, 1, 4, 2][i]) } }))
+  render(<AllSubnets subnets={ranked} opened />)
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Flow' }))
+  sortBy('Flow rank')
+  expect(names()).toEqual(['Alpha', 'Delta', 'beta', 'gamma'])
 })

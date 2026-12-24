@@ -1,5 +1,5 @@
 // Every figure of a subnet, declared once: All subnets and the Subnet view both read this list.
-import { percent, price, signed, whole, type Format } from './format.ts'
+import { percent, price, share, signed, whole, type Format } from './format.ts'
 import type { FigureName, Subnet } from './pass.ts'
 
 /** `short` is the table's header on a narrow window. */
@@ -12,6 +12,8 @@ export type Column = {
   help: string
   /** The Subnet view shows it, and All subnets does not. */
   viewOnly?: true
+  /** The table starts from its lowest value, such as rank 1. */
+  lowFirst?: true
 }
 
 export const COLUMNS: Column[] = [
@@ -76,6 +78,39 @@ export const COLUMNS: Column[] = [
     format: percent,
     help: 'Share of the TAO lifted by buying longs that one holder has',
     viewOnly: true,
+  },
+  {
+    name: 'net_flow_7d',
+    label: 'Net flow 7d',
+    short: 'Flow 7d',
+    group: 'Flow',
+    format: signed,
+    help: 'TAO that investors moved into or out of the pool over 7 days, as a share of it',
+  },
+  {
+    name: 'net_flow_30d',
+    label: 'Net flow 30d',
+    short: 'Flow 30d',
+    group: 'Flow',
+    format: signed,
+    help: 'TAO that investors moved into or out of the pool over 30 days, as a share of it',
+  },
+  {
+    name: 'flow_rank',
+    label: 'Flow rank',
+    short: 'Rank',
+    group: 'Flow',
+    format: whole,
+    help: 'Place among all subnets by credited flow against pool size. 1 is best',
+    lowFirst: true,
+  },
+  {
+    name: 'gate_multiplier',
+    label: 'Gate multiplier',
+    short: 'Gates',
+    group: 'Flow',
+    format: share,
+    help: 'Share of its price-based emission weight a subnet keeps after the emission gates, 0 to 1',
   },
   {
     name: 'short_cap_used',

@@ -11,6 +11,8 @@ export const dollars: Format = (n) => (n === undefined ? '' : `$${n.toFixed(2)}`
 
 export const percent: Format = (n) => (n === undefined ? '' : `${n.toFixed(1)}%`)
 
+export const share: Format = (n) => n?.toFixed(2) ?? ''
+
 /** A setting of the chain, with no more digits than it has. */
 export const plain: Format = (n) => n?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? ''
 

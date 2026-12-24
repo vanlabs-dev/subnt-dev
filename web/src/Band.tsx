@@ -13,7 +13,7 @@ type Props = { pass: Pass; now: number; phone?: boolean }
 export function Band({ pass, now, phone = false }: Props) {
   const { block, time, spec } = pass.pass ?? {}
   const network = pass.network ?? {}
-  const { tao_usd, median_change_7d, subnet_limit, long_rate } = network
+  const { tao_usd, median_change_7d, subnet_limit, long_rate, price_gate_on, flow_gate_on } = network
   const count = pass.subnets?.length
   const limit = subnet_limit?.value
   const title = (
@@ -34,6 +34,20 @@ export function Band({ pass, now, phone = false }: Props) {
       <Cell label="Median 7d change" figure={median_change_7d}>
         <span className={direction(median_change_7d?.value)}>{show(median_change_7d, signed)}</span>
       </Cell>
+      <Cell label="Gates" figure={doubtful(price_gate_on, flow_gate_on)} className="wide">
+        {[
+          { gate: 'price', on: price_gate_on },
+          { gate: 'flow', on: flow_gate_on },
+        ].map(
+          ({ gate, on }) =>
+            on?.value != null && (
+              <span key={gate}>
+                <small>{gate} </small>
+                {onOff(on)}{' '}
+              </span>
+            ),
+        )}
+      </Cell>
       <CapCell label="Short cap" cap={network.short_cap} on={network.shorts_on} />
       <CapCell label="Long cap" cap={network.long_cap} on={network.buying_longs_on} />
       <TermCell short={network.short_term} long={network.long_term} />
@@ -44,7 +58,7 @@ export function Band({ pass, now, phone = false }: Props) {
           </>
         )}
       </Cell>
-      <Cell label="Subnets" figure={subnet_limit} className="subnets">
+      <Cell label="Subnets" figure={subnet_limit} className="wide">
         {count}
         {limit != null && <small> of {whole(limit)}</small>}
       </Cell>
@@ -98,11 +112,13 @@ function Cell({ label, figure, className = '', children }: CellProps) {
   )
 }
 
+const onOff = ({ value }: Figure) => (value ? 'on' : 'off')
+
 /** A Lending cap and its switch. */
 const CapCell = ({ label, cap, on }: { label: string; cap?: Figure; on?: Figure }) => (
   <Cell label={label} figure={doubtful(cap, on)}>
     {cap?.value != null && `${show(cap, plain)}%`}
-    {on?.value != null && <small> {on.value ? 'on' : 'off'}</small>}
+    {on?.value != null && <small> {onOff(on)}</small>}
   </Cell>
 )
 

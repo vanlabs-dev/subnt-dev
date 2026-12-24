@@ -75,6 +75,7 @@ test('the band shows the pass and the network figures', async () => {
   expect((await cell('Spec')).textContent).toBe('Spec602')
   expect((await cell('TAO price')).textContent).toBe('TAO price$167.14')
   expect((await cell('Median 7d change')).textContent).toBe('Median 7d change−2.3%')
+  expect((await cell('Gates')).textContent).toBe('Gatesprice on flow off ')
   expect((await cell('Short cap')).textContent).toBe('Short cap20% on')
   expect((await cell('Long cap')).textContent).toBe('Long cap10% on')
   expect((await cell('Lending term')).textContent).toBe('Lending term365 days')
@@ -394,7 +395,8 @@ test('the up axis is 7d price by default, and a choice moves the marks and stays
 
 test.each(['/?up=flow', '/?up=toString'])('%s shows 7d price when the pass has no figures for it', async (path) => {
   visit(path)
-  serve(passJson)
+  const subnets = passJson.subnets.map(({ figures, ...rest }) => ({ ...rest, figures: { ...figures, net_flow_7d: undefined } }))
+  serve({ ...passJson, subnets })
   render(<App />)
 
   expect((await axis('7d price')).checked).toBe(true)
@@ -416,6 +418,9 @@ test('a cold load of /sn/64 shows the subnet and leaves the focus alone', async 
   expect(fact('7d change')).toBe('−2.4%')
   expect(fact('Pool TAO')).toBe('179,119')
   expect(fact('Long-held premium')).toBe('4.7%')
+  expect(fact('Flow rank')).toBe('117')
+  expect(fact('Gate multiplier')).toBe('1.00')
+  expect(screen.getByRole('button', { name: /^Blank: .*This figure starts on 2027-01-14\.$/ })).toBeTruthy()
   expect(fact('7d change, longs out')).toBe('−7.0%')
   expect(fact('Long cap used')).toBe('23.9%')
   expect(fact('Short rate, a year')).toBe('29.0%')

@@ -16,6 +16,9 @@ export function readSort(text: string | null): Sort {
   return by ? { by, down } : defaultSort
 }
 
+/** The way a figure sorts when the viewer picks it: from its best or largest. */
+export const startsDown = (by: Sort['by']) => by !== 'name' && !TABLE_COLUMNS.find(({ name }) => name === by)?.lowFirst
+
 /** The subnets in order. One with no value comes last in both directions, and ties go by netuid. */
 export function inOrder(subnets: Subnet[], { by, down }: Sort): Subnet[] {
   const way = down ? -1 : 1

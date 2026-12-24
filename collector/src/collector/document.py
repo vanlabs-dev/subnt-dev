@@ -8,7 +8,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from collector.files import utc_stamp
-from collector.model import PRECEDENCE, READ_FIGURES, Figure, Pass, Subnet
+from collector.model import INPUTS, PRECEDENCE, READ_FIGURES, Figure, Pass, Subnet
 from collector.windows import History
 
 VERSION = 1
@@ -38,14 +38,14 @@ def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str
             step: [utc_stamp(slot_ms / 1000) for slot_ms in slots]
             for step, slots in history.slots.items()
         },
-        "network": {name: _figure(name, figure) for name, figure in taken.network.items()},
+        "network": _figures(taken.network),
         "subnets": [
             {
                 "netuid": subnet.netuid,
                 "registered_at": subnet.registered_at,
                 "registered_time": _stamp(registered.get(subnet.registered_at)),
                 "name": subnet.name,
-                "figures": {n: _figure(n, figure) for n, figure in subnet.figures.items()},
+                "figures": _figures(subnet.figures),
                 "series": {
                     step: {name: _series(history, step, name, subnet) for name in READ_FIGURES}
                     for step in history.slots
@@ -94,6 +94,10 @@ def _series(history: History, step: str, name: str, subnet: Subnet) -> list[floa
         float(f"{values[slot_ms] / RAO:.5g}") if slot_ms in values else None
         for slot_ms in history.slots[step]
     ]
+
+
+def _figures(figures: dict[str, Figure]) -> dict[str, dict[str, Any]]:
+    return {name: _figure(name, figure) for name, figure in figures.items() if name not in INPUTS}
 
 
 def _figure(name: str, figure: Figure) -> dict[str, Any]:

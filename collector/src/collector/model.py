@@ -8,7 +8,10 @@ Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
 READ_FIGURES = ("pool_tao", "alpha_price")
 
 # Figures of the whole network that are one chain reading, under the same name in the registry.
-NETWORK_READS = ("tao_usd", "subnet_limit")
+NETWORK_READS = ("tao_usd", "subnet_limit", "pool_tax_bps")
+
+# Stored for the window figures of later passes. The pass JSON leaves these out.
+INPUTS = ("emission_counter", "short_lift", "pool_tax_bps")
 
 # A Subnet's netuid and registration block.
 Identity = tuple[int, int]
