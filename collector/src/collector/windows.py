@@ -20,6 +20,7 @@ from collector.model import (
     Pass,
     Subnet,
 )
+from collector.readings import SHAPE_CHANGED
 
 WINDOW_DAYS = (7, 30)
 # What a window needs of the pass at its start.
@@ -66,7 +67,7 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
     known = [change.value for change in changes if change.value is not None]
     median = statistics.median(known) if known else None
     taken.network["median_change_7d"] = (
-        _blank("No subnet has a 7d change.") if median is None else Figure(median, "ok")
+        _without(changes, "No subnet has a 7d change.") if median is None else Figure(median, "ok")
     )
     for subnet, change in zip(taken.subnets, changes, strict=True):
         subnet.figures["against_median_7d"] = (
@@ -124,7 +125,7 @@ def _no_start(subnet: Subnet, before: dict[Identity, int | None], days: int) -> 
 def _change(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Figure:
     now = subnet.figures["alpha_price"].value
     if now is None:
-        return _blank("The alpha price is blank.")
+        return _without([subnet.figures["alpha_price"]], "The alpha price is blank.")
     if missing := _no_start(subnet, before, days):
         return missing
     then = before[subnet.identity]
@@ -141,7 +142,7 @@ def _longs_out(
     if change.value is None:
         return change
     if now is None:
-        return _blank("The Long-held premium is blank.")
+        return _without([subnet.figures["long_held_premium"]], "The Long-held premium is blank.")
     if then is None:
         return _blank(f"There is no Long-held premium from {days} days ago.")
     grown = (1 + change.value / 100) * (100 - now) / (100 - then)
@@ -163,10 +164,12 @@ def _net_flow(
         )
     if missing := _no_start(subnet, before["pool_tao"], days):
         return missing
-    end = [subnet.figures[name].value for name in flow.Ends._fields]
+    # The stored passes have older tax rates, which do not stand in for the one of now.
+    read = [taken.network["pool_tax_bps"], *(subnet.figures[name] for name in flow.Ends._fields)]
+    end = [figure.value for figure in read[1:]]
     then = [before[name].get(subnet.identity) for name in flow.Ends._fields]
-    if None in end or None in then or not then[0] or not taxed:
-        return _blank(f"A reading is missing, now or {days} days ago.")
+    if read[0].value is None or None in end or None in then or not then[0] or not taxed:
+        return _without(read, f"A reading is missing, now or {days} days ago.")
     # The tax of a block at each pass, on average, for every block of the window.
     each_block = sum(flow.tax_share(bps) * pools for bps, pools, _ in taxed)
     pool_tax = each_block / sum(passes for *_, passes in taxed) * (taken.block - start)
@@ -177,7 +180,9 @@ def _chain_buys(subnet: Subnet, spent: list[int]) -> Figure:
     """What the chain spends in a day, in percent of the pool, from one block of each hour."""
     pool_tao = subnet.figures["pool_tao"].value
     if not pool_tao:
-        return _blank("The Pool TAO is blank.")
+        return _without([subnet.figures["pool_tao"]], "The Pool TAO is blank.")
+    if subnet.figures["chain_buy"].reason == SHAPE_CHANGED:
+        return subnet.figures["chain_buy"]
     if len(spent) < CHAIN_BUYS_LEAST:
         return _blank(
             f"Only {len(spent)} of the last 24 hours have a reading. This needs {CHAIN_BUYS_LEAST}."
@@ -188,13 +193,19 @@ def _chain_buys(subnet: Subnet, spent: list[int]) -> Figure:
 def _drawdown(subnet: Subnet, past, complete: bool) -> Figure:
     now = subnet.figures["alpha_price"].value
     if now is None:
-        return _blank("The alpha price is blank.")
+        return _without([subnet.figures["alpha_price"]], "The alpha price is blank.")
     if not complete:
         return _blank("The 90 days of history are still being read.")
     highest = max(past, default=0)
     if not highest:
         return _blank("This subnet has no daily price yet.")
     return Figure((1 - now / max(highest, now)) * 100, "ok")
+
+
+def _without(needed: list[Figure], reason: str) -> Figure:
+    """A blank for want of the figures it needs. One that an upgrade blanked passes that on."""
+    blanked = next((figure for figure in needed if figure.reason == SHAPE_CHANGED), None)
+    return blanked or _blank(reason)
 
 
 def _blank(reason: str) -> Figure:

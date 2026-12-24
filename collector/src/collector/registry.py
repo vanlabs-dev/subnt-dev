@@ -177,19 +177,18 @@ LEVERAGE_EVENTS = {
 # size of a short is the two together, as in Open shorts.
 SHORT_LIFTS = {"ShortLifted": "short_opened", "ShortLiftReturned": "short_closed"}
 
-# Every event that events.py uses, by what it is used for and by its pallet.
-EVENT_GROUPS: dict[str, dict[str, tuple[str, ...]]] = {
-    "gamma": {"SubtensorModule": tuple(STORED_EVENTS)},
-    "owner": {
-        "SubtensorModule": (
-            "StakeAdded",
-            "StakeRemoved",
-            "AlphaBurned",
-            "AlphaRecycled",
-            "SubnetOwnerChanged",
-            "ColdkeySwapped",
-        ),
-        "Lending": ("BuyLongOpened",),
-    },
-    "leverage": {"Lending": (*LEVERAGE_EVENTS, *SHORT_LIFTS)},
+# Every event that events.py uses, by its pallet. events.py sees the fields of no other.
+USED_EVENTS: dict[str, tuple[str, ...]] = {
+    "SubtensorModule": (
+        *STORED_EVENTS,
+        "StakeAdded",
+        "StakeRemoved",
+        "AlphaBurned",
+        "AlphaRecycled",
+        "SubnetOwnerChanged",
+        "ColdkeySwapped",
+    ),
+    "Lending": (*LEVERAGE_EVENTS, *SHORT_LIFTS),
 }
+# The reads that size a Buying long or a short. An event is stored with what they gave.
+SIZED_BY = ("alpha_price", "pool_tao")

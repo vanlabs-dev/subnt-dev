@@ -14,7 +14,7 @@ from typing import Any
 from bittensor._transport.codec import RuntimeCodec
 from bittensor._transport.errors import StorageFunctionNotFound
 
-from collector.registry import EVENT_GROUPS, EVENTS, READS, Read
+from collector.registry import EVENTS, READS, SIZED_BY, USED_EVENTS, Read
 
 FILE = Path(__file__).with_name("fingerprint.json")
 FINGERPRINT: dict[str, Any] = json.loads(FILE.read_text())
@@ -38,10 +38,7 @@ def key(read: Read) -> str:
     return f"{read.container}.{read.item}"
 
 
-def event_keys(group: str) -> set[str]:
-    return {
-        f"{pallet}.{name} event" for pallet, names in EVENT_GROUPS[group].items() for name in names
-    }
+EVENT_KEYS = {f"{pallet}.{name} event" for pallet, names in USED_EVENTS.items() for name in names}
 
 
 def compare(codec: RuntimeCodec) -> Differences:
@@ -61,6 +58,11 @@ def _compare(metadata: bytes) -> Differences:
         removed=[name for name in before if name not in shapes],
         added=sorted(set(now["names"]) - set(FINGERPRINT["names"])),
     )
+
+
+def can_store_events(codec: RuntimeCodec) -> bool:
+    """False when an event that is used, or a read that is stored with one, changed shape."""
+    return not compare(codec).broken & (EVENT_KEYS | {key(READS[name]) for name in SIZED_BY})
 
 
 def fingerprint(codec: RuntimeCodec) -> dict[str, Any]:
@@ -85,11 +87,11 @@ def fingerprint(codec: RuntimeCodec) -> dict[str, Any]:
         value = f"{shape(entry.value_type)}, {entry.modifier} 0x{entry.default_bytes.hex()}"
         shapes[key(read)] = f"({taken}) -> {value}"
     # The type of System.Events is every event of the chain, so each declared one stands for itself.
-    for name in sorted(set().union(*map(event_keys, EVENT_GROUPS))):
+    for name in sorted(EVENT_KEYS):
         if name in events:
             shapes[name] = events[name]
     pallets = {EVENTS.container} | {r.container for r in READS.values() if "view" not in r.kind}
-    pallets |= {pallet for group in EVENT_GROUPS.values() for pallet in group}
+    pallets |= set(USED_EVENTS)
     names = [
         *(
             f"{pallet.name}.{item.name}"
@@ -108,7 +110,7 @@ def fingerprint(codec: RuntimeCodec) -> dict[str, Any]:
 
 
 def _events(codec: RuntimeCodec, shape: "_Shapes") -> dict[str, str]:
-    """The fields of every event, by its name in the form of `event_keys`."""
+    """The fields of every event, by its name in the form of `EVENT_KEYS`."""
     [chain_event] = [
         one["type"]
         for one in shape.types.values()

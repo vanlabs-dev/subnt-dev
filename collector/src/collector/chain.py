@@ -182,7 +182,7 @@ def _fetch_owned(
 ) -> Fetch:
     """What each owner has on its own subnet, by netuid. The chain leaves out one with nothing."""
     if isinstance(owners, ReadFailure):
-        raise LookupError("the owners were not read")
+        return ReadFailure("the owners were not read", owners.reason)
     name = f"{read.container}_{read.item}"
     netuids = sorted(owners)
     parts = [netuids[at : at + OWNERS] for at in range(0, len(netuids), OWNERS)]

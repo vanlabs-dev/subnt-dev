@@ -53,7 +53,8 @@ def note_blanks(db: sqlite3.Connection, data: Path, taken: Pass) -> None:
         "SELECT blanks_alerted FROM spec WHERE chain = ? AND spec = ?", at
     ).fetchone()
     if blanked and not alerted:
-        logs.alert(data, f"figures blank on a shape change at spec {taken.spec}: {_list(blanked)}")
+        names = ", ".join(sorted(blanked))
+        logs.alert(data, f"figures blank on a shape change at spec {taken.spec}: {names}")
         with db:
             db.execute("UPDATE spec SET blanks_alerted = 1 WHERE chain = ? AND spec = ?", at)
 
@@ -63,11 +64,9 @@ def watch_testnet(
 ) -> None:
     """Read testnet's Spec. This only records and alerts: no figure depends on it."""
     try:
-        codec = asyncio.run(_testnet_runtime(connect_factory))
+        note(db, data, "testnet", asyncio.run(_testnet_runtime(connect_factory)), now())
     except Exception as error:
         log.warning("testnet failed: %s: %s", type(error).__name__, error)
-        return
-    note(db, data, "testnet", codec, now())
 
 
 async def _testnet_runtime(connect_factory) -> RuntimeCodec:
@@ -82,7 +81,3 @@ async def _testnet_runtime(connect_factory) -> RuntimeCodec:
 def _is_known(db: sqlite3.Connection, chain: str, spec: int) -> bool:
     found = db.execute("SELECT 1 FROM spec WHERE chain = ? AND spec = ?", (chain, spec))
     return found.fetchone() is not None
-
-
-def _list(names: set[str]) -> str:
-    return ", ".join(sorted(names))

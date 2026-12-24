@@ -58,13 +58,24 @@ class Passes:
     def __init__(self, db) -> None:
         self.db = db
 
-    def add(self, hours_ago: float, name="Five", registered_at=100, settings=None, **figures):
+    def add(
+        self,
+        hours_ago: float,
+        name="Five",
+        registered_at=100,
+        settings=None,
+        events_read=True,
+        **figures,
+    ):
         time_ms = round(NOW - hours_ago * HOUR_MS)
         one = Subnet(5, registered_at, name, {k: ok(v) for k, v in (QUIET | figures).items()})
         network = {k: ok(v) for k, v in (SETTINGS | (settings or {})).items()}
         block = self.block(hours_ago)
         taken = Pass(block, "0x", time_ms, 602, "abc", "live", network, [one])
         store.save(self.db, taken, None)
+        if events_read:
+            for blocks in store.unread_blocks(self.db):
+                store.save_events(self.db, dict.fromkeys(blocks, []))
         return taken
 
     @staticmethod
@@ -90,6 +101,14 @@ def test_nothing_changed(passes):
     now = passes.add(0)
     assert passes.list(now) == []
     assert changes.read(passes.db, now).since_ms == NOW - 24 * HOUR_MS
+
+
+def test_a_lock_is_not_compared_while_an_owner_change_could_be_unread(passes):
+    passes.add(24, owner_locked_alpha=1000)
+    now = passes.add(0, events_read=False, owner_locked_alpha=500)
+    assert passes.list(now) == []
+    later = passes.add(-0.5, owner_locked_alpha=500)
+    assert [change.label for change in passes.list(later)] == ["Owner lock fell"]
 
 
 def test_without_a_pass_of_a_day_ago_there_is_no_list(passes):

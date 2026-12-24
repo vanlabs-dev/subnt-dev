@@ -117,6 +117,8 @@ def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
     before = _Before(db, start)
     found_outflows = outflows.read(db, taken, since_ms)
     owner_events = store.owner_events(db, start)
+    # An owner change in one of these is not known.
+    unread = any(blocks.stop > start for blocks in store.unread_blocks(db))
     leverage = store.leverage_events(db, start)
     days = (taken.block - start) / BLOCKS_PER_DAY
     unlock_blocks = taken.network["unlock_blocks"].value
@@ -127,7 +129,7 @@ def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
             continue
         events = owner_events.get(subnet.netuid, [])
         found = [
-            *_owner_changes(subnet, before, events, days, unlock_blocks),
+            *_owner_changes(subnet, before, events, unread, days, unlock_blocks),
             *_outflow(found_outflows.get(subnet.identity, []), events),
             *_flags(subnet, before),
             *_leverage(leverage.get(subnet.netuid, [])),
@@ -160,7 +162,12 @@ class _Before:
 
 
 def _owner_changes(
-    subnet: Subnet, before: _Before, events: list, days: float, unlock_blocks: float | None
+    subnet: Subnet,
+    before: _Before,
+    events: list,
+    unread: bool,
+    days: float,
+    unlock_blocks: float | None,
 ) -> list[Change]:
     found = []
     changed = any(event.kind == "changed" for event in events)
@@ -173,7 +180,7 @@ def _owner_changes(
         )
     if before.pair(subnet, "owner_auto_lock") == (1, 0):
         found.append(Change(FIRST, "Owner auto-lock switched off"))
-    if changed:
+    if changed or unread:
         return found  # The locks of two owners do not compare.
     lasting = before.pair(subnet, "owner_lock_perpetual")
     if lasting == (1, 0):

@@ -3,16 +3,18 @@
 The runtimes here are the recorded one with a name in its metadata altered, at a later Spec.
 """
 
+import asyncio
 import json
 from pathlib import Path
 
 import pytest
-from conftest import FIXTURE, RECORDED_AT, rows, subnet
+from bittensor._transport import SubstrateConnection
+from conftest import FIXTURE, RECORDED_AT, RECORDED_BLOCK, rows, subnet
 from test_owner import ACCOUNT
 
-from collector import shapes, specs, store, wire
-from collector.events import LEVERAGE_EVENTS
-from collector.readings import READ_FAILED, SHAPE_CHANGED
+from collector import events, shapes, specs, store, wire
+from collector.outflows import Holding, find
+from collector.readings import SHAPE_CHANGED
 from collector.wire import Replay
 
 SPEC = 602
@@ -68,9 +70,8 @@ def test_the_committed_fingerprint_is_that_of_the_registry():
 
 def test_the_fingerprint_has_every_declared_read():
     declared = {shapes.key(read) for read in shapes.READS.values()}
-    declared |= set().union(*map(shapes.event_keys, shapes.EVENT_GROUPS))
+    declared |= shapes.EVENT_KEYS
     assert set(shapes.FINGERPRINT["shapes"]) == declared
-    assert set(LEVERAGE_EVENTS) < set(shapes.EVENT_GROUPS["leverage"]["Lending"])
 
 
 def test_a_spec_with_the_same_shapes_blanks_nothing(chain, collect, alerts):
@@ -143,8 +144,71 @@ def test_the_reviewed_spec_is_recorded_without_an_alert(collect, alerts, tmp_pat
     assert alerts() == []
 
 
-def test_a_reason_tells_a_changed_shape_from_a_failed_read():
-    assert SHAPE_CHANGED != READ_FAILED
+@pytest.fixture
+def break_shape(monkeypatch):
+    """Let the fingerprint differ from the recorded chain in some names."""
+
+    def run(*names: str) -> None:
+        other = {name: "another shape" for name in names}
+        assert other.keys() <= shapes.FINGERPRINT["shapes"].keys()
+        known = {**shapes.FINGERPRINT, "spec": SPEC - 1}
+        known["shapes"] = {**known["shapes"], **other}
+        monkeypatch.setattr(shapes, "FINGERPRINT", known)
+        shapes._compare.cache_clear()
+
+    yield run
+    shapes._compare.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("name", "blanked"),
+    [
+        ("SubtensorModule.SubnetExcessTao", {"chain_buys"}),
+        ("SubtensorModule.PoolLiquidityTaxBps", {"net_flow_7d"}),
+        (
+            "SwapRuntimeApi.current_alpha_price_all",
+            {"change_7d", "change_7d_longs_out", "against_median_7d", "drawdown_90d"},
+        ),
+        ("SubtensorModule.SubnetOwner", {"owner_alpha", "owner_exit_drop"}),
+    ],
+)
+def test_older_passes_do_not_stand_in_for_a_changed_read(
+    past, screen, break_shape, alerts, name, blanked
+):
+    past.chain_buy = lambda netuid, time_ms: 10**6
+    past.owned = lambda netuid, time_ms: 10**12
+    screen.fill()
+    before = subnet(screen.live(), 64)["figures"]
+    assert all(before[one]["status"] == "ok" for one in blanked)
+
+    break_shape(name)
+    past.clock.now += 1800
+    assert blanked <= shape_blanks(screen.live())
+    assert all(one in alerts()[-1] for one in blanked)
+
+
+@pytest.mark.parametrize(
+    "name", ["SubtensorModule.SubnetOwnerChanged event", "SubtensorModule.SubnetTAO"]
+)
+def test_events_wait_unread_until_the_fingerprint_covers_them(past, break_shape, name):
+    async def read() -> dict:
+        async with SubstrateConnection("wss://past", connect_factory=past.connect) as connection:
+            blocks = range(RECORDED_BLOCK - 5, RECORDED_BLOCK)
+            parts = [part async for part in events.read(connection, blocks)]
+            return {block: found for part in parts for block, found in part.items()}
+
+    assert len(asyncio.run(read())) == 5
+    break_shape(name)
+    past.events_read.clear()
+    assert asyncio.run(read()) == {}
+    assert past.events_read == []
+
+
+def test_no_outflow_is_claimed_where_the_owner_could_have_changed():
+    held = [Holding(10, 0, 100, 1000), Holding(20, 1, 40, 1060)]
+    assert find(held, [])
+    assert find(held, [range(5, 11), range(21, 30)])
+    assert not find(held, [range(12, 14)])
 
 
 # Testnet
@@ -184,6 +248,12 @@ def test_testnet_shows_an_upgrade_first_and_once(chain, collect, watch, alerts, 
     chain.responses = altered(chain.responses, "effective_price", "effective_prise")
     collect.run()
     assert len(alerts()) == 3
+
+
+def test_testnet_that_cannot_be_compared_does_not_stop_anything(chain, watch, alerts, caplog):
+    watch(Replay(altered(chain.responses, "RuntimeEvent", "RuntimeEvenu")))
+    assert "testnet failed" in caplog.text
+    assert alerts() == []
 
 
 def test_testnet_that_is_down_does_not_stop_anything(watch, alerts, caplog, tmp_path):

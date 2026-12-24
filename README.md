@@ -189,7 +189,7 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([AD
 
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
-   - Then write the shape of the new read: `uv run write-fingerprint tests/fixtures/spec-<spec>.json.gz`. After an upgrade, a figure whose read no longer has that shape goes blank.
+   - Then write the shape of the new read: `uv run write-fingerprint tests/fixtures/spec-<spec>.json.gz`. After an upgrade, a figure whose read no longer has that shape goes blank. Declare a new event in `USED_EVENTS`: one that changed shape leaves its blocks unread, for backfill to read once the fingerprint covers them.
    - Set `since` when an older spec lacks the item, `live_only` when a stored pass from the past has no use for it, and `can_be_unset` when the chain has no key for a value until someone sets it.
 3. Write its formula in `leverage.py`, `flow.py`, `pressure.py` or `owner.py`, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`. One with a chart goes in `CHARTED` too, in `series` in the schema, and in `SubnetView.tsx`.
    - A figure that looks back over stored passes goes in `windows.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.

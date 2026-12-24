@@ -14,7 +14,15 @@ from bittensor._transport.codec import RuntimeCodec
 from collector import shapes
 from collector.chain import BATCH, read_at
 from collector.model import BlockEvents, Event, LeverageEvent, OwnerEvent
-from collector.registry import EVENTS, LEVERAGE_EVENTS, READS, SHORT_LIFTS, STORED_EVENTS
+from collector.registry import (
+    EVENTS,
+    LEVERAGE_EVENTS,
+    READS,
+    SHORT_LIFTS,
+    SIZED_BY,
+    STORED_EVENTS,
+    USED_EVENTS,
+)
 
 log = logging.getLogger(__name__)
 
@@ -30,8 +38,8 @@ async def read(
 ) -> AsyncIterator[BlockEvents]:
     """The stored events of each block, a batch of blocks at a time.
 
-    A block whose events do not decode is left out, so it stays unread. Without the owners, nothing
-    is known of what they did.
+    A block whose events do not decode, or changed shape, is left out, so it stays unread. Without
+    the owners, nothing is known of what they did.
     """
     for start in range(0, len(blocks), CHUNK):
         chunk = blocks[start : start + CHUNK]
@@ -41,25 +49,30 @@ async def read(
         codecs = await _codecs(connection, hashes)
         for at in range(0, len(chunk), BATCH):
             part = slice(at, at + BATCH)
+            # The others stay unread, until the fingerprint covers their Spec.
+            asked = [
+                one
+                for one in zip(chunk[part], codecs[part], hashes[part], strict=True)
+                if shapes.can_store_events(one[1])
+            ]
+            if not asked:
+                yield {}
+                continue
             raws = await connection._session.request_batch(
                 [
                     ("state_getStorageAt", [_key(codec), block_hash])
-                    for codec, block_hash in zip(codecs[part], hashes[part], strict=True)
+                    for _, codec, block_hash in asked
                 ]
             )
             found = {}
-            for block, codec, raw in zip(chunk[part], codecs[part], raws, strict=True):
+            for (block, codec, _), raw in zip(asked, raws, strict=True):
                 try:
                     records = decode(codec, raw)
-                    broken = shapes.compare(codec).broken
-                    if broken & shapes.event_keys("gamma"):
-                        raise LookupError("a Gamma event changed shape")
-                    found[block] = _gamma(records)
-                    # Only the Change list uses these, so they do not hold up the others.
-                    if not broken & shapes.event_keys("owner"):
-                        found[block] += owner_events(block, records, owners or {})
-                    if not broken & shapes.event_keys("leverage"):
-                        found[block] += await _leverage_events(connection, block, records)
+                    found[block] = [
+                        *_gamma(records),
+                        *owner_events(block, records, owners or {}),
+                        *await _leverage_events(connection, block, records),
+                    ]
                 except (ValueError, LookupError, TypeError) as error:
                     log.warning(
                         "events failed at block %d: %s: %s", block, type(error).__name__, error
@@ -90,7 +103,14 @@ def decode(codec: RuntimeCodec, raw: str | None) -> list[dict[str, Any]]:
     if raw is None:
         raise LookupError("no value in storage")
     entry = codec.storage_entry(EVENTS.container, EVENTS.item)
-    return codec.decode(entry.value_type, bytes.fromhex(raw[2:]))
+    records = codec.decode(entry.value_type, bytes.fromhex(raw[2:]))
+    # An undeclared event has no shape check, so nothing gets to use its fields.
+    return [
+        record
+        if record["event_id"] in USED_EVENTS.get(record["module_id"], ())
+        else {**record, "attributes": None}
+        for record in records
+    ]
 
 
 def _gamma(records: list[dict[str, Any]]) -> list[Event]:
@@ -179,7 +199,7 @@ async def _leverage_events(
     moves = leverage_moves(records)
     if not moves:
         return []
-    names = {name: READS[name] for name in ("alpha_price", "pool_tao")}
+    names = {name: READS[name] for name in SIZED_BY}
     before = await read_at(connection, block - 1, names)
     after = await read_at(connection, block, {"alpha_price": READS["alpha_price"]})
     return [

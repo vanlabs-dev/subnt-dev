@@ -33,17 +33,21 @@ class Holding(NamedTuple):
     pool: int
 
 
-def find(held: list[Holding], changed: list[int]) -> list[Outflow]:
+def find(held: list[Holding], changed: list[range]) -> list[Outflow]:
     """The outflow of the 24 hours from each pass, oldest first. Passes without one have none.
 
-    `changed` holds the blocks where the subnet got another owner. The holdings of two owners do not
-    compare.
+    `changed` holds the blocks where the subnet got another owner, or could have. The holdings of
+    two owners do not compare.
     """
     falls = [
         (at, before.owner - after.owner)
         for at, (before, after) in enumerate(pairwise(held))
         if after.owner < before.owner
-        and not any(before.block < block <= after.block for block in changed)
+        and not any(
+            # `before.block` itself is part of what was held before.
+            max(blocks.start, before.block + 1) < min(blocks.stop, after.block + 1)
+            for blocks in changed
+        )
     ]
     found = []
     for at, _ in falls:
@@ -72,7 +76,9 @@ def read(db: sqlite3.Connection, taken: Pass, since_ms: int) -> dict[Identity, l
     """Each subnet's outflows from a time on, up to and with a pass that is stored."""
     held = store.holdings(db, taken.block, since_ms)
     changed = store.owner_changes(db)
+    # An owner change in a block whose events were not read is not known.
+    unread = store.unread_blocks(db)
     return {
-        identity: find([Holding(*row) for row in passes], changed.get(identity[0], []))
+        identity: find([Holding(*row) for row in passes], [*changed.get(identity[0], []), *unread])
         for identity, passes in held.items()
     }
