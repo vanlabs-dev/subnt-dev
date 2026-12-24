@@ -73,6 +73,77 @@ test('the first and last quadrant give way a little, and stay', async ({ page })
   }
 })
 
+test('a second finger, a turn back and a late flick', async ({ page }) => {
+  await open(page, '/', 'pass.json')
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', xs: number[]) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints: xs.map((x, id) => ({ x, y: 500 + 60 * id, id })) })
+  const move = async (from: number, to: number, steps = 8) => {
+    for (let i = 1; i <= steps; i++) {
+      await touch('touchMove', [from + ((to - from) * i) / steps])
+      await page.waitForTimeout(16)
+    }
+  }
+  await touch('touchStart', [300])
+  await move(300, 200)
+  await touch('touchStart', [200, 100])
+  await touch('touchEnd', [])
+  await expect.poll(() => shift(page)).toBe(0)
+
+  await open(page, '/', 'pass.json')
+  await touch('touchStart', [350])
+  await move(350, 110)
+  await move(110, 220)
+  await touch('touchEnd', [])
+  await expect.poll(() => shift(page)).toBe(0)
+  await expect(picked(page)).toHaveText('Turning up 30')
+
+  await touch('touchStart', [300])
+  await page.waitForTimeout(700)
+  await move(300, 215, 3)
+  await touch('touchEnd', [])
+  await expect(picked(page)).toHaveText('Strong 11')
+  // The swipe is over, so a key opens a row.
+  await page.locator('.rows a').first().press('Enter')
+  await expect(page).toHaveURL(/\/sn\//)
+})
+
+test('an empty quadrant can be swiped', async ({ page }) => {
+  await open(page, '/', 'pass-older.json')
+  await swipe(page, { x: 300, y: 700 }, -200, 0)
+  await expect(picked(page)).toHaveText('Strong 0')
+})
+
+test('the star opens the Watchlist after a search', async ({ page }) => {
+  await open(page, '/?view=lists&find=lium', 'pass.json')
+  await page.getByRole('link', { name: 'All subnets' }).tap()
+  await page.getByRole('link', { name: 'Watchlist' }).tap()
+  await expect(page.getByText(/Your Watchlist is empty/)).toBeVisible()
+})
+
+test('every page says that the pass is Late, and which figures are in doubt', async ({ page }) => {
+  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
+  pass.pass.time = '2026-12-23T11:59:24Z'
+  const { figures } = pass.subnets.find((subnet: { netuid: number }) => subnet.netuid === 64)
+  figures.alpha_price.status = 'stale'
+  figures.change_7d = { value: null, status: 'blank', reason: 'No reading.' }
+  for (const path of ['/', '/?view=all', '/?view=lists', '/sn/64']) {
+    await open(page, path, 'pass.json', pass)
+    await expect(page.getByText('Late', { exact: true })).toHaveCSS('background-color', 'rgb(238, 238, 238)')
+  }
+  await expect(page.locator('.periods label')).toHaveText([/^7d – blank$/, /^90d .*% stale$/])
+})
+
+test('a subnet slides in with no wider page', async ({ page }) => {
+  await open(page, '/', 'pass.json')
+  await page.locator('.rows a').first().tap()
+  await page.locator('.subnet').waitFor()
+  for (let i = 0; i < 5; i++) {
+    expect(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth])).toEqual([390, 390])
+    await page.waitForTimeout(40)
+  }
+})
+
 test('a mostly vertical drag only scrolls, and the switch stays in view', async ({ page }) => {
   await open(page, '/', 'pass.json')
   await swipe(page, { x: 200, y: 700 }, -60, -400)
@@ -106,7 +177,7 @@ test('a subnet has its name, price and chart in the first 300 px, and a bar afte
   await open(page, '/sn/64', 'pass.json')
   const chart = (await page.locator('.plot').first().boundingBox())!
   expect(chart.y + chart.height).toBeLessThanOrEqual(300)
-  await expect(page.locator('.periods label')).toHaveText([/^7d −2\.4%$/, /^90d [+−]\d+\.\d%$/])
+  await expect(page.locator('.periods label')).toHaveText([/^7d −2\.4%\s*$/, /^90d [+−]\d+\.\d%\s*$/])
   await expect(page.locator('.compact')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 500 })
   await page.evaluate(() => scrollTo(0, 400))
@@ -128,6 +199,9 @@ test('All subnets sorts by the picked figure, with its pickers in view', async (
   await page.getByRole('button', { name: 'Largest first' }).tap()
   const smallest = (await values()).filter((value) => !Number.isNaN(value))
   expect(smallest).toEqual(largest.toReversed())
+  await page.evaluate(() => scrollTo(0, 3000))
+  await page.locator('.pickers label', { hasText: 'Drawdown' }).tap()
+  await expect(first).toBeInViewport({ ratio: 1 })
   await page.evaluate(() => scrollTo(0, 3000))
   expect((await page.locator('.pickers').boundingBox())!.y).toBeCloseTo(52, 0)
   await page.evaluate(() => scrollTo(0, 0))

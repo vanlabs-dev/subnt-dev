@@ -6,7 +6,7 @@ import { FigureValue } from './FigureValue.tsx'
 import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
-import type { Pass, Subnet } from './pass.ts'
+import type { Figure, Pass, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
 import { Star } from './Star.tsx'
 import './SubnetView.css'
@@ -36,14 +36,14 @@ export function SubnetView({ pass, netuid, opened, now, phone = false }: Props) 
   const { alpha_price, change_7d } = subnet?.figures ?? {}
   return (
     <main className={`subnet${phone ? ' phone' : ''}${opened ? ' opened' : ''}`}>
-      <div className="subnet-head">
+      <div className="page-head">
         <a ref={back} className="quiet back" href={backUrl()} onClick={goBack}>
           ← Back
         </a>
         {isCompact && subnet && (
           <p className="compact" aria-hidden="true">
-            <b>{subnet.name || `SN${netuid}`}</b> {show(alpha_price, price)}{' '}
-            <span className={direction(change_7d?.value)}>{show(change_7d, signed)}</span>
+            <b>{subnet.name || `SN${netuid}`}</b> {show(alpha_price, price)} {doubt(alpha_price)}{' '}
+            <span className={direction(change_7d?.value)}>{show(change_7d, signed)}</span> {doubt(change_7d)}
           </p>
         )}
         {phone && subnet && <Star subnet={subnet} />}
@@ -59,6 +59,9 @@ export function SubnetView({ pass, netuid, opened, now, phone = false }: Props) 
     </main>
   )
 }
+
+/** The status of a figure that is not ok, where there is no room for its mark. */
+const doubt = (figure?: Figure) => figure?.status && figure.status !== 'ok' && <small>{figure.status}</small>
 
 /** True when the element went off the top of the window. */
 function useScrolledPast(element: RefObject<HTMLElement | null>, isUsed: boolean) {
@@ -85,9 +88,9 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
   const passTime = pass.pass?.time ?? pass.times?.[step]?.at(-1) ?? ''
   const end = Date.parse(passTime)
 
-  const points = (figure: 'alpha_price' | 'pool_tao', step: 'hourly' | 'daily'): Point[] => {
-    const times = pass.times?.[step] ?? []
-    const values = subnet.series?.[step]?.[figure] ?? []
+  const points = (figure: 'alpha_price' | 'pool_tao', every: 'hourly' | 'daily'): Point[] => {
+    const times = pass.times?.[every] ?? []
+    const values = subnet.series?.[every]?.[figure] ?? []
     const all = [...times.map((time, i) => ({ time: Date.parse(time), value: values[i] })), { time: end, value: figures[figure]?.value }]
     // A time with no reading leaves no point, and the line runs on to the next one.
     return all.filter((point): point is Point => point.value != null && !Number.isNaN(point.time))
@@ -98,7 +101,8 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
   const [priceThen, poolThen] = [read(prices), read(pools)]
   const [placed] = place([subnet], 'price')
 
-  /** The change over a period. 90 days is no figure of the pass, so it is read from the chart, when that is full. */
+  /** The change over a period. 90 days is no figure of the pass, so it is read from the chart, when that covers
+   * the period. The first daily reading can be up to 2 days inside it. */
   const change = (of: Period) => {
     if (of === '7d') return figures.change_7d?.value
     const [first] = points('alpha_price', 'daily')
@@ -120,7 +124,11 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
         value,
         label: phone ? (
           <>
-            {value} <b className={direction(change(value))}>{signed(change(value) ?? undefined)}</b>
+            {value}{' '}
+            <span>
+              <b className={direction(change(value))}>{signed(change(value) ?? undefined) || '–'}</b>{' '}
+              {doubt(value === '7d' ? figures.change_7d : figures.alpha_price)}
+            </span>
           </>
         ) : (
           value

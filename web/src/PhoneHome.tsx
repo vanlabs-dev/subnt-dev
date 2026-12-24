@@ -6,6 +6,7 @@ import { signed } from './format.ts'
 import { Link } from './Link.tsx'
 import { AXES, quadrantOf, type Placed, type Quadrant, type UpAxis } from './market.ts'
 import type { Subnet } from './pass.ts'
+import { showStart } from './scroll.ts'
 import { Spark } from './Spark.tsx'
 import { setQuery, viewUrl } from './url.ts'
 import { useSwipe } from './useSwipe.ts'
@@ -28,9 +29,7 @@ export function PhoneHome({ subnets }: { subnets: Subnet[] }) {
   const show = (page: number, pane: HTMLElement) => {
     setQuery('quadrant', page === 0 ? undefined : QUADRANTS[page])
     setQuadrant(QUADRANTS[page])
-    // A new list starts from its top, right under the switch.
-    const hidden = pinned.current!.getBoundingClientRect().bottom - pane.getBoundingClientRect().top
-    if (hidden > 0) scrollBy(0, -hidden)
+    showStart(pane, pinned.current!)
   }
   const swipe = useSwipe(QUADRANTS.indexOf(quadrant), QUADRANTS.length, show)
 

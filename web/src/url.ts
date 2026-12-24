@@ -2,8 +2,11 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 
 /** The address of the Screener or of another view. It keeps the rest of the query, such as the up axis. */
-export function viewUrl(view?: 'all' | 'lists', set: Record<string, string> = {}) {
-  const query = new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), ...set })
+export function viewUrl(view?: 'all' | 'lists', set: { list?: string; find?: string } = {}) {
+  const query = new URLSearchParams(location.search)
+  // An open list or search does not follow to another page.
+  if (view) for (const name of ['list', 'find']) query.delete(name)
+  for (const [name, value] of Object.entries(set)) query.set(name, value)
   if (view) query.set('view', view)
   else query.delete('view')
   return query.size ? `/?${query}` : '/'

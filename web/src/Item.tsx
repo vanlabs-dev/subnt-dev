@@ -28,7 +28,7 @@ export function Item({ subnet, axis, column, caption, onPoint, onLeave }: Props)
       <div>
         <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>
         <small>
-          SN{netuid} · {placed ? quadrantOf(placed) : 'Not on the map'}
+          SN{netuid} · {placed ? quadrantOf(placed) : 'No quadrant'}
         </small>
       </div>
       <div className="fact">

@@ -4,7 +4,7 @@ import { Band } from './Band.tsx'
 import { loadPass, type Pass, type Subnet } from './pass.ts'
 import { PhoneHome } from './PhoneHome.tsx'
 import { PhoneLists } from './PhoneLists.tsx'
-import { PhoneTable } from './PhoneTable.tsx'
+import { PhoneAllSubnets } from './PhoneAllSubnets.tsx'
 import { Screener } from './Screener.tsx'
 import { SubnetView } from './SubnetView.tsx'
 import { usePage } from './url.ts'
@@ -50,9 +50,9 @@ export default function App() {
       {!(phone && (page.view === 'subnet' || page.view === 'lists')) && <Band pass={pass} now={now} phone={phone} />}
       {page.view === 'screener' && (phone ? <PhoneHome subnets={subnets} /> : <Screener subnets={subnets} />)}
       {page.view === 'lists' &&
-        (phone ? <PhoneLists subnets={subnets} opened={opened} /> : <Screener subnets={subnets} />)}
+        (phone ? <PhoneLists pass={pass} now={now} opened={opened} /> : <Screener subnets={subnets} />)}
       {page.view === 'all' &&
-        (phone ? <PhoneTable subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}
+        (phone ? <PhoneAllSubnets subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}
       {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} now={now} phone={phone} />}
     </>
   )
