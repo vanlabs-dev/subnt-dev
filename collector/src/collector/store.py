@@ -7,6 +7,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from collector.model import (
+    DAY_MS,
     BlockEvents,
     Conflict,
     Event,
@@ -16,6 +17,7 @@ from collector.model import (
     Origin,
     OwnerEvent,
     Pass,
+    Payment,
 )
 
 SLOT_MS = 30 * 60 * 1000
@@ -504,6 +506,103 @@ def checked_at(db: sqlite3.Connection, endpoints: tuple[str, ...], time_ms: int)
         for endpoint in endpoints
     ]
     return None if None in last else min(last)
+
+
+def save_day(db: sqlite3.Connection, start_ms: int, block: int) -> None:
+    """Store the first block of a UTC day, in the caller's transaction."""
+    db.execute("INSERT OR REPLACE INTO day (start_ms, block) VALUES (?, ?)", (start_ms, block))
+
+
+def unknown_days(db: sqlite3.Connection, days: int) -> list[int]:
+    """The midnights since the first live pass, at most `days` back, whose block is not known."""
+    first, last = db.execute(
+        "SELECT min(time_ms), max(time_ms) FROM pass WHERE origin = 'live'"
+    ).fetchone()
+    if first is None:
+        return []
+    newest = last // DAY_MS * DAY_MS
+    known = {start for (start,) in db.execute("SELECT start_ms FROM day")}
+    oldest = max(first, newest - days * DAY_MS)
+    return [start for start in range(newest, oldest - 1, -DAY_MS) if start not in known]
+
+
+def blocks_between(db: sqlite3.Connection, first_ms: int, last_ms: int) -> range | None:
+    """The blocks from one midnight to another. None unless the events of all were read."""
+    found = dict(
+        db.execute("SELECT start_ms, block FROM day WHERE start_ms IN (?, ?)", (first_ms, last_ms))
+    )
+    if len(found) < 2:
+        return None
+    blocks = range(found[first_ms], found[last_ms])
+    read = db.execute(
+        "SELECT count(*) FROM event_block WHERE block >= ? AND block < ?",
+        (blocks.start, blocks.stop),
+    )
+    return blocks if read.fetchone()[0] == len(blocks) else None
+
+
+def revenue(db: sqlite3.Connection, blocks: range) -> list[Payment]:
+    """Each payment for Gamma in the blocks."""
+    found = db.execute(
+        "SELECT ifnull(target, netuid), block, tao FROM gamma_event WHERE block >= ? AND block < ?",
+        (blocks.start, blocks.stop),
+    )
+    return [Payment(*row) for row in found]
+
+
+def save_taostats_days(db: sqlite3.Connection, days: dict[int, list[Payment]]) -> None:
+    """Store whole days of Revenue. They replace what is stored of the same days."""
+    with db:
+        for day, paid in days.items():
+            db.execute("DELETE FROM taostats_day WHERE start_ms = ?", (day,))
+            db.execute("INSERT INTO taostats_day (start_ms) VALUES (?)", (day,))
+            # A row can be on two pages, when a new one came between the calls.
+            db.executemany(
+                "INSERT OR REPLACE INTO taostats_revenue (start_ms, netuid, first_block, tao)"
+                " VALUES (?, ?, ?, ?)",
+                [(day, *one) for one in paid],
+            )
+
+
+def taostats_days(db: sqlite3.Connection) -> set[int]:
+    return {start for (start,) in db.execute("SELECT start_ms FROM taostats_day")}
+
+
+def taostats_revenue(db: sqlite3.Connection, first_ms: int, last_ms: int) -> list[Payment]:
+    """The same as `revenue`, from TaoStats, for the days from one midnight to another."""
+    found = db.execute(
+        "SELECT netuid, first_block, tao FROM taostats_revenue"
+        " WHERE start_ms >= ? AND start_ms < ?",
+        (first_ms, last_ms),
+    )
+    return [Payment(*row) for row in found]
+
+
+def save_ratios(db: sqlite3.Connection, ratios: list[tuple[int, int, int, float]]) -> None:
+    with db:
+        db.executemany(
+            "INSERT OR REPLACE INTO taostats_ratio (netuid, time_ms, block, ratio)"
+            " VALUES (?, ?, ?, ?)",
+            ratios,
+        )
+
+
+def ratios_at(db: sqlite3.Connection, time_ms: int) -> dict[int, tuple[int, int, float]]:
+    """The last ratio of each netuid up to a time: its time, block and value."""
+    found = db.execute(
+        "SELECT netuid, max(time_ms), block, ratio FROM taostats_ratio"
+        " WHERE time_ms <= ? GROUP BY netuid",
+        (time_ms,),
+    )
+    return {netuid: tuple(rest) for netuid, *rest in found}
+
+
+def newest_subnets(db: sqlite3.Connection) -> list[Identity]:
+    """The subnets of the newest live pass."""
+    return db.execute(
+        "SELECT netuid, registered_at FROM subnet_pass WHERE block ="
+        " (SELECT max(block) FROM pass WHERE origin = 'live')"
+    ).fetchall()
 
 
 def truncate_wal(db: sqlite3.Connection) -> bool:

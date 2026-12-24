@@ -1,16 +1,22 @@
 {
  "pallets/alpha-assets/src/lib.rs": [
+  "liquidation_ratio_chain",
   "locked",
   "unlock_30d"
  ],
  "pallets/lending/src/buy_longs.rs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "owner_holds_long",
   "top_long_holder"
  ],
+ "pallets/lending/src/dissolution.rs": [
+  "liquidation_ratio_chain"
+ ],
  "pallets/lending/src/expiry.rs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "open_shorts",
   "owner_holds_long",
@@ -20,6 +26,7 @@
  ],
  "pallets/lending/src/hooks.rs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "open_shorts",
   "owner_holds_long",
@@ -29,6 +36,7 @@
  ],
  "pallets/lending/src/interest.rs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_cap_used",
   "long_held_premium",
   "open_shorts",
@@ -51,6 +59,7 @@
   "buy_depth",
   "buying_longs_on",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_cap",
   "long_cap_used",
@@ -96,6 +105,7 @@
  "pallets/lending/src/pool.rs": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_cap_used",
   "long_held_premium",
@@ -117,12 +127,14 @@
  ],
  "pallets/lending/src/positions.rs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "open_shorts",
   "short_held_discount",
   "short_lift"
  ],
  "pallets/lending/src/types.rs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "open_shorts",
   "owner_holds_long",
@@ -145,6 +157,7 @@
  ],
  "pallets/subtensor/src/coinbase/alpha.rs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "owner_exit_drop",
@@ -176,6 +189,7 @@
  "pallets/subtensor/src/coinbase/pool_liquidity_tax.rs": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "open_shorts",
@@ -203,6 +217,7 @@
   "emission_burn_high",
   "gamma_diverted",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "open_shorts",
@@ -262,6 +277,7 @@
   "gate_multiplier",
   "immune",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "new_subnet",
@@ -333,6 +349,7 @@
  "pallets/subtensor/src/staking/claim_root.rs": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "open_shorts",
@@ -355,6 +372,7 @@
  "pallets/subtensor/src/staking/lending.rs": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "open_shorts",
@@ -396,6 +414,7 @@
  "pallets/subtensor/src/staking/order_swap.rs": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "open_shorts",
@@ -413,12 +432,14 @@
   "unlock_30d"
  ],
  "pallets/subtensor/src/staking/recycle_alpha.rs": [
+  "liquidation_ratio_chain",
   "locked",
   "unlock_30d"
  ],
  "pallets/subtensor/src/staking/remove_stake.rs": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "open_shorts",
@@ -438,6 +459,7 @@
  "pallets/subtensor/src/staking/stake_utils.rs": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "open_shorts",
@@ -460,6 +482,7 @@
   "unlock_30d"
  ],
  "pallets/subtensor/src/subnets/collateral.rs": [
+  "liquidation_ratio_chain",
   "locked",
   "unlock_30d"
  ],
@@ -471,6 +494,7 @@
  ],
  "pallets/subtensor/src/subnets/gamma.rs": [
   "gamma_diverted",
+  "liquidation_ratio_chain",
   "sell_supply"
  ],
  "pallets/subtensor/src/subnets/leasing.rs": [
@@ -486,6 +510,7 @@
   "contested",
   "immune",
   "leverage_out",
+  "liquidation_ratio_chain",
   "locked",
   "long_held_premium",
   "new_subnet",
@@ -531,6 +556,7 @@
   "alpha_price",
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "owner_exit_drop",
   "owner_free_alpha_high",
@@ -542,6 +568,7 @@
   "alpha_price",
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "owner_exit_drop",
   "owner_free_alpha_high",
@@ -553,6 +580,7 @@
   "alpha_price",
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "owner_exit_drop",
   "owner_free_alpha_high",
@@ -570,6 +598,7 @@
   "alpha_price",
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "owner_exit_drop",
   "owner_free_alpha_high",

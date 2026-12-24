@@ -15,7 +15,7 @@ from typing import NamedTuple
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
-from collector import events, store
+from collector import events, primary, store
 from collector.chain import ARCHIVES, paced, read_block
 from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble, replace, save
 from collector.model import DAY_MS, HOUR_MS
@@ -63,7 +63,9 @@ def run(
     """
     if slots is None:
         slots = missing_slots(db, round(now() * 1000))
-    if not slots and not store.undated_registrations(db) and not store.unread_blocks(db):
+    if not slots and not (
+        store.undated_registrations(db) or store.unread_blocks(db) or _unknown_days(db)
+    ):
         return True
     wanted = tuple(slots)
     _log_missing(db, wanted, "to read")
@@ -172,8 +174,9 @@ async def _try_archives(db, commit, slots, until, beat, now, connect_factory) ->
                     connection, db, commit, slots, head, until, progress, now
                 )
                 dated = await _fill_registrations(connection, db, progress)
+                days = await _fill_days(connection, db, head, progress)
                 blocks = await _fill_events(connection, db, head, progress)
-            if passes and dated and blocks:
+            if passes and dated and days and blocks:
                 return
         except Exception as error:
             log.warning("archive failed: %s: %s: %s", endpoint, type(error).__name__, error)
@@ -244,6 +247,29 @@ async def _fill_registrations(connection, db, progress) -> bool:
             with db:
                 store.save_registration(db, number, block.time_ms)
     return not faults
+
+
+def _unknown_days(db: sqlite3.Connection) -> list[int]:
+    return store.unknown_days(db, primary.REVENUE_DAYS + 1)
+
+
+async def _fill_days(connection, db, head, progress) -> bool:
+    """Find the first block of each UTC day, for Revenue. False when one is left.
+
+    Like the registrations, it never raises.
+    """
+    for start_ms in _unknown_days(db):
+        progress()
+        try:
+            if start_ms > head.time_ms:
+                raise LookupError("the archive is not that far")
+            block = await _nearest_block(connection, start_ms, head, head)
+        except Exception as error:
+            log.warning("day %d failed: %s: %s", start_ms, type(error).__name__, error)
+            return False
+        with db:
+            store.save_day(db, start_ms, block.number + (block.time_ms < start_ms))
+    return True
 
 
 async def _fill_events(connection, db, head, progress) -> bool:

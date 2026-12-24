@@ -77,7 +77,7 @@ test('no note runs off the side of the page', async ({ page }) => {
   await open(page, '/sn/64', 'pass.json', pass)
   const marks = page.getByRole('button', { name: /^Stale: / })
   // Every figure in the list, and the price, pool and owner figures above their charts.
-  await expect(marks).toHaveCount(36 + 3)
+  await expect(marks).toHaveCount(38 + 3)
   const width = page.viewportSize()!.width
   for (const mark of await marks.all()) {
     await mark.hover()

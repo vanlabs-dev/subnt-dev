@@ -207,6 +207,8 @@
             "sell_depth",
             "prune_rank",
             "immune",
+            "liquidation_ratio",
+            "revenue_30d",
             "locked",
             "unlock_30d",
             "owner_exit_drop",
@@ -298,6 +300,14 @@
             },
             "immune": {
               "description": "1 while the subnet is too young to be deregistered, else 0.",
+              "$ref": "#/$defs/figure"
+            },
+            "liquidation_ratio": {
+              "description": "What the chain would pay for an alpha if it ended the subnet now, in percent of the alpha price. From TaoStats, or a chain estimate, which has a `reason`.",
+              "$ref": "#/$defs/figure"
+            },
+            "revenue_30d": {
+              "description": "The TAO paid to burn the subnet's alpha for Gamma, on the 30 complete UTC days before the last midnight. From TaoStats, or a chain estimate, which has a `reason`.",
               "$ref": "#/$defs/figure"
             },
             "locked": {
@@ -519,7 +529,7 @@
       "properties": {
         "value": { "type": ["number", "null"] },
         "status": { "enum": ["blank", "stale", "mismatch", "unreviewed", "break", "ok"] },
-        "reason": { "description": "Why the figure is not ok.", "type": "string" }
+        "reason": { "description": "Why the figure is not ok, or that it is an estimate.", "type": "string" }
       },
       "if": { "properties": { "status": { "const": "blank" } } },
       "then": { "required": ["reason"], "properties": { "value": { "type": "null" } } },

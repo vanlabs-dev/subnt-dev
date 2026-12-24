@@ -22,6 +22,7 @@ from collector.model import (
     Pass,
     SignalKind,
     Subnet,
+    with_estimate,
 )
 from collector.windows import History
 
@@ -120,7 +121,8 @@ def mark_stale(document: dict[str, Any], now: float) -> bool:
         figure for group in groups for figure in group.values() if figure["status"] in outranked
     ]
     for figure in figures:
-        figure.update(status="stale", reason="The last pass is over an hour old.")
+        note = with_estimate(figure.get("reason"), "The last pass is over an hour old.")
+        figure.update(status="stale", reason=note)
     return bool(figures)
 
 

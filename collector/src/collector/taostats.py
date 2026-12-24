@@ -29,6 +29,11 @@ class Wait(CallFailed):
     """No more calls in this hour: the budget is spent, or TaoStats asked to slow down."""
 
 
+def time_ms(stamp: str) -> int:
+    """A time in an answer, in ms."""
+    return round(datetime.fromisoformat(stamp).timestamp() * 1000)
+
+
 def get(url: str, headers: dict[str, str]) -> bytes:
     body, _ = get_once(url, time.monotonic() + CALL_SECONDS, headers)
     if body is None:
@@ -42,7 +47,16 @@ class TaoStats:
         self._key, self._get = key, get
 
     def rows(self, db: sqlite3.Connection, path: str, now: float) -> list[dict[str, Any]]:
-        """The rows of an endpoint. Raises CallFailed. A failed call counts too."""
+        """All rows of an endpoint that has one page."""
+        rows, more = self.page(db, path, now)
+        if more:
+            raise CallFailed("more than one page of rows")
+        return rows
+
+    def page(
+        self, db: sqlite3.Connection, path: str, now: float
+    ) -> tuple[list[dict[str, Any]], int | None]:
+        """A page of rows, and the number of the next. Raises CallFailed. A failed call counts."""
         _spend(db, now)
         headers = {"Authorization": self._key}
         try:
@@ -53,9 +67,9 @@ class TaoStats:
         except Exception as error:
             # The text of a fault in a header would hold the key.
             raise CallFailed(type(error).__name__) from None
-        if not rows or more:
-            raise CallFailed("no rows, or more than one page of them")
-        return rows
+        if not rows:
+            raise CallFailed("no rows")
+        return rows, more
 
 
 def _spend(db: sqlite3.Connection, now: float) -> None:

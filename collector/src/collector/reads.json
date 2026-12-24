@@ -3,6 +3,7 @@
   "prune_rank"
  ],
  "alpha_burned": [
+  "liquidation_ratio_chain",
   "locked",
   "unlock_30d"
  ],
@@ -14,15 +15,18 @@
   "sell_supply"
  ],
  "alpha_out": [
+  "liquidation_ratio_chain",
   "locked",
   "unlock_30d"
  ],
  "alpha_price": [
   "alpha_price",
+  "liquidation_ratio_chain",
   "sell_supply"
  ],
  "buying_longs": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "owner_holds_long",
   "top_long_holder"
@@ -128,8 +132,24 @@
   "owner_unlock_30d",
   "owner_unlock_7d"
  ],
+ "pending_gamma": [
+  "liquidation_ratio_chain"
+ ],
+ "pending_owner": [
+  "liquidation_ratio_chain"
+ ],
+ "pending_root": [
+  "liquidation_ratio_chain"
+ ],
+ "pending_server": [
+  "liquidation_ratio_chain"
+ ],
+ "pending_validator": [
+  "liquidation_ratio_chain"
+ ],
  "pool_alpha": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "owner_exit_drop",
   "owner_free",
@@ -143,6 +163,7 @@
  "pool_tao": [
   "buy_depth",
   "leverage_out",
+  "liquidation_ratio_chain",
   "long_held_premium",
   "open_shorts",
   "pool_tao",
@@ -157,8 +178,12 @@
   "locked",
   "unlock_30d"
  ],
+ "refund_from": [
+  "liquidation_ratio_chain"
+ ],
  "registered_at": [
   "immune",
+  "liquidation_ratio_chain",
   "new_subnet",
   "prune_rank"
  ],
@@ -178,6 +203,7 @@
  ],
  "shorts": [
   "leverage_out",
+  "liquidation_ratio_chain",
   "open_shorts",
   "short_held_discount",
   "short_lift"

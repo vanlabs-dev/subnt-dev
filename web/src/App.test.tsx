@@ -564,6 +564,20 @@ test('the footer says when there was no Cross-check, and an older pass JSON has 
   expect(screen.queryByRole('contentinfo')).toBeNull()
 })
 
+test('a chain estimate has a mark that says so, and a value from TaoStats has none', async () => {
+  const reason = 'This is a chain estimate. TaoStats has no value from the last 24 hours.'
+  const estimate = { value: 98.2, status: 'ok', reason }
+  const subnets = passJson.subnets.map((one) =>
+    one.netuid === 64 ? { ...one, figures: { ...one.figures, liquidation_ratio: estimate } } : one,
+  )
+  visit('/sn/64')
+  serve({ ...passJson, subnets })
+  render(<App />)
+  const ratio = (await screen.findByText('98.2%')).parentElement!
+  expect(within(ratio).getByRole('button', { name: reason }).textContent).toContain('≈')
+  expect(within(screen.getByText('328.77').parentElement!).queryByRole('button')).toBeNull()
+})
+
 test('a figure that TaoStats disagrees on keeps its value and says what TaoStats has', async () => {
   const reason = 'TaoStats has 5 for Pool TAO at block 9,794,366. The chain has 179,118.600972147.'
   const subnets = passJson.subnets.map((one) =>

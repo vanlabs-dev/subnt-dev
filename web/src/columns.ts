@@ -123,6 +123,14 @@ export const COLUMNS: Column[] = [
     lowFirst: true,
   },
   {
+    name: 'revenue_30d',
+    label: 'Revenue 30d, TAO',
+    short: 'Revenue',
+    group: 'Flow',
+    format: plain,
+    help: 'TAO paid to burn its alpha for Gamma, in the 30 full UTC days before today',
+  },
+  {
     name: 'gate_multiplier',
     label: 'Gate multiplier',
     short: 'Gates',
@@ -178,6 +186,14 @@ export const COLUMNS: Column[] = [
     group: 'Risk',
     format: yesNo,
     help: 'Too young to be deregistered, so it has no Prune rank',
+  },
+  {
+    name: 'liquidation_ratio',
+    label: 'Liquidation ratio',
+    short: 'Liq. ratio',
+    group: 'Risk',
+    format: percent,
+    help: 'What an alpha would get if the chain ended the subnet now, as a share of the alpha price',
   },
   {
     name: 'owner_exit_drop',

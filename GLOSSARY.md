@@ -81,7 +81,7 @@ The state of the **Screener** when the newest **Pass** it shows is more than 90 
 _Avoid_: Stale, outdated, offline
 
 **Stale**:
-The state of a figure when the last **Pass** is more than one hour old. The figure still shows, marked. It is about one figure, where **Late** is about the whole **Screener** and starts at 90 minutes.
+The state of a figure when the last **Pass** is more than one hour old. The figure still shows, marked. A figure from TaoStats is also stale when a newer value is over 2 hours late. It is about one figure, where **Late** is about the whole **Screener** and starts at 90 minutes.
 _Avoid_: Late, old, expired
 
 **Backfill**:
@@ -93,7 +93,7 @@ One of three named jobs **Grokbot** can ask **subnt-dev** to carry out: restart 
 _Avoid_: Command, action, job
 
 **Cross-check**:
-A comparison of the chain with TaoStats at the same block, once an hour. A disagreement marks the figures of the passes after it, but never hides or replaces them.
+A comparison of the chain with TaoStats at the same block, once an hour. For **Revenue** it compares whole UTC days. A disagreement marks the figures of the passes after it, but never hides or replaces them.
 _Avoid_: Validation, conflict check, verification
 
 **Network band**:

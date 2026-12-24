@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import FIXTURE, SCREEN_AT, at, figure, ms, rows
+from taostats_answers import CALLS, CHECK, ENDPOINTS, KEY, marked, refuse
 from test_shapes import altered, own_metadata  # noqa: F401
 
 from collector import crosscheck, recompute, review, sources, store, taostats, wire
@@ -18,54 +19,6 @@ from collector.fetch import Refused
 from collector.model import Conflict
 from collector.readings import ReadFailure
 from collector.taostats import API, TaoStats
-
-CHECK = wire.load(FIXTURE.with_name("cross-check.json.gz"))
-KEY = "tao-a-secret:a-signature"
-CALLS = 5
-
-
-class Answers:
-    """TaoStats as recorded. Tests may damage its answers."""
-
-    def __init__(self) -> None:
-        self.bodies = json.loads(json.dumps(CHECK["taostats"]))
-        self.asked: list[str] = []
-        self.on_call = lambda name: None
-
-    def get(self, url: str, headers: dict[str, str]) -> bytes:
-        assert headers["Authorization"] == KEY
-        name = url.removeprefix(API).split("?")[0]
-        self.asked.append(name)
-        self.on_call(name)
-        return json.dumps(self.bodies[url]).encode()
-
-    def row(self, name: str, netuid: int | None = None) -> dict:
-        found = next(b for url, b in self.bodies.items() if url.removeprefix(API).startswith(name))
-        return next(r for r in found["data"] if netuid is None or r["netuid"] == netuid)
-
-
-@pytest.fixture
-def answers(collector, chain):
-    chain.responses |= CHECK["responses"]
-    answers = Answers()
-    collector.stats = TaoStats(KEY, answers.get)
-    return answers
-
-
-def refuse(code: int, only: str = ""):
-    def answer(name: str) -> None:
-        if only in name:
-            raise Refused(f"HTTP {code}", code)
-
-    return answer
-
-
-def marked(document: dict) -> set[tuple[int, str]]:
-    found = {(0, n) for n, one in document["network"].items() if one["status"] == "mismatch"}
-    for one in document["subnets"]:
-        for name, held in (one["figures"] | one["flags"]).items():
-            found |= {(one["netuid"], name)} if held["status"] == "mismatch" else set()
-    return found
 
 
 def test_an_hourly_check_that_agrees_marks_nothing(collector, answers):
@@ -188,7 +141,7 @@ def test_a_failure_is_tried_again_in_the_next_hour_and_leaves_the_others(collect
     collector.run("18:05:00", "18:58:00")
     assert len(answers.asked) == CALLS
     done = {name for (name,) in rows(collector.data, "SELECT endpoint FROM cross_check")}
-    assert len(done) == CALLS - 1 and "subnets/metrics" not in done
+    assert len(done) == ENDPOINTS - 1 and "subnets/metrics" not in done
     assert collector.read("pass.json")["pass"]["cross_checked"] is None
 
     answers.on_call = lambda name: None

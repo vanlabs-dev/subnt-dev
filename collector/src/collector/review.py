@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from collector import store, tags
-from collector.model import Figure, Pass
+from collector.model import CHAIN_BACKUPS, Figure, Pass, with_estimate
 
 REVIEW = json.loads(Path(__file__).with_name("review.json").read_text())
 REVIEWED_SPEC: int = REVIEW["reviewed_spec"]
@@ -35,8 +35,9 @@ for days in (7, 30):
 
 
 def with_windows(figures: set[str]) -> set[str]:
-    """The figures, and the window figures that are made from them."""
-    return figures | {name for name, (_, made_from) in WINDOWS.items() if figures & {*made_from}}
+    """The figures, and the ones that are made from them or stand in for them."""
+    windows = {name for name, (_, made_from) in WINDOWS.items() if figures & {*made_from}}
+    return figures | windows | {name for name, chain in CHAIN_BACKUPS.items() if chain in figures}
 
 
 def mark_unreviewed(db: sqlite3.Connection, taken: Pass) -> None:
@@ -50,8 +51,10 @@ def mark_unreviewed(db: sqlite3.Connection, taken: Pass) -> None:
         reason = f"The changes of upgrade {taken.spec} are not known yet."
     for figures in (taken.network, *(subnet.figures for subnet in taken.subnets)):
         for name, figure in figures.items():
-            if figure.value is not None and (names is None or name in names):
-                figures[name] = replace(figure, status="unreviewed", reason=reason)
+            in_doubt = figure.value is not None and figure.status != "stale"
+            if in_doubt and (names is None or name in names):
+                note = with_estimate(figure.reason, reason)
+                figures[name] = replace(figure, status="unreviewed", reason=note)
 
 
 def mark_breaks(figures: dict[str, Figure], days: int, start: int, end: int) -> None:
