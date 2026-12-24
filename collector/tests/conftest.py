@@ -154,6 +154,9 @@ class StorageRows:
     def set(self, netuid: int, value: int) -> None:
         self._row(netuid)[1] = "0x" + value.to_bytes(8, "little").hex()
 
+    def turn_off(self, netuid: int) -> None:
+        self._row(netuid)[1] = "0x00"
+
     def _row(self, netuid: int) -> list:
         return next(r for r in self.rows if r[0].endswith(netuid.to_bytes(2, "little").hex()))
 

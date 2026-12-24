@@ -4,9 +4,11 @@ The values of the recorded block were worked out apart from the collector, from 
 """
 
 import pytest
-from conftest import figure, storage
+from conftest import figure, rows, storage
 
 from collector.pressure import Lock, decayed
+
+CHAIN_BUY_64 = "SELECT value FROM figure WHERE netuid = 64 AND figure = 'chain_buy'"
 
 
 def values(document: dict, netuid: int, *names: str) -> list:
@@ -30,11 +32,30 @@ def test_sell_supply_is_the_free_part_of_a_days_emission(collect):
 
 
 def test_depth_is_the_tao_of_half_a_percent(collect):
-    """The weight of alpha is about a half, so each is about a quarter percent of the pool."""
-    buy, sell = values(collect.run(), 64, "buy_depth", "sell_depth")
+    """The swap fee is unset, so it is the default of the runtime: 33 / 65535."""
+    alpha_weight = 1 - 499999994166919791 / 10**18
+    pool = 179118.600972147
 
-    assert buy == pytest.approx(179118.6 * 0.002498, rel=1e-3)
-    assert sell == pytest.approx(179118.6 * 0.002503, rel=1e-3)
+    assert values(collect.run(), 64, "buy_depth", "sell_depth") == [
+        pytest.approx(pool * (1.005**alpha_weight - 1) / (1 - 33 / 65535)),
+        pytest.approx(pool * (1 - 0.995**alpha_weight)),
+    ]
+
+
+@pytest.mark.parametrize("item", ["NetworkRegistrationAllowed", "SubtokenEnabled"])
+def test_a_subnet_without_emission_has_no_supply_and_no_buys(chain, collect, item):
+    """The chain leaves the last block's values in place."""
+    storage(chain, item).turn_off(64)
+    document = collect.run()
+
+    assert values(document, 64, "sell_supply") == [0]
+    assert rows(collect.data, CHAIN_BUY_64) == [(0,)]
+
+
+def test_the_recorded_chain_buy_is_stored(collect):
+    collect.run()
+
+    assert rows(collect.data, CHAIN_BUY_64) == [(28821892,)]
 
 
 def test_prune_rank_is_by_slow_price_among_subnets_that_are_not_immune(collect):

@@ -22,8 +22,9 @@ class Read:
     # Read in a live pass only. An archive answers one batch a second, so a backfill of hundreds of
     # passes has no time for it.
     live_only: bool = False
-    # What a value is while the chain has no key for it. Without this, a missing key is a failure.
-    absent: Any = None
+    # A value that the chain holds no key for until someone sets it. Until then the runtime uses the
+    # default in its metadata, and so does a pass. Without this, a missing key is a failure.
+    can_be_unset: bool = False
 
 
 FIXED_ONE = 2**32
@@ -88,6 +89,9 @@ READS: dict[str, Read] = {
         before={},
     ),
     "flow_params": Read("view", "SubnetInfoRuntimeApi", "get_flow_params", live_only=True),
+    # A subnet with either switch off gets no emission.
+    "registration_on": Read("map", "SubtensorModule", "NetworkRegistrationAllowed"),
+    "alpha_on": Read("map", "SubtensorModule", "SubtokenEnabled"),
     # The TAO the chain spent on each subnet's alpha in this block.
     "chain_buy": Read("map", "SubtensorModule", "SubnetExcessTao"),
     # Sell supply. The weights are burn, recycle, owner, validator and miner.
@@ -98,7 +102,9 @@ READS: dict[str, Read] = {
     "owner_auto_lock": Read("map", "SubtensorModule", "OwnerCutAutoLockEnabled", live_only=True),
     # Depth.
     "swap_fee": Read("map", "Swap", "FeeRate", live_only=True),
-    "default_swap_fee": Read("value", "Swap", "DefaultFeeRateStore", live_only=True, absent=33),
+    "default_swap_fee": Read(
+        "value", "Swap", "DefaultFeeRateStore", live_only=True, can_be_unset=True
+    ),
     # Deregistration.
     "slow_price": Read("map", "SubtensorModule", "SubnetMovingPrice", _fixed, live_only=True),
     "immunity_blocks": Read("value", "SubtensorModule", "NetworkImmunityPeriod", live_only=True),
@@ -109,7 +115,9 @@ READS: dict[str, Read] = {
     "decaying_locks": Read(
         "map", "SubtensorModule", "DecayingHotkeyLock", pressure.parse_locks, live_only=True
     ),
-    "unlock_blocks": Read("value", "SubtensorModule", "UnlockRate", live_only=True, absent=934_866),
+    "unlock_blocks": Read(
+        "value", "SubtensorModule", "UnlockRate", live_only=True, can_be_unset=True
+    ),
     "alpha_out": Read("map", "SubtensorModule", "SubnetAlphaOut", live_only=True),
     "protocol_alpha": Read("map", "SubtensorModule", "SubnetProtocolAlpha", live_only=True),
     "alpha_burned": Read("map", "AlphaAssets", "AlphaBurned", live_only=True),

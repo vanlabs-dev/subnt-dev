@@ -8,14 +8,12 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from typing import Any, NamedTuple
 
-from collector.model import BLOCKS_PER_DAY
-from collector.readings import Blank, SubnetReadings
+from collector.model import BLOCKS_PER_DAY, RAO, ROOT_NETUID, WEIGHT_ONE
+from collector.readings import Blank, Readings, SubnetReadings
 
-RAO = 10**9
 # Shares of emission are parts of this.
 SHARE_ONE = 2**64 - 1
 FEE_ONE = 2**16 - 1
-WEIGHT_ONE = 10**18
 UNLOCK_DAYS = 30
 
 # How far a trade of the size of Depth moves the spot price.
@@ -42,6 +40,15 @@ def decayed(locks: Iterable[Lock], block: int, unlock_blocks: int) -> float:
     return sum(lock.alpha * math.exp((lock.counted_at - block) / unlock_blocks) for lock in locks)
 
 
+def _in_a_block(subnet: SubnetReadings, name: str) -> int:
+    """What emission did for the subnet in the pass's block.
+
+    The chain writes this only while the subnet gets emission, and leaves the last value after.
+    """
+    is_paid = subnet.or_absent("registration_on", True) and subnet.or_absent("alpha_on", False)
+    return subnet.or_absent(name, 0) if is_paid else 0
+
+
 def _sell_supply(subnet: SubnetReadings) -> float:
     """The alpha of a day that is free to sell, at the spot price, in percent of the pool."""
     _burn, _recycle, owner, validator, miner = subnet["emission_weights"]
@@ -51,7 +58,7 @@ def _sell_supply(subnet: SubnetReadings) -> float:
     locks_owner_cut = subnet.or_absent("owner_auto_lock", False)
     # Root's share is inside the validators' and counts as free to sell.
     free = miner * (1 - burned) + validator + gamma + (0 if locks_owner_cut else owner)
-    alpha = subnet.or_absent("alpha_emission", 0) * BLOCKS_PER_DAY * free / SHARE_ONE
+    alpha = _in_a_block(subnet, "alpha_emission") * BLOCKS_PER_DAY * free / SHARE_ONE
     return alpha * subnet["alpha_price"] / RAO / _pool_tao(subnet) * 100
 
 
@@ -75,22 +82,23 @@ def _sell_depth(subnet: SubnetReadings) -> float:
     return _pool_tao(subnet) * (1 - (1 - DEPTH_MOVE) ** _alpha_weight(subnet)) / RAO
 
 
-def _is_immune(subnet: SubnetReadings, netuid: int) -> bool:
-    registered_at = subnet.readings.whole("registered_at")[netuid]
-    return subnet.readings.block < registered_at + subnet.readings.whole("immunity_blocks")
+def _is_immune(readings: Readings, netuid: int) -> bool:
+    registered_at = readings.whole("registered_at")[netuid]
+    return readings.block < registered_at + readings.whole("immunity_blocks")
 
 
 def _prune_rank(subnet: SubnetReadings) -> int:
     """The chain ends the subnet with the lowest slow price first, and the oldest on a tie."""
-    if _is_immune(subnet, subnet.netuid):
+    readings = subnet.readings
+    if _is_immune(readings, subnet.netuid):
         raise Blank("This subnet is Immune: too young to be deregistered.")
-    added = subnet.readings.whole("added")
-    registered_at = subnet.readings.whole("registered_at")
-    prices = subnet.readings.whole("slow_price")
+    added = readings.whole("added")
+    registered_at = readings.whole("registered_at")
+    prices = readings.whole("slow_price")
     place = {
         netuid: (prices.get(netuid, 0), registered_at[netuid])
         for netuid, is_added in added.items()
-        if is_added and netuid != 0 and not _is_immune(subnet, netuid)
+        if is_added and netuid != ROOT_NETUID and not _is_immune(readings, netuid)
     }
     return 1 + sum(other < place[subnet.netuid] for other in place.values())
 
@@ -124,7 +132,7 @@ def _unlock_30d(subnet: SubnetReadings) -> float:
 
 # Every pass has this: the TAO the chain spent on the subnet's alpha in the pass's block.
 FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "chain_buy": lambda subnet: subnet.or_absent("chain_buy", 0),
+    "chain_buy": lambda subnet: _in_a_block(subnet, "chain_buy"),
 }
 
 # Shares are in percent, Depth is in TAO, and Immune is 1 or 0.
@@ -133,7 +141,7 @@ LIVE_FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
     "buy_depth": _buy_depth,
     "sell_depth": _sell_depth,
     "prune_rank": _prune_rank,
-    "immune": lambda subnet: int(_is_immune(subnet, subnet.netuid)),
+    "immune": lambda subnet: int(_is_immune(subnet.readings, subnet.netuid)),
     "locked": _locked,
     "unlock_30d": _unlock_30d,
 }

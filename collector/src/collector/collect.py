@@ -14,12 +14,20 @@ from bittensor._transport.rpc import _default_connect
 from collector import document, events, flow, leverage, pressure, store, windows
 from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
 from collector.files import replace_file
-from collector.model import NETWORK_READS, READ_FIGURES, BlockEvents, Figure, Origin, Pass, Subnet
+from collector.model import (
+    NETWORK_READS,
+    READ_FIGURES,
+    ROOT_NETUID,
+    BlockEvents,
+    Figure,
+    Origin,
+    Pass,
+    Subnet,
+)
 from collector.readings import Blank, ReadFailure, Readings, SubnetReadings
 
 log = logging.getLogger(__name__)
 
-ROOT_NETUID = 0
 
 # A pass takes about 10 seconds, and its events 30. The three endpoints and one read of events
 # together must fit in a 30 minute slot.

@@ -92,12 +92,11 @@ def _fetch(codec: RuntimeCodec, read: Read, block_hash: str, *params: int) -> Fe
     prefix = "0x" + codec.storage_key(entry, []).hex()
     if read.kind == "value":
         [raw] = yield [("state_getStorageAt", [prefix, block_hash])]
-        # The SDK would decode a missing key as the chain default.
-        if raw is None:
-            if read.absent is None:
-                raise LookupError("no value in storage")
-            return read.absent
-        return read.parse(codec.decode(entry.value_type, bytes.fromhex(raw[2:])))
+        # The SDK would decode any missing key as the chain default.
+        if raw is None and not read.can_be_unset:
+            raise LookupError("no value in storage")
+        held = entry.default_bytes if raw is None else bytes.fromhex(raw[2:])
+        return read.parse(codec.decode(entry.value_type, held))
     rows, start = {}, prefix
     while True:
         [keys] = yield [("state_getKeysPaged", [prefix, PAGE, start, block_hash])]
