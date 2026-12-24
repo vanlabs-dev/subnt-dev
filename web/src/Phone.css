@@ -1,0 +1,371 @@
+/* A coarse pointer at 600 px or less (usePhone.ts). The page scrolls as a whole under its pinned parts. */
+:root {
+  --head: 52px;
+}
+
+.phone-head,
+.phone .page-head {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: var(--head);
+  border-bottom: 1px solid var(--edge);
+  background: var(--panel);
+}
+
+.phone-head .cell {
+  flex: 1;
+  min-width: 0;
+  padding-left: 14px;
+}
+
+.phone-head h1,
+.phone-head p {
+  margin: 0;
+}
+
+.phone-head h1 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.phone-head .label {
+  display: flex;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.phone-head .icon,
+.phone .star {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--mute);
+}
+
+.phone-head svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.phone .back {
+  display: flex;
+  align-items: center;
+  height: var(--head);
+  padding: 0 14px;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.phone .pinned {
+  position: sticky;
+  z-index: 2;
+  top: var(--head);
+  border-bottom: 1px solid var(--edge);
+  background: var(--panel);
+}
+
+.phone .choice {
+  font-size: 13px;
+}
+
+.phone .choice label {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 10px;
+}
+
+.phone .choice > span {
+  align-self: center;
+}
+
+/* ---------- home ---------- */
+
+.phone-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+}
+
+.phone .quiet {
+  min-height: 40px;
+  font-size: 13px;
+  line-height: 40px;
+}
+
+.phone-strip h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.phone .quadrants,
+.phone .periods {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-width: 0;
+}
+
+.phone .quadrants label,
+.phone .periods label {
+  flex-direction: column;
+  min-height: 48px;
+  padding: 0;
+  line-height: 18px;
+}
+
+.phone .choice b {
+  font-weight: 500;
+}
+
+.phone .swiped {
+  /* An empty quadrant can be swiped too. */
+  min-height: calc(100dvh - var(--head) - 50px);
+  overflow-x: clip;
+  touch-action: pan-y;
+}
+
+.phone .pane {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phone .pane p {
+  margin: 0;
+  padding: 14px;
+  color: var(--mute);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rows li:active {
+  background: var(--raised);
+}
+
+.rows li > div {
+  padding-left: 14px;
+}
+
+.rows a {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole row opens the subnet, except its mark. */
+.rows a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.rows .status-mark {
+  z-index: 1;
+}
+
+.rows small {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.rows .badge {
+  margin-right: 14px;
+  padding: 3px 8px;
+  background: var(--raised);
+  font-weight: 500;
+}
+
+.rows .spark {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 40px;
+}
+
+/* ---------- All subnets ---------- */
+
+.phone .pickers .choice {
+  overflow-x: auto;
+  border-width: 0 0 1px;
+  scrollbar-width: none;
+}
+
+.phone .pickers p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0 14px;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.phone .pickers button {
+  flex: none;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+}
+
+.phone .items a {
+  font-size: 15px;
+}
+
+.phone .items li {
+  grid-template-columns: 84px minmax(0, 1fr) auto 44px;
+  padding: 8px 4px 8px 14px;
+  font-size: 14px;
+}
+
+.badges .fact {
+  padding: 3px 8px;
+  background: var(--raised);
+  font-weight: 500;
+}
+
+/* ---------- lists ---------- */
+
+.lists .pass-time {
+  margin: 0 14px 0 auto;
+}
+
+.lists .rail-head {
+  padding-top: 12px;
+  background: var(--panel);
+}
+
+.lists .rail-body {
+  overflow: visible;
+}
+
+/* ---------- a subnet ---------- */
+
+.subnet.phone {
+  padding: 0 14px 48px;
+}
+
+.subnet.phone.opened {
+  animation: slide-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The page is no wider while a subnet slides in. */
+#root:has(> .phone) {
+  overflow-x: clip;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.subnet.phone .page-head {
+  margin: 0 -14px;
+}
+
+.subnet.phone .star {
+  margin-left: auto;
+}
+
+.compact {
+  animation: rise-in 200ms ease-out;
+  overflow: hidden;
+  margin: 0;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact b {
+  font-weight: 500;
+}
+
+.subnet.phone .title {
+  margin: 8px 0 0;
+}
+
+.subnet.phone h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subnet.phone .lead {
+  margin-bottom: 8px;
+}
+
+.phone .periods {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+  border-width: 1px;
+}
+
+.compact small,
+.periods small {
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.pass-time {
+  display: flex;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone .pane {
+    transition: none;
+  }
+
+  .subnet.phone.opened,
+  .compact {
+    animation: none;
+  }
+}

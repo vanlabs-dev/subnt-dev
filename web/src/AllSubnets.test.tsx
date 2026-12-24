@@ -86,12 +86,12 @@ test('a group with no figures in the pass is not shown', () => {
   expect(names()).toEqual(['gamma', 'Delta', 'beta', 'Alpha'])
 
   cleanup()
-  render(<SubnetView pass={{ subnets: older }} netuid={1} opened={false} />)
+  render(<SubnetView pass={{ subnets: older }} netuid={1} opened={false} now={0} />)
   expect(screen.queryByRole('heading', { name: 'Flow' })).toBeNull()
 })
 
 test('a declared figure shows in the Subnet view too', () => {
-  render(<SubnetView pass={{ subnets }} netuid={1} opened={false} />)
+  render(<SubnetView pass={{ subnets }} netuid={1} opened={false} now={0} />)
 
   expect(screen.getByRole('heading', { name: 'Flow' })).toBeTruthy()
   expect(screen.getByText('Net flow 7d').nextElementSibling?.textContent).toBe('+3.0%')

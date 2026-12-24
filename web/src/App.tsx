@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react'
 import { AllSubnets } from './AllSubnets.tsx'
 import { Band } from './Band.tsx'
 import { loadPass, type Pass, type Subnet } from './pass.ts'
+import { PhoneHome } from './PhoneHome.tsx'
+import { PhoneLists } from './PhoneLists.tsx'
+import { PhoneAllSubnets } from './PhoneAllSubnets.tsx'
 import { Screener } from './Screener.tsx'
 import { SubnetView } from './SubnetView.tsx'
 import { usePage } from './url.ts'
+import { usePhone } from './usePhone.ts'
 import { checkStars } from './watchlist.ts'
+import './Phone.css'
 
 // A pass comes every 30 minutes. An open page follows, or it would turn Late while the data is new.
 const RELOAD_MS = 5 * 60_000
@@ -15,6 +20,7 @@ const NONE: Subnet[] = []
 
 export default function App() {
   const { page, opened } = usePage()
+  const phone = usePhone()
   const [pass, setPass] = useState<Pass>()
   const [failed, setFailed] = useState(false)
 
@@ -40,10 +46,14 @@ export default function App() {
   const subnets = pass.subnets ?? NONE
   return (
     <>
-      <Band pass={pass} now={now} />
-      {page.view === 'screener' && <Screener subnets={subnets} />}
-      {page.view === 'all' && <AllSubnets subnets={subnets} opened={opened} />}
-      {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} />}
+      {/* On a phone these pages have a head of their own. */}
+      {!(phone && (page.view === 'subnet' || page.view === 'lists')) && <Band pass={pass} now={now} phone={phone} />}
+      {page.view === 'screener' && (phone ? <PhoneHome subnets={subnets} /> : <Screener subnets={subnets} />)}
+      {page.view === 'lists' &&
+        (phone ? <PhoneLists pass={pass} now={now} opened={opened} /> : <Screener subnets={subnets} />)}
+      {page.view === 'all' &&
+        (phone ? <PhoneAllSubnets subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}
+      {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} now={now} phone={phone} />}
     </>
   )
 }

@@ -17,7 +17,7 @@ export function readSort(text: string | null): Sort {
 }
 
 /** The subnets in order. One with no value comes last in both directions, and ties go by netuid. */
-export function sortBy(subnets: Subnet[], { by, down }: Sort): Subnet[] {
+export function inOrder(subnets: Subnet[], { by, down }: Sort): Subnet[] {
   const way = down ? -1 : 1
   const value = (subnet: Subnet) => (by === 'name' ? subnet.name || undefined : (subnet.figures?.[by]?.value ?? undefined))
   const compare = (a: string | number, b: string | number) =>

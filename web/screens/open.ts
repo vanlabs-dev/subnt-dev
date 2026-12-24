@@ -5,5 +5,5 @@ export async function open(page: Page, path: string, fixture: string, json?: unk
   await page.clock.setFixedTime('2026-12-23T19:11:24Z')
   await page.route('**/pass.json', (route) => route.fulfill(json ? { json } : { path: `src/fixtures/${fixture}` }))
   await page.goto(path)
-  await page.getByRole('banner').waitFor()
+  await page.getByRole('main').waitFor()
 }

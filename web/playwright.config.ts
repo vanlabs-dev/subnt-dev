@@ -15,7 +15,8 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173' },
   projects: Object.entries(widths).map(([width, height]) => ({
     name: width,
-    use: { viewport: { width: Number(width), height } },
+    // The narrowest is a phone: a coarse pointer, which gets the phone layout.
+    use: { viewport: { width: Number(width), height }, isMobile: width === '390', hasTouch: width === '390' },
   })),
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',

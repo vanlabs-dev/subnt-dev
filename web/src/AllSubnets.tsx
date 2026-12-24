@@ -1,13 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Choice } from './Choice.tsx'
-import { COLUMNS, groupsIn } from './columns.ts'
+import { COLUMNS } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { Link } from './Link.tsx'
 import type { FigureName, Subnet } from './pass.ts'
-import { defaultSort, readSort, sortBy, sortText, type Sort } from './sort.ts'
+import { inOrder, type Sort } from './sort.ts'
 import { Spark } from './Spark.tsx'
 import { Star } from './Star.tsx'
-import { setQuery, viewUrl } from './url.ts'
+import { viewUrl } from './url.ts'
+import { useGroupAndSort } from './useGroupAndSort.ts'
 import './AllSubnets.css'
 
 // These stay in every group.
@@ -32,26 +33,12 @@ function useScrollKept(opened: boolean) {
 /** All subnets: the table for checking figures, one column group at a time. */
 export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boolean }) {
   const table = useScrollKept(opened)
-  const query = new URLSearchParams(location.search)
-  const [picked, setPicked] = useState(query.get('group'))
-  const [sort, setSort] = useState(() => readSort(query.get('sort')))
-  const groups = groupsIn(subnets)
-  const group = groups.find((name) => name === picked) ?? COLUMNS[0].group
-  const own = COLUMNS.filter((column) => column.group === group)
+  const { groups, group, own, sort, pickGroup, pickSort } = useGroupAndSort(subnets)
   const kept = KEPT.some((column) => own.includes(column)) ? [] : KEPT
   const columns = [...kept, ...own]
   const sorted = COLUMNS.find(({ name }) => name === sort.by)
-
-  const pickGroup = (next: string) => {
-    setQuery('group', next === COLUMNS[0].group ? undefined : next)
-    setPicked(next)
-  }
-  const pickSort = (by: Sort['by']) => {
-    // A name reads best from A, a figure from its largest.
-    const next = { by, down: sort.by === by ? !sort.down : by !== 'name' }
-    setQuery('sort', sortText(next) === sortText(defaultSort) ? undefined : sortText(next))
-    setSort(next)
-  }
+  // A name reads best from A, a figure from its largest.
+  const sortBy = (by: Sort['by']) => pickSort({ by, down: sort.by === by ? !sort.down : by !== 'name' })
   const direction = sort.down ? 'descending' : 'ascending'
   const header = (by: Sort['by']) => ({ 'aria-sort': sort.by === by ? direction : undefined }) as const
   // The first column of the group has a line on its left.
@@ -86,7 +73,7 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
           <thead>
             <tr>
               <th className="name" rowSpan={2} {...header('name')}>
-                <button type="button" onClick={() => pickSort('name')}>
+                <button type="button" onClick={() => sortBy('name')}>
                   Subnet{arrow('name')}
                 </button>
               </th>
@@ -103,7 +90,7 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
             <tr>
               {columns.map(({ name, label, short, help }) => (
                 <th key={name} className={cellClass(name)} title={help} {...header(name)}>
-                  <button type="button" aria-label={label} onClick={() => pickSort(name)}>
+                  <button type="button" aria-label={label} onClick={() => sortBy(name)}>
                     {arrow(name)}
                     <span className="long">{label}</span>
                     <span className="short">{short}</span>
@@ -113,7 +100,7 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
             </tr>
           </thead>
           <tbody>
-            {sortBy(subnets, sort).map((subnet) => {
+            {inOrder(subnets, sort).map((subnet) => {
               const { netuid, registered_at, name, figures, series } = subnet
               return (
                 <tr key={`${netuid}-${registered_at}`}>

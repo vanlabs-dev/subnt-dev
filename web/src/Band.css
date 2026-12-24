@@ -55,7 +55,7 @@
   color: var(--ink);
 }
 
-.band .late {
+.late {
   padding: 0 4px;
   background: var(--ink);
   color: var(--map);

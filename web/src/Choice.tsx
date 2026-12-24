@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import './Choice.css'
 
-type Option<T> = { value: T; label: string; disabled?: boolean; title?: string }
-type Props<T> = { name: string; legend: string; mark?: ReactNode; options: Option<T>[]; value: T; onPick: (value: T) => void }
+type Option<T> = { value: T; label: ReactNode; disabled?: boolean; title?: string }
+type Props<T> = { name: string; legend: string; mark?: ReactNode; className?: string; options: Option<T>[]; value: T; onPick: (value: T) => void }
 
 /** A row of options, of which one is on. `mark` is shown before them. */
-export function Choice<T extends string>({ name, legend, mark, options, value, onPick }: Props<T>) {
+export function Choice<T extends string>({ name, legend, mark, className = '', options, value, onPick }: Props<T>) {
   return (
-    <fieldset className="choice">
+    <fieldset className={`choice ${className}`}>
       <legend>{legend}</legend>
       {mark && <span aria-hidden="true">{mark}</span>}
       {options.map((option) => (

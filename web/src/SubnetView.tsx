@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { PassTime } from './Band.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS, groupsIn } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
-import { price, utcDay, utcMinute, whole } from './format.ts'
+import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
-import type { Pass, Subnet } from './pass.ts'
+import type { Figure, Pass, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
 import { Star } from './Star.tsx'
 import './SubnetView.css'
 import { backUrl, goBack } from './url.ts'
 
+/** The height of a phone's pinned head, as in Phone.css. */
+const HEAD = 52
 const DAY_MS = 24 * 60 * 60_000
 const PERIODS = {
   '7d': { step: 'hourly', days: 7 },
@@ -18,23 +21,35 @@ const PERIODS = {
 } as const
 type Period = keyof typeof PERIODS
 
-type Props = { pass: Pass; netuid: number; opened: boolean }
+type Props = { pass: Pass; netuid: number; opened: boolean; now: number; phone?: boolean }
 
 /** The Subnet view. `opened` is true when the viewer came here by a click or a key. */
-export function SubnetView({ pass, netuid, opened }: Props) {
+export function SubnetView({ pass, netuid, opened, now, phone = false }: Props) {
   const back = useRef<HTMLAnchorElement>(null)
   // A cold load leaves the focus alone.
   useEffect(() => {
     if (opened) back.current?.focus({ preventScroll: true })
   }, [opened, netuid])
   const subnet = pass.subnets?.find((candidate) => candidate.netuid === netuid)
+  const lead = useRef<HTMLDivElement>(null)
+  const isCompact = useScrolledPast(lead, phone)
+  const { alpha_price, change_7d } = subnet?.figures ?? {}
   return (
-    <main className="subnet">
-      <a ref={back} className="quiet" href={backUrl()} onClick={goBack}>
-        ← Back
-      </a>
+    <main className={`subnet${phone ? ' phone' : ''}${opened ? ' opened' : ''}`}>
+      <div className="page-head">
+        <a ref={back} className="quiet back" href={backUrl()} onClick={goBack}>
+          ← Back
+        </a>
+        {isCompact && subnet && (
+          <p className="compact" aria-hidden="true">
+            <b>{subnet.name || `SN${netuid}`}</b> {show(alpha_price, price)} {doubt(alpha_price)}{' '}
+            <span className={direction(change_7d?.value)}>{show(change_7d, signed)}</span> {doubt(change_7d)}
+          </p>
+        )}
+        {phone && subnet && <Star subnet={subnet} />}
+      </div>
       {subnet ? (
-        <Details key={`${netuid}-${subnet.registered_at}`} subnet={subnet} pass={pass} />
+        <Details key={`${netuid}-${subnet.registered_at}`} subnet={subnet} pass={pass} lead={lead} phone={phone} now={now} />
       ) : (
         <>
           <h2>SN{netuid}</h2>
@@ -45,25 +60,82 @@ export function SubnetView({ pass, netuid, opened }: Props) {
   )
 }
 
-function Details({ subnet, pass }: { subnet: Subnet; pass: Pass }) {
+/** The status of a figure that is not ok, where there is no room for its mark. */
+const doubt = (figure?: Figure) => figure?.status && figure.status !== 'ok' && <small>{figure.status}</small>
+
+/** True when the element went off the top of the window. */
+function useScrolledPast(element: RefObject<HTMLElement | null>, isUsed: boolean) {
+  const [isPast, setIsPast] = useState(false)
+  useEffect(() => {
+    if (!isUsed || !element.current) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsPast(!entry.isIntersecting && entry.boundingClientRect.top < HEAD),
+      { rootMargin: `-${HEAD}px 0px 0px 0px` },
+    )
+    observer.observe(element.current)
+    return () => observer.disconnect()
+  }, [element, isUsed])
+  return isUsed && isPast
+}
+
+type DetailsProps = Pick<Props, 'pass' | 'now'> & { subnet: Subnet; lead: RefObject<HTMLDivElement | null>; phone: boolean }
+
+function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
   const { netuid, name, figures = {}, registered_at, registered_time } = subnet
   const [period, setPeriod] = useState<Period>('7d')
   const [at, setAt] = useState<number>()
   const { step, days } = PERIODS[period]
-  const now = Date.parse(pass.pass?.time ?? pass.times?.[step]?.at(-1) ?? '')
+  const passTime = pass.pass?.time ?? pass.times?.[step]?.at(-1) ?? ''
+  const end = Date.parse(passTime)
 
-  const points = (figure: 'alpha_price' | 'pool_tao'): Point[] => {
-    const times = pass.times?.[step] ?? []
-    const values = subnet.series?.[step]?.[figure] ?? []
-    const all = [...times.map((time, i) => ({ time: Date.parse(time), value: values[i] })), { time: now, value: figures[figure]?.value }]
+  const points = (figure: 'alpha_price' | 'pool_tao', every: 'hourly' | 'daily'): Point[] => {
+    const times = pass.times?.[every] ?? []
+    const values = subnet.series?.[every]?.[figure] ?? []
+    const all = [...times.map((time, i) => ({ time: Date.parse(time), value: values[i] })), { time: end, value: figures[figure]?.value }]
     // A time with no reading leaves no point, and the line runs on to the next one.
     return all.filter((point): point is Point => point.value != null && !Number.isNaN(point.time))
   }
-  const [prices, pools] = [points('alpha_price'), points('pool_tao')]
-  const span = { from: now - days * DAY_MS, to: now, at, onPoint: setAt }
+  const [prices, pools] = [points('alpha_price', step), points('pool_tao', step)]
+  const span = { from: end - days * DAY_MS, to: end, at, onPoint: setAt }
   const read = (line: Point[]) => (at === undefined || line.length < 2 ? undefined : nearest(line, at))
   const [priceThen, poolThen] = [read(prices), read(pools)]
   const [placed] = place([subnet], 'price')
+
+  /** The change over a period. 90 days is no figure of the pass, so it is read from the chart, when that covers
+   * the period. The first daily reading can be up to 2 days inside it. */
+  const change = (of: Period) => {
+    if (of === '7d') return figures.change_7d?.value
+    const [first] = points('alpha_price', 'daily')
+    const isFull = first && first.time < end - (PERIODS['90d'].days - 2) * DAY_MS
+    return isFull && figures.alpha_price?.value != null ? (figures.alpha_price.value / first.value - 1) * 100 : undefined
+  }
+
+  const periods = (
+    <Choice
+      name="period"
+      legend="Chart period"
+      className={phone ? 'periods' : undefined}
+      value={period}
+      onPick={(next) => {
+        setPeriod(next)
+        setAt(undefined)
+      }}
+      options={(Object.keys(PERIODS) as Period[]).map((value) => ({
+        value,
+        label: phone ? (
+          <>
+            {value}{' '}
+            <span>
+              <b className={direction(change(value))}>{signed(change(value) ?? undefined) || '–'}</b>{' '}
+              {doubt(value === '7d' ? figures.change_7d : figures.alpha_price)}
+            </span>
+          </>
+        ) : (
+          value
+        ),
+      }))}
+    />
+  )
 
   return (
     <>
@@ -71,9 +143,9 @@ function Details({ subnet, pass }: { subnet: Subnet; pass: Pass }) {
         <h2>
           <span className="netuid">SN{netuid}</span> {name}
         </h2>
-        <Star subnet={subnet} />
+        {!phone && <Star subnet={subnet} />}
       </div>
-      <div className="lead">
+      <div ref={lead} className="lead">
         <p>
           <span className="value">
             {priceThen ? price(priceThen.value) : <FigureValue figure={figures.alpha_price} format={price} />}
@@ -81,18 +153,15 @@ function Details({ subnet, pass }: { subnet: Subnet; pass: Pass }) {
           TAO per alpha
           {priceThen && <span className="then">{utcMinute(new Date(priceThen.time).toISOString())}</span>}
         </p>
-        <Choice
-          name="period"
-          legend="Chart period"
-          value={period}
-          onPick={(next) => {
-            setPeriod(next)
-            setAt(undefined)
-          }}
-          options={(Object.keys(PERIODS) as Period[]).map((value) => ({ value, label: value }))}
-        />
+        {!phone && periods}
       </div>
-      <LineChart label={`Alpha price, ${period}`} points={prices} height={220} format={price} {...span} />
+      <LineChart label={`Alpha price, ${period}`} points={prices} height={phone ? 160 : 220} format={price} {...span} />
+      {phone && periods}
+      {phone && pass.pass?.time && (
+        <p className="pass-time">
+          <PassTime time={pass.pass.time} now={now} />
+        </p>
+      )}
       <h3>
         Pool TAO <span className="value">{poolThen ? whole(poolThen.value) : <FigureValue figure={figures.pool_tao} format={whole} />}</span>
       </h3>
