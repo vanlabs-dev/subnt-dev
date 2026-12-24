@@ -28,7 +28,7 @@ class Refused(Exception):
 
 
 def _resolve(host: str, port: int) -> list[str]:
-    # The container has no IPv6.
+    # The container has no IPv6. The resolver has its own time limit, of some 20 seconds.
     found = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
     return [address[0] for *_, address in found]
 

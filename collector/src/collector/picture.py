@@ -14,7 +14,7 @@ FORMATS = ("PNG", "JPEG", "WEBP", "GIF", "ICO")
 MAX_PIXELS = 25_000_000
 
 SVG_SECONDS = 5
-SVG_MEMORY = 1024**3
+SVG_MEMORY = 512 * 1024**2
 # Larger than the logo, because the empty edges are cut off after.
 SVG_SIZE = 384
 

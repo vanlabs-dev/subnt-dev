@@ -387,13 +387,20 @@ def test_a_failed_read_of_the_identities_changes_nothing(kept):
     assert kept.asked == []
 
 
-def test_a_file_without_a_subnet_is_deleted_a_day_later(kept):
+def test_a_file_is_deleted_a_day_after_its_last_subnet_dropped_it(kept):
+    def files() -> int:
+        return len(list(kept.folder.iterdir()))
+
     kept.files = {"a": image(), "b": image(color=(0, 0, 255, 255))}
-    kept.run({1: "a"}, time.time())
-    kept.run({1: "b"}, time.time())
-    assert len(list(kept.folder.iterdir())) == 2
-    kept.run({1: "b"}, time.time() + DAY + 60)
-    assert len(list(kept.folder.iterdir())) == 1
+    # The file is ten days old when the subnet drops it.
+    for days in range(11):
+        kept.run({1: "a"}, NOW + days * DAY)
+    dropped = NOW + 10 * DAY + 1800
+    kept.run({1: "b"}, dropped)
+    kept.run({1: "b"}, dropped + DAY - 3600)
+    assert files() == 2
+    kept.run({1: "b"}, dropped + DAY + 60)
+    assert files() == 1
 
 
 def test_a_hanging_host_takes_no_more_than_the_limit(kept):
@@ -409,6 +416,16 @@ def test_a_hanging_host_takes_no_more_than_the_limit(kept):
     assert time.monotonic() - start < 3
     stop.set()
     assert sorted(shown) == list(range(5, 30))
-    # What hangs counts as a failed fetch, so it waits a day too.
-    kept.run({1: "slow"}, NOW + 60)
-    assert kept.asked == []
+    # It is still due.
+    kept.run({1: "slow", 5: "a"}, NOW + 60)
+    assert kept.asked == ["slow"]
+
+
+def test_slow_svgs_leave_time_for_the_other_logos(kept, renderer, monkeypatch):
+    monkeypatch.setattr(picture, "SVG_SECONDS", 0.5)
+    renderer("exec sleep 30")
+    kept.files = {"slow": svg(""), "a": image()}
+    start = time.monotonic()
+    shown = kept.run({n: "slow" if n < 5 else "a" for n in range(1, 30)}, seconds=1.8)
+    assert time.monotonic() - start < 2.5
+    assert sorted(shown) == list(range(5, 30))

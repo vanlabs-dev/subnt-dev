@@ -65,7 +65,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
   const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
   const map = useMemo(
-    () => size && layout(placed, size, view, AXES[axis].title, (subnet) => isListed(subnet) || isWatched(subnet)),
+    () => size && layout(placed, size, view, AXES[axis].title, (subnet) => inPassLists(subnet) || isWatched(subnet)),
     [placed, size, view, axis, isWatched],
   )
   const shown = hovered ?? pointed ?? focused
@@ -204,8 +204,8 @@ export function MarketMap({ placed, axis, pointed }: Props) {
 const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
 const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
 
-/** The lists beside the map name it, besides the Watchlist. */
-const isListed = ({ turning_points, red_signals, changes }: Subnet) =>
+/** One of the lists that come with the pass names it. */
+const inPassLists = ({ turning_points, red_signals, changes }: Subnet) =>
   [turning_points, red_signals, changes].some((entries) => entries?.length)
 
 /** The logo, or the netuid when there is none or its file does not load. */
