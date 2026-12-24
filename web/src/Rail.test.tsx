@@ -200,6 +200,35 @@ test('the Changes tab lists the owner and Red signals, then settings and leverag
   ])
 })
 
+test('the map shows a logo for the subnets that a list names and the 12 largest pools', async () => {
+  const logo = `logos/${'a'.repeat(64)}.png`
+  const subnets = passJson.subnets.map((subnet) => ({ ...subnet, logo: subnet.netuid === 12 ? null : logo }))
+  const face = (name: RegExp) => screen.getByRole('link', { name })
+  await open('/', { ...passJson, subnets })
+  const listed = subnets.filter((s) => s.turning_points.length || s.red_signals.length || s.changes.length)
+  expect(document.querySelectorAll('.map .face').length).toBeGreaterThan(12)
+  expect(document.querySelectorAll('.map .face').length).toBeLessThanOrEqual(listed.length + 12)
+
+  // Chutes is large, and Horde has no logo.
+  const image = face(/^Chutes,/).querySelector('image')!
+  expect(image.getAttribute('href')).toBe(new URL(`/${logo}`, location.href).href)
+  expect(face(/^Horde,/).querySelector('image')).toBeNull()
+  expect(face(/^Horde,/).textContent).toContain('12')
+
+  // A small one that no list names is a plain disc, until it is starred.
+  const plain = document.querySelector('.map .marks a:not(.face)')!
+  const [name] = plain.getAttribute('aria-label')!.split(',')
+  expect(plain.querySelector('image')).toBeNull()
+  fireEvent.focus(plain)
+  fireEvent.click(star(name))
+  expect(plain.querySelector('image')).toBeTruthy()
+
+  // A file that does not load gives the netuid.
+  fireEvent.error(image)
+  expect(face(/^Chutes,/).querySelector('image')).toBeNull()
+  expect(face(/^Chutes,/).textContent).toContain('64')
+})
+
 test('the map counts the Red signals of a subnet, and its page says why it is listed', async () => {
   await open('/')
   const teutonic = passJson.subnets.find(({ netuid }) => netuid === 3)!

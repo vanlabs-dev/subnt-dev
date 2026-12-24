@@ -4,6 +4,7 @@ import { direction, signed } from './format.ts'
 import { centredOn, CONTROLS, HOME, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
 import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
+import { logoUrl, type Subnet } from './pass.ts'
 import { Star } from './Star.tsx'
 import { follow } from './url.ts'
 import { useWatchlist } from './watchlist.ts'
@@ -63,7 +64,10 @@ export function MarketMap({ placed, axis, pointed }: Props) {
 
   const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
-  const map = useMemo(() => size && layout(placed, size, view, AXES[axis].title), [placed, size, view, axis])
+  const map = useMemo(
+    () => size && layout(placed, size, view, AXES[axis].title, (subnet) => inPassLists(subnet) || isWatched(subnet)),
+    [placed, size, view, axis, isWatched],
+  )
   const shown = hovered ?? pointed ?? focused
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
@@ -142,7 +146,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
                 <g key={mark.netuid} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
                   <a
                     href={`/sn/${mark.netuid}`}
-                    className={[mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
+                    className={[mark.hasFace && 'face', mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
                     aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, ${AXES[axis].short.across} ${signed(mark.across)}, ${AXES[axis].short.up} ${signed(mark.up)}${mark.held.map((held) => `, ${heldText(held)}`).join('')}${redsOf(mark) ? `, ${redText(redsOf(mark))}` : ''}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
                     onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(mark.netuid, tip ? LINGER.cross : 0)}
                     onPointerLeave={() => setHovered(undefined, LINGER.leave)}
@@ -162,8 +166,8 @@ export function MarketMap({ placed, axis, pointed }: Props) {
                   >
                     <circle className="hit" r={Math.max(mark.r, 9)} />
                     <circle className="disc" r={mark.r} />
+                    {mark.hasFace && <Face key={mark.subnet.logo} mark={mark} />}
                     <RedSignals mark={mark} />
-                    {mark.large && <text dy="0.35em">{mark.netuid}</text>}
                     {mark.pin && <path className="pin" d={ARROWS[mark.pin](mark.r + 4)} />}
                   </a>
                 </g>
@@ -199,6 +203,23 @@ export function MarketMap({ placed, axis, pointed }: Props) {
 
 const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
 const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
+
+/** One of the lists that come with the pass names it. */
+const inPassLists = ({ turning_points, red_signals, changes }: Subnet) =>
+  [turning_points, red_signals, changes].some((entries) => entries?.length)
+
+/** The logo, or the netuid when there is none or its file does not load. */
+function Face({ mark: { subnet, netuid, r } }: { mark: Mark }) {
+  const [failed, setFailed] = useState(false)
+  const url = logoUrl(subnet)
+  if (!url || failed) return <text dy="0.35em">{netuid}</text>
+  return (
+    <>
+      <image href={url} x={-r} y={-r} width={2 * r} height={2 * r} onError={() => setFailed(true)} />
+      <circle className="edge" r={r} />
+    </>
+  )
+}
 
 /** An amber ring, and how many Red signals the subnet has. */
 function RedSignals({ mark }: { mark: Mark }) {

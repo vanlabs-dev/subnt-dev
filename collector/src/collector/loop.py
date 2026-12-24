@@ -8,9 +8,11 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import backfill, document, gaps, store
+from collector import backfill, document, gaps, logos, store
 from collector.collect import run_pass
+from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
+from collector.model import Pass
 
 log = logging.getLogger(__name__)
 
@@ -27,6 +29,7 @@ def run_loop(
     connect_factory=None,
     now: Callable[[], float] = time.time,
     sleep: Callable[[float], None] = time.sleep,
+    get_logo: Callable[[str], bytes] = fetch,
 ) -> None:
     """Run until the process is stopped."""
 
@@ -50,6 +53,12 @@ def run_loop(
             gaps.watch(db, data, now())
         except Exception:
             log.exception("the look for gaps failed")
+
+    def show_logos(db: sqlite3.Connection, taken: Pass) -> None:
+        try:
+            logos.refresh(db, data, taken, beat, now, get_logo)
+        except Exception:
+            log.exception("logos failed")
 
     def wait_for_slot() -> None:
         # Read the clock on every tick: the host may correct it while this waits.
@@ -76,7 +85,10 @@ def run_loop(
             except Exception:
                 # The pass does not count. The next slot tries again.
                 log.exception("pass failed")
+                taken = None
             show_health(idle=True)
+            if taken:
+                show_logos(db, taken)
 
 
 def _mark_stale(path: Path, now: float) -> None:

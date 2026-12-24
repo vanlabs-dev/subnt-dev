@@ -5,10 +5,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 
-def replace_file(path: Path, text: str) -> None:
+def replace_file(path: Path, content: str | bytes) -> None:
     """Write a file so that readers never see half of it."""
     partial = path.with_name(f"{path.name}.tmp")
-    partial.write_text(text)
+    partial.write_bytes(content.encode() if isinstance(content, str) else content)
     os.replace(partial, path)
 
 

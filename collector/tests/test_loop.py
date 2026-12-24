@@ -1,5 +1,6 @@
 """The collector runs on a simulated clock and recorded chain reads. Its files come out."""
 
+import io
 import json
 import sqlite3
 from contextlib import closing
@@ -9,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from conftest import Stopped, subnet
 from jsonschema import Draft202012Validator
+from PIL import Image
 
 from collector.document import SCHEMA
 from collector.loop import run_loop
@@ -30,7 +32,12 @@ def collector(tmp_path, chain, monkeypatch):
     monkeypatch.setattr("collector.store.undated_registrations", lambda db: [])
     clock = SimpleNamespace(now=0.0)
     this = SimpleNamespace(
-        clock=clock, data=tmp_path, dials=[], on_connect=lambda: None, on_wait=lambda: None
+        clock=clock,
+        data=tmp_path,
+        dials=[],
+        on_connect=lambda: None,
+        on_wait=lambda: None,
+        get_logo=lambda url: b"",
     )
     replay_connect = chain.connect
 
@@ -50,7 +57,14 @@ def collector(tmp_path, chain, monkeypatch):
                 raise Stopped
 
         with pytest.raises(Stopped):
-            run_loop(tmp_path, commit, connect_factory=connect, now=lambda: clock.now, sleep=sleep)
+            run_loop(
+                tmp_path,
+                commit,
+                connect_factory=connect,
+                now=lambda: clock.now,
+                sleep=sleep,
+                get_logo=this.get_logo,
+            )
 
     def read(name: str) -> dict:
         return json.loads((tmp_path / name).read_text())
@@ -68,6 +82,36 @@ def test_passes_run_on_the_half_hour_slots(collector):
 
     assert collector.dials == ["18:30:00", "19:00:00", "19:30:00"]
     assert collector.read("pass.json")["pass"]["block"] == 9787326
+
+
+def test_logos_come_after_the_pass_and_show_from_the_next(collector):
+    out = io.BytesIO()
+    Image.new("RGB", (10, 10), "red").save(out, "PNG")
+    asked = []
+
+    def get_logo(url: str) -> bytes:
+        # The pass is complete and a deploy may stop the collector.
+        assert collector.read("health.json")["idle"]
+        assert subnet(collector.read("pass.json"), 64)["logo"] is None
+        asked.append(url)
+        return out.getvalue()
+
+    collector.get_logo = get_logo
+    collector.run("18:29:50", "18:31:00")
+    assert len(asked) > 100
+    collector.run("18:59:50", "19:01:00")
+
+    path = subnet(collector.read("pass.json"), 64)["logo"]
+    assert (collector.data / path).read_bytes().startswith(b"\x89PNG")
+
+
+def test_logos_that_fail_do_not_stop_the_passes(collector, monkeypatch):
+    def fail(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("collector.logos.refresh", fail)
+    collector.run("18:50:00", "19:31:00")
+    assert collector.dials == ["19:00:00", "19:30:00"]
 
 
 def test_failed_pass_leaves_the_last_one_and_the_next_slot_runs(collector):

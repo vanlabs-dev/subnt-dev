@@ -46,11 +46,14 @@ READS: dict[str, Read] = {
     "time_ms": Read("value", "Timestamp", "Now"),
     "added": Read("map", "SubtensorModule", "NetworksAdded"),
     "registered_at": Read("map", "SubtensorModule", "NetworkRegisteredAt"),
-    "names": Read(
+    "identities": Read(
         "map",
         "SubtensorModule",
         "SubnetIdentitiesV3",
-        lambda rows: {netuid: identity["subnet_name"] for netuid, identity in rows.items()},
+        lambda rows: {
+            netuid: (identity["subnet_name"], identity["logo_url"])
+            for netuid, identity in rows.items()
+        },
     ),
     # The state also holds `accepted`, which rises toward the feed by a small step each block.
     "tao_usd": Read("value", "SubtensorModule", "TaoUsdPrice", lambda state: state["feed"]),

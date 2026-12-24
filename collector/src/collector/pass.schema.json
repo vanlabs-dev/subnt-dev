@@ -142,6 +142,7 @@
         "registered_at",
         "registered_time",
         "name",
+        "logo",
         "figures",
         "flags",
         "turning_points",
@@ -162,6 +163,11 @@
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
         },
         "name": { "type": ["string", "null"] },
+        "logo": {
+          "description": "The path of a 96x96 PNG, from the folder of this file. null when the subnet has no good logo.",
+          "type": ["string", "null"],
+          "pattern": "^logos/[0-9a-f]{64}\\.png$"
+        },
         "figures": {
           "type": "object",
           "additionalProperties": false,

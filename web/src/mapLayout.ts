@@ -2,6 +2,7 @@
 // Positions are in px from the map's top left corner.
 import { signed } from './format.ts'
 import { quadrantOf, type Placed, type Quadrant } from './market.ts'
+import type { Subnet } from './pass.ts'
 
 export type Size = { width: number; height: number }
 
@@ -11,13 +12,15 @@ export const HOME: View = { zoom: 1, x: 0, y: 0 }
 
 type Anchor = 'start' | 'middle' | 'end'
 export type Text = { x: number; y: number; anchor: Anchor; text: string }
-export type Mark = Placed & { x: number; y: number; r: number; large: boolean; pin?: 'left' | 'right' | 'up' | 'down' }
+export type Mark = Placed & { x: number; y: number; r: number; large: boolean; hasFace: boolean; pin?: 'left' | 'right' | 'up' | 'down' }
 
 type Box = { x: number; y: number; w: number; h: number }
 
 const MAX_ZOOM = 10
 export const LARGEST = 12
 const PLAIN_R = 4
+/** A small mark with a logo, or with its netuid when it has none. */
+const FACE_R = 9
 const NARROW = 1024
 
 // Percent changes are spread by a log on both sides of zero, linear near it. A smaller number
@@ -92,7 +95,7 @@ const reach = (values: number[]) => {
   return (sorted[Math.floor(FRAMED * (sorted.length - 1))] || 1) * 1.04
 }
 
-export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string) {
+export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, isListed: (subnet: Subnet) => boolean) {
   const { width, height } = size
   const { halfWidth, halfHeight } = frame(size)
   const reachAcross = reach(placed.map(({ across }) => spread(across, SPREAD.across)))
@@ -114,11 +117,13 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   const marks: Mark[] = byPool.map((subnet, i) => {
     const { across, up } = shares(subnet)
     const large = i < LARGEST
+    const hasFace = large || isListed(subnet.subnet)
     return {
       ...subnet,
       ...spotOf({ across, up }),
-      r: large ? 11 + 9 * Math.sqrt(subnet.pool / maxPool) : PLAIN_R,
+      r: large ? 11 + 9 * Math.sqrt(subnet.pool / maxPool) : hasFace ? FACE_R : PLAIN_R,
       large,
+      hasFace,
       pin: Math.abs(across) > 1 ? (across > 0 ? 'right' : 'left') : Math.abs(up) > 1 ? (up > 0 ? 'up' : 'down') : undefined,
     }
   })
@@ -201,11 +206,11 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   ]
 
   const plain: Box[] = []
-  for (const { x, y, r, large, pin, subnet } of marks) {
+  for (const { x, y, r, hasFace, pin, subnet } of marks) {
     // The count of Red signals sticks out of a mark.
     const out = subnet.red_signals?.length ? 9 : 2
     const box = { x: x - r - out, y: y - r - out, w: 2 * (r + out), h: 2 * (r + out) }
-    if (large || pin) claimed.push(box)
+    if (hasFace || pin) claimed.push(box)
     else plain.push(box)
   }
 

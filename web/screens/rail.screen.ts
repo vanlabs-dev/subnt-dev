@@ -1,6 +1,6 @@
 // The rail and the sheet, which need a real layout and a real pointer.
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './open.ts'
+import { MAP, open } from './open.ts'
 
 // A mouse, also at 390 px: a phone has no map.
 test.use({ isMobile: false, hasTouch: false })
@@ -18,7 +18,7 @@ async function openWatching(page: Page) {
 
 test('Screener with a Watchlist', async ({ page }) => {
   await openWatching(page)
-  await expect(page).toHaveScreenshot('watchlist.png')
+  await expect(page).toHaveScreenshot('watchlist.png', MAP)
 })
 
 test('the rail is on the right above 1024 px and a bottom sheet up to it', async ({ page }) => {

@@ -1,42 +1,42 @@
 // A committed pass JSON goes in, the page must look like its approved screenshot.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { open } from './open.ts'
+import { MAP, open } from './open.ts'
 
 test('Screener', async ({ page }) => {
   await open(page, '/', 'pass.json')
-  await expect(page).toHaveScreenshot('screener.png')
+  await expect(page).toHaveScreenshot('screener.png', MAP)
 })
 
 test('Screener with the longs out', async ({ page }) => {
   test.skip(test.info().project.name === '390', 'A phone has no map.')
   await open(page, '/?up=longsout', 'pass.json')
   await page.getByRole('link', { name: /^Teutonic, / }).focus()
-  await expect(page).toHaveScreenshot('screener-longs-out.png')
+  await expect(page).toHaveScreenshot('screener-longs-out.png', MAP)
 })
 
 test('Screener by Net flow', async ({ page }) => {
   test.skip(test.info().project.name === '390', 'A phone has no map.')
   await open(page, '/?up=flow', 'pass.json')
-  await expect(page).toHaveScreenshot('screener-flow.png')
+  await expect(page).toHaveScreenshot('screener-flow.png', MAP)
 })
 
 test('Red signals', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
   await open(page, '/?list=Red+signals', 'pass.json')
   await page.getByText('Why?').first().click()
-  await expect(page).toHaveScreenshot('red-signals.png')
+  await expect(page).toHaveScreenshot('red-signals.png', MAP)
 })
 
 test('Changes', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
   await open(page, '/?list=Changes', 'pass.json')
-  await expect(page).toHaveScreenshot('changes.png')
+  await expect(page).toHaveScreenshot('changes.png', MAP)
 })
 
 test('Screener on an older pass JSON', async ({ page }) => {
   await open(page, '/', 'pass-older.json')
-  await expect(page).toHaveScreenshot('screener-older.png')
+  await expect(page).toHaveScreenshot('screener-older.png', MAP)
 })
 
 test('All subnets', async ({ page }) => {

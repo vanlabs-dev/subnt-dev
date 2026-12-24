@@ -1,5 +1,5 @@
 // The subnets the viewer starred, kept in this browser only.
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import type { Subnet } from './pass.ts'
 
 /** The registration block tells a subnet from a later one with the same netuid. */
@@ -71,7 +71,7 @@ export function checkStars(subnets: Subnet[]) {
 export function useWatchlist() {
   const list = useSyncExternalStore(subscribe, () => stars)
   return {
-    isWatched: (subnet: Subnet) => has(list, subnet),
+    isWatched: useCallback((subnet: Subnet) => has(list, subnet), [list]),
     /** The watched subnets of the pass, in the order they were starred. */
     watched: (subnets: Subnet[]) =>
       list.flatMap((star) => subnets.filter((subnet) => subnet.netuid === star.netuid && isSame(star, subnet))),

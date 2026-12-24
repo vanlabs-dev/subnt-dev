@@ -88,6 +88,8 @@ class Subnet:
     name: str | None
     figures: dict[str, Figure]
     signals: list[Signal] = field(default_factory=list)
+    # Empty when the subnet has none. None when its read failed.
+    logo_url: str | None = None
 
     @property
     def identity(self) -> Identity:

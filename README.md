@@ -54,7 +54,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - What could push a price down or end a subnet: **Sell supply**, **Chain buys**, locked alpha and its 30d unlock, **Prune rank** and **Immune**. The Subnet view also has buy and sell **Depth**.
 > - The owner's hold on its subnet: **Owner exit drop** and **Owner locked share**, with its free and locked alpha, its **Lock** and its total over time on the Subnet view.
 > - Ten flags on each subnet, such as emission off, transfers off and contested.
-> - **Turning points** and **Red signals** beside the map, each with its published rule. The map rings a subnet with Red signals and counts them.
+> - **Turning points** and **Red signals** beside the map, each with its published rule. The map rings a subnet with Red signals and counts them. It shows the logo of each subnet that a list names, and of the 12 largest pools.
 > - The **Change list** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
 >
 > Both containers build. Nothing is deployed from this repo yet.
@@ -105,7 +105,7 @@ From the repo root, with `uv` and Node 24:
 ```sh
 uv run --project collector run-pass    # writes data/store.sqlite3 and data/pass.json
 npm --prefix web ci
-npm --prefix web run dev               # serves data/pass.json at /pass.json
+npm --prefix web run dev               # serves data/pass.json and data/logos/
 ```
 
 To take a pass on every :00 and :30 UTC, and fill the history between them:
@@ -125,8 +125,11 @@ Each pass also reads the events of every block since the one before, and stores 
 
 On an empty store the history takes about 4 hours. You can stop it at any time, and it goes on where it stopped.
 
+After a pass it fetches the logos whose URL changed, and each logo once a day, for a minute at most. A new logo shows from the next pass. `run-pass` alone fetches none. A logo that is an SVG needs `resvg`, which the collector's image has.
+
 In `data/` it also writes:
 
+- `logos/`: a 96x96 PNG for each logo, named by the hash of its content.
 - `health.json`: the running commit, and whether the collector is idle.
 - `heartbeat`: the UTC time it last showed progress. It can be 5 minutes old while an endpoint hangs.
 - `logs/collector.log`: today's log. Earlier days carry their date, for 30 days.

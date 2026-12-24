@@ -18,6 +18,7 @@ export type Subnet = {
   registered_at?: number
   registered_time?: string | null
   name?: string | null
+  logo?: string | null
   figures?: {
     pool_tao?: Figure
     alpha_price?: Figure
@@ -113,6 +114,9 @@ export type Pass = {
 }
 
 const DATA_URL = import.meta.env.VITE_DATA_URL ?? '/pass.json'
+
+/** The logo's path starts at the folder of the pass JSON. */
+export const logoUrl = ({ logo }: Subnet) => (logo ? new URL(logo, new URL(DATA_URL, location.href)).href : undefined)
 
 export async function loadPass(): Promise<Pass> {
   const response = await fetch(DATA_URL)

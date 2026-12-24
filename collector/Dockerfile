@@ -13,6 +13,8 @@ COPY src src
 RUN uv sync --locked --no-dev --no-editable
 
 FROM python
+# It renders the logos that are SVGs.
+RUN apt-get update && apt-get install -y --no-install-recommends resvg && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/.venv /app/.venv
 ARG COMMIT
 # HOME holds the SDK's metadata cache, which can go with the container.
