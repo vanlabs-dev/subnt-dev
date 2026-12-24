@@ -56,10 +56,11 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - Ten flags on each subnet, such as emission off, transfers off and contested.
 > - **Turning points** and **Red signals** beside the map, each with its published rule. The map rings a subnet with Red signals and counts them. It shows the logo of each subnet that a list names, and of the 12 largest pools.
 > - The **Change list** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
+> - After an **Upgrade**, each figure whose Subtensor source changed shows as **Unreviewed**, until a merged review raises the **Reviewed spec**. The band shows the count.
 >
 > Both containers build. Nothing is deployed from this repo yet.
 >
-> **Next:** the review of an **Upgrade** and the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> **Next:** the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 
@@ -127,7 +128,7 @@ On an empty store the history takes about 4 hours. You can stop it at any time, 
 
 After a pass it fetches the logos whose URL changed, and each logo once a day, for a minute at most. A new logo shows from the next pass. `run-pass` alone fetches none. A logo that is an SVG needs `resvg`, which the collector's image has.
 
-The collector also reads testnet's **Spec** after each pass, because most upgrades run there first.
+The collector also reads testnet's **Spec** after each pass, because most upgrades run there first. For a spec past the **Reviewed spec** it asks GitHub which Subtensor files changed. Until that tag exists, every figure shows as **Unreviewed**.
 
 In `data/` it also writes:
 
@@ -161,6 +162,22 @@ npm run screens                          # needs Docker
 `npm run screens` compares the page with its approved screenshots. CI runs all of these on every PR from this repo, builds both images on arm64, and runs two checks against `main`.
 
 <details>
+<summary>Review an <b>Upgrade</b></summary>
+
+In `collector/`, for an upgrade from spec 602 to 603:
+
+1. Run `uv run affected-figures 602 603`. It lists each figure whose Subtensor source changed, with the files.
+2. Record a fixture at the new spec, as `tests/fixtures/spec-603.json.gz`. Use `--endpoint wss://test.finney.opentensor.ai:443` while only testnet runs it.
+3. Fix each formula whose meaning changed, by a new `Version`. If a stored reading changed its meaning, declare a **Break** in `src/collector/review.json`: `{"figure": "pool_tao", "spec": 603}`.
+4. Write a verdict for each listed figure in `reviews/603.json`. The top of `checks/upgrade.py` shows the form.
+5. Run `uv run write-fingerprint tests/fixtures/spec-603.json.gz`, raise `reviewed_spec` in `src/collector/review.json`, and commit.
+6. Run `uv run python checks/upgrade.py main HEAD`.
+
+After the merge, the collector works out the figures of every pass since the upgrade again, from what those passes read.
+
+</details>
+
+<details>
 <summary>Approve a visual change, and run the checks against <code>main</code></summary>
 
 The actual and diff images go to `test-results/`, and CI uploads them when they differ. To approve the change, run this and commit `web/screens/`:
@@ -190,9 +207,11 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([AD
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
    - Then write the shape of the new read: `uv run write-fingerprint tests/fixtures/spec-<spec>.json.gz`. After an upgrade, a figure whose read no longer has that shape goes blank. Declare a new event in `USED_EVENTS`: one that changed shape leaves its blocks unread, for backfill to read once the fingerprint covers them.
+   - Name the Subtensor files that give the read its meaning in `SOURCES` in `sources.py`. `write-fingerprint` also writes `paths.json`, the map from each file to its figures, so run it again after step 3.
    - Set `since` when an older spec lacks the item, `live_only` when a stored pass from the past has no use for it, and `can_be_unset` when the chain has no key for a value until someone sets it.
 3. Write its formula in `leverage.py`, `flow.py`, `pressure.py` or `owner.py`, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`. One with a chart goes in `CHARTED` too, in `series` in the schema, and in `SubnetView.tsx`.
-   - A figure that looks back over stored passes goes in `windows.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
+   - Each formula says the first spec it holds for. When an upgrade changes a meaning, add a `Version` and keep the old one: a pass uses the one for its own spec.
+   - A figure that looks back over stored passes goes in `windows.py`, and in `WINDOWS` in `review.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
    - A flag is a yes or no figure. Its rule goes in `FLAGS` in `flags.py`, under `flags` in the schema, in `FlagName` in `web/src/pass.ts` and in `web/src/flags.ts`. It needs no column. A flag that is a **Red signal** also gets a rule in `signals.py`. Any other also gets its words in `FLAG_LABELS` in `changes.py`.
    - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. A figure it compares with a day ago goes in `DAY_AGO`. The page needs no change.

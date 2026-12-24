@@ -4,12 +4,12 @@ Net flow is the formula of the spec (#39): the change of the pool's TAO, less em
 pool tax and the TAO that shorts borrowed. A short's lift takes TAO out of the pool with no trade.
 """
 
-from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from collector.model import BLOCKS_PER_DAY, BPS, DAY_MS
 from collector.readings import Blank, SubnetReadings
+from collector.versions import ANY, FIRST_LIVE, Versions, since
 
 ONE = 2**64
 BLOCKS_PER_YEAR = 365 * BLOCKS_PER_DAY
@@ -74,24 +74,33 @@ def _short_lift(subnet: SubnetReadings) -> int:
     return sum(short.lifted_tao for short in subnet.rows("shorts"))
 
 
-FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "flow_rank": _flow_rank,
-    "gate_multiplier": _gate_multiplier,
-    # For Net flow at a later pass.
-    "emission_counter": _emission_counter,
-    "short_lift": _short_lift,
+FORMULAS: dict[str, Versions] = {
+    # Spec 600 began to weigh pool size, and older ranks do not compare.
+    **since(600, {"flow_rank": _flow_rank}),
+    **since(
+        ANY,
+        {
+            "gate_multiplier": _gate_multiplier,
+            # For Net flow at a later pass.
+            "emission_counter": _emission_counter,
+            "short_lift": _short_lift,
+        },
+    ),
 }
 
 
 # For the Network band. A switch is 1 or 0.
-NETWORK: dict[str, tuple[str, Callable[[Any], float]]] = {
-    "price_gate_on": ("flow_params", lambda params: int(params["price_gate_enabled"])),
-    "flow_gate_on": ("flow_params", lambda params: int(params["flow_gate_enabled"])),
-    # For the Change list.
-    "flow_cut_rank": ("flow_params", lambda params: params["bar_rank"]),
-    "flow_temperature": ("flow_params", lambda params: params["temperature"] / ONE),
-    "flow_decay": ("flow_params", lambda params: params["decay_rate"]),
-    "flow_maturity": ("flow_params", lambda params: params["maturity_rate"]),
-    "flow_burn_bonus": ("flow_params", lambda params: params["burn_bonus_bps"] / 100),
-    "flow_lock_bonus": ("flow_params", lambda params: params["flow_lock_bonus_bps"] / 100),
-}
+NETWORK: dict[str, Versions] = since(
+    FIRST_LIVE,
+    {
+        "price_gate_on": ("flow_params", lambda params: int(params["price_gate_enabled"])),
+        "flow_gate_on": ("flow_params", lambda params: int(params["flow_gate_enabled"])),
+        # For the Change list.
+        "flow_cut_rank": ("flow_params", lambda params: params["bar_rank"]),
+        "flow_temperature": ("flow_params", lambda params: params["temperature"] / ONE),
+        "flow_decay": ("flow_params", lambda params: params["decay_rate"]),
+        "flow_maturity": ("flow_params", lambda params: params["maturity_rate"]),
+        "flow_burn_bonus": ("flow_params", lambda params: params["burn_bonus_bps"] / 100),
+        "flow_lock_bonus": ("flow_params", lambda params: params["flow_lock_bonus_bps"] / 100),
+    },
+)

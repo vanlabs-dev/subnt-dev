@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from collector import collect, logs, loop, shapes, store, wire
+from collector import collect, logs, loop, review, shapes, sources, store, tags, verify, wire
 from collector.chain import ENDPOINTS, PUBLIC_RPC
 
 
@@ -61,7 +61,8 @@ def record_fixture() -> None:
 
 def write_fingerprint() -> None:
     parser = argparse.ArgumentParser(
-        description="Write the shape of every declared read, from the metadata in a fixture."
+        description="Write the shape of every declared read, and the figures behind each Subtensor"
+        " source file, from a fixture."
     )
     parser.add_argument("path", type=Path, help="for example tests/fixtures/spec-602.json.gz")
     args = parser.parse_args()
@@ -69,6 +70,44 @@ def write_fingerprint() -> None:
     found = shapes.fingerprint(wire.runtime(args.path))
     shapes.FILE.write_text(json.dumps(found, indent=1) + "\n")
     print(f"wrote {len(found['shapes'])} shapes at spec {found['spec']} to {shapes.FILE}")
+    paths = sources.path_map(wire.readings(args.path))
+    review.PATHS_FILE.write_text(json.dumps(paths, indent=1) + "\n")
+    print(f"wrote {len(paths)} source paths to {review.PATHS_FILE}")
+
+
+def affected_figures() -> None:
+    parser = argparse.ArgumentParser(
+        description="List the figures whose source differs between the Subtensor tags of two Specs."
+    )
+    parser.add_argument("old", type=int, help="for example 602")
+    parser.add_argument("new", type=int)
+    args = parser.parse_args()
+
+    try:
+        changed = tags.changed_paths(args.old, args.new)
+    except tags.NoTag as missing:
+        sys.exit(f"{missing}, so every figure counts as changed")
+    found = tags.affected(review.PATHS, changed)
+    for figure, paths in found.items():
+        print(f"{figure}: {', '.join(paths)}")
+    windows = sorted(review.with_windows({*found}) - {*found})
+    print(f"{len(found)} figures. Made from them: {', '.join(windows) or 'none'}")
+
+
+def check_review() -> None:
+    parser = argparse.ArgumentParser(
+        description="Check the fingerprint, the path map and the review of a Spec against the code."
+    )
+    parser.add_argument("spec", type=int)
+    parser.add_argument("--collector", type=Path, default=Path("."), help="its folder, default: .")
+    args = parser.parse_args()
+
+    fixture = args.collector / f"tests/fixtures/spec-{args.spec}.json.gz"
+    faults = verify.committed_faults(fixture)
+    faults += verify.review_faults(fixture, args.collector / f"reviews/{args.spec}.json")
+    if faults:
+        sys.exit("\n".join(faults))
+    print(f"review of spec {args.spec}: ok")
 
 
 def _commit() -> str:

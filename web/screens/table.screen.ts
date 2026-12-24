@@ -74,8 +74,9 @@ test('a note in the first row of the table is not cut off', async ({ page }) => 
 
 test('the band fits on desktop and scrolls sideways on the sheet layout', async ({ page }) => {
   const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
-  // The marks of an old pass make the band wider, and so do two different terms.
-  for (const name in pass.network) pass.network[name].status = 'stale'
+  // Marks make the band wider, and so do an unreviewed spec and two different terms.
+  for (const name in pass.network) pass.network[name].status = 'unreviewed'
+  Object.assign(pass.pass, { spec: 603, unreviewed: 72 })
   pass.network.short_term.value = 7
   await open(page, '/', 'pass.json', pass)
   await page.clock.setFixedTime('2026-12-24T12:00:00Z')

@@ -7,6 +7,7 @@ from test_owner import ACCOUNT
 from collector.flags import FLAGS
 from collector.pressure import SHARE_ONE
 from collector.readings import Readings, SubnetReadings
+from collector.versions import covering
 
 DAY = 7200
 # The `Owner` map of the chain, from a hotkey to its coldkey.
@@ -39,7 +40,7 @@ def fired(**changed) -> set[str]:
     results |= {name: {} for name, value in values.items() if value is None}
     results["king_owners"] = {"owner's hotkey": "owner", "other hotkey": "someone else"}
     reading = SubnetReadings(Readings(HEAD, "0x00", 602, results), 5)
-    return {name for name, rule in FLAGS.items() if rule(reading)}
+    return {name for name, rule in FLAGS.items() if covering(rule, 602)(reading)}
 
 
 def test_a_quiet_subnet_has_no_flag():

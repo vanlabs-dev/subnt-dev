@@ -140,6 +140,14 @@ def load(path: Path) -> dict[str, Any]:
     return json.loads(gzip.decompress(path.read_bytes()))
 
 
+def readings(path: Path) -> Readings:
+    """What a live pass reads from a fixture."""
+    with _empty_metadata_cache():
+        return asyncio.run(
+            _read_all("wss://fixture", None, Replay(load(path)["responses"]).connect)
+        )
+
+
 def runtime(path: Path) -> RuntimeCodec:
     """The runtime that a fixture was recorded from."""
 

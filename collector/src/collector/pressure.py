@@ -5,11 +5,12 @@ The formulas are from docs/research/screener-formulas.md on branch research/scre
 
 import math
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from typing import Any, NamedTuple
 
 from collector.model import BLOCKS_PER_DAY, RAO, ROOT_NETUID, WEIGHT_ONE
 from collector.readings import Blank, Readings, SubnetReadings
+from collector.versions import ANY, FIRST_LIVE, Versions, since
 
 # Shares of emission are parts of this.
 SHARE_ONE = 2**64 - 1
@@ -135,17 +136,23 @@ def _unlock_30d(subnet: SubnetReadings) -> float:
 
 
 # Every pass has this: the TAO the chain spent on the subnet's alpha in the pass's block.
-FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "chain_buy": lambda subnet: _in_a_block(subnet, "chain_buy"),
-}
+FORMULAS: dict[str, Versions] = since(
+    ANY,
+    {
+        "chain_buy": lambda subnet: _in_a_block(subnet, "chain_buy"),
+    },
+)
 
 # Shares are in percent, Depth is in TAO, and Immune is 1 or 0.
-LIVE_FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "sell_supply": _sell_supply,
-    "buy_depth": _buy_depth,
-    "sell_depth": _sell_depth,
-    "prune_rank": _prune_rank,
-    "immune": lambda subnet: int(_is_immune(subnet.readings, subnet.netuid)),
-    "locked": _locked,
-    "unlock_30d": _unlock_30d,
-}
+LIVE_FORMULAS: dict[str, Versions] = since(
+    FIRST_LIVE,
+    {
+        "sell_supply": _sell_supply,
+        "buy_depth": _buy_depth,
+        "sell_depth": _sell_depth,
+        "prune_rank": _prune_rank,
+        "immune": lambda subnet: int(_is_immune(subnet.readings, subnet.netuid)),
+        "locked": _locked,
+        "unlock_30d": _unlock_30d,
+    },
+)

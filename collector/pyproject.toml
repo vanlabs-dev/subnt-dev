@@ -15,6 +15,8 @@ run-collector = "collector.cli:run_collector"
 run-pass = "collector.cli:run_pass"
 record-fixture = "collector.cli:record_fixture"
 write-fingerprint = "collector.cli:write_fingerprint"
+affected-figures = "collector.cli:affected_figures"
+check-review = "collector.cli:check_review"
 
 [build-system]
 requires = ["uv_build==0.12.5"]

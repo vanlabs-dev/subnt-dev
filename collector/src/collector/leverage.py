@@ -5,11 +5,12 @@ They hold for every spec since 506, where lending began.
 """
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from typing import Any, NamedTuple
 
 from collector.model import BLOCKS_PER_DAY, BPS, WEIGHT_ONE
 from collector.readings import Blank, SubnetReadings
+from collector.versions import ANY, FIRST_LIVE, Versions, since
 
 
 class Long(NamedTuple):
@@ -156,43 +157,50 @@ def _long_cap_used(subnet: SubnetReadings) -> float:
     return _cap_used(market, market["long_cap_room"], params["max_long_share_bps"])
 
 
-Formula = Callable[[SubnetReadings], float]
-
 # In percent. Every pass has these, so that a change can take the leverage out at both ends.
-FORMULAS: dict[str, Formula] = {
-    "long_held_premium": _long_held_premium,
-    "short_held_discount": _short_held_discount,
-    "leverage_out": _leverage_out,
-    "open_shorts": _open_shorts,
-    "top_long_holder": _top_long_holder,
-}
+FORMULAS: dict[str, Versions] = since(
+    ANY,
+    {
+        "long_held_premium": _long_held_premium,
+        "short_held_discount": _short_held_discount,
+        "leverage_out": _leverage_out,
+        "open_shorts": _open_shorts,
+        "top_long_holder": _top_long_holder,
+    },
+)
 
 # In percent. These use reads that only a live pass makes.
-LIVE_FORMULAS: dict[str, Formula] = {
-    "short_cap_used": _short_cap_used,
-    "long_cap_used": _long_cap_used,
-    "short_rate": lambda subnet: subnet["lending_market"]["base_rate_bps"] / 100,
-}
+LIVE_FORMULAS: dict[str, Versions] = since(
+    FIRST_LIVE,
+    {
+        "short_cap_used": _short_cap_used,
+        "long_cap_used": _long_cap_used,
+        "short_rate": lambda subnet: subnet["lending_market"]["base_rate_bps"] / 100,
+    },
+)
 
 # For the Network band: the read, and the value in it. Caps and the rate are in percent, terms in
 # days, and a switch is 1 or 0.
-NETWORK: dict[str, tuple[str, Callable[[Any], float]]] = {
-    "short_cap": ("short_params", lambda view: view["short"]["max_short_share_bps"] / 100),
-    "shorts_on": ("short_params", lambda view: int(view["is_shorting_enabled"])),
-    "short_term": (
-        "short_params",
-        lambda view: view["short"]["max_short_duration_blocks"] / BLOCKS_PER_DAY,
-    ),
-    "long_cap": ("long_params", lambda view: view["long"]["max_long_share_bps"] / 100),
-    # For the Change list.
-    "longs_on": ("long_params", lambda view: int(view["is_longing_enabled"])),
-    "buying_longs_on": ("long_params", lambda view: int(view["is_buy_longing_enabled"])),
-    "long_term": (
-        "long_params",
-        lambda view: view["long"]["max_long_duration_blocks"] / BLOCKS_PER_DAY,
-    ),
-    "long_rate": (
-        "long_params",
-        lambda view: min(view["long"]["apr_bps"], view["long"]["rate_cap_bps"]) / 100,
-    ),
-}
+NETWORK: dict[str, Versions] = since(
+    FIRST_LIVE,
+    {
+        "short_cap": ("short_params", lambda view: view["short"]["max_short_share_bps"] / 100),
+        "shorts_on": ("short_params", lambda view: int(view["is_shorting_enabled"])),
+        "short_term": (
+            "short_params",
+            lambda view: view["short"]["max_short_duration_blocks"] / BLOCKS_PER_DAY,
+        ),
+        "long_cap": ("long_params", lambda view: view["long"]["max_long_share_bps"] / 100),
+        # For the Change list.
+        "longs_on": ("long_params", lambda view: int(view["is_longing_enabled"])),
+        "buying_longs_on": ("long_params", lambda view: int(view["is_buy_longing_enabled"])),
+        "long_term": (
+            "long_params",
+            lambda view: view["long"]["max_long_duration_blocks"] / BLOCKS_PER_DAY,
+        ),
+        "long_rate": (
+            "long_params",
+            lambda view: min(view["long"]["apr_bps"], view["long"]["rate_cap_bps"]) / 100,
+        ),
+    },
+)

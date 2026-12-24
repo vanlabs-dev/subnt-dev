@@ -8,6 +8,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from collector import review
 from collector.changes import ChangeList, ParameterChange
 from collector.files import utc_stamp
 from collector.flags import FLAGS
@@ -44,6 +45,13 @@ def build(
 
     Raises when it does not match the schema.
     """
+    groups = [taken.network, *(subnet.figures for subnet in taken.subnets)]
+    unreviewed = {
+        name
+        for figures in groups
+        for name, figure in figures.items()
+        if figure.status == "unreviewed" and name not in INPUTS
+    }
     document = {
         "version": VERSION,
         "pass": {
@@ -51,6 +59,8 @@ def build(
             "time": utc_stamp(taken.time_ms / 1000),
             "spec": taken.spec,
             "commit": taken.commit,
+            "reviewed_spec": review.REVIEWED_SPEC,
+            "unreviewed": len(unreviewed),
         },
         "times": {
             step: [utc_stamp(slot_ms / 1000) for slot_ms in slots]
@@ -146,7 +156,10 @@ def _figures(figures: dict[str, Figure]) -> dict[str, dict[str, Any]]:
 
 
 def _figure(name: str, figure: Figure) -> dict[str, Any]:
-    if figure.value is None:
-        return {"value": None, "status": figure.status, "reason": figure.reason}
-    value = figure.value / RAO if name in SCALED else figure.value
-    return {"value": value, "status": figure.status}
+    shown = {"value": shown_value(name, figure), "status": figure.status}
+    return shown if figure.reason is None else shown | {"reason": figure.reason}
+
+
+def shown_value(name: str, figure: Figure) -> float | None:
+    scaled = figure.value is not None and name in SCALED
+    return figure.value / RAO if scaled else figure.value

@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import backfill, document, gaps, logos, specs, store
+from collector import backfill, document, gaps, logos, recompute, specs, store, tags
 from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
@@ -30,6 +30,7 @@ def run_loop(
     now: Callable[[], float] = time.time,
     sleep: Callable[[float], None] = time.sleep,
     get_logo: Callable[[str], bytes] = fetch,
+    get_tag_diff: Callable[[int, int], list[str]] = tags.changed_paths,
 ) -> None:
     """Run until the process is stopped."""
 
@@ -44,6 +45,7 @@ def run_loop(
         until = (now() // SLOT_SECONDS + 1) * SLOT_SECONDS - SPARE_SECONDS
         if now() >= until:
             return
+        recompute.run(db, commit, until, beat, now)
         try:
             backfill.run(db, commit, until, beat, now, connect_factory)
         except Exception:
@@ -89,6 +91,7 @@ def run_loop(
             show_health(idle=True)
             if taken:
                 specs.watch_testnet(db, data, now, connect_factory)
+                specs.watch_tags(db, get_tag_diff)
                 show_logos(db, taken)
 
 

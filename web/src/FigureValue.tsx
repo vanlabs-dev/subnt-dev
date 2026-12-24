@@ -1,5 +1,5 @@
 import './FigureValue.css'
-import { direction, GLYPHS, show, signed, type Format } from './format.ts'
+import { direction, GLYPHS, show, signed, statusNote, type Format } from './format.ts'
 import type { Figure } from './pass.ts'
 
 /** A figure's value, with a mark when its status is not ok. */
@@ -15,8 +15,7 @@ export function FigureValue({ figure, format }: { figure?: Figure; format: Forma
 
 /** Shows the reason on hover, and on the focus that a tap gives. */
 function StatusMark({ status, reason }: { status: string; reason?: string }) {
-  const word = status[0].toUpperCase() + status.slice(1)
-  const note = reason ? `${word}: ${reason}` : word
+  const note = statusNote(status, reason)
   return (
     <button type="button" className="status-mark" aria-label={note} onClick={(event) => event.currentTarget.focus()}>
       {GLYPHS[status] ?? '?'}

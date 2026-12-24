@@ -61,3 +61,9 @@ export const utcMinute = (time: string) => `${time.slice(0, 16).replace('T', ' '
 
 /** The mark of each status that is not ok. */
 export const GLYPHS: Record<string, string> = { blank: '?', stale: '◷', mismatch: '≠', unreviewed: '!', break: '¦' }
+
+/** What a status mark says: the status word, and why when it is known. */
+export function statusNote(status: string, reason?: string) {
+  const word = status[0].toUpperCase() + status.slice(1)
+  return reason ? `${word}: ${reason}` : word
+}
