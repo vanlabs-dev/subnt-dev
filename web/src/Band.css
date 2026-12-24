@@ -1,0 +1,66 @@
+.band {
+  display: flex;
+  height: 56px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--edge);
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.band h1,
+.band p {
+  margin: 0;
+}
+
+.band .cell {
+  flex: none;
+  align-self: center;
+  padding: 0 16px;
+  border-right: 1px solid var(--rule);
+}
+
+.band .cell:last-child {
+  border-right: 0;
+}
+
+.band h1,
+.band .value {
+  min-height: 22px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.band h1 {
+  font-weight: 600;
+}
+
+.band small {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.band .label {
+  display: flex;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.band .late {
+  padding: 0 4px;
+  background: var(--ink);
+  color: var(--map);
+  font-weight: 600;
+}
+
+/* The band must fit on desktop. Up to 1024 px it scrolls sideways instead. */
+@media (min-width: 1025px) and (max-width: 1279px) {
+  .band .subnets {
+    display: none;
+  }
+}

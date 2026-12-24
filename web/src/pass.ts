@@ -29,6 +29,7 @@ export type Subnet = {
 export type Pass = {
   version?: number
   pass?: { block?: number; time?: string; spec?: number; commit?: string }
+  network?: { tao_usd?: Figure; subnet_limit?: Figure; median_change_7d?: Figure }
   times?: { hourly?: string[]; daily?: string[] }
   subnets?: Subnet[]
 }

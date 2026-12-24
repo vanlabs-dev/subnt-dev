@@ -80,6 +80,7 @@ def test_against_median_is_the_7d_change_less_the_median_change(past, screen):
     # Changes are -10, +20 and +5, so the median is +5.
     values = {n: figure(document, "against_median_7d", n)["value"] for n in after}
     assert values == {1: pytest.approx(-15), 7: pytest.approx(15), 64: pytest.approx(0)}
+    assert document["network"]["median_change_7d"] == {"value": pytest.approx(5), "status": "ok"}
 
 
 @pytest.mark.parametrize(

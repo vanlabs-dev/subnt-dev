@@ -7,6 +7,9 @@ Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
 # show these.
 READ_FIGURES = ("pool_tao", "alpha_price")
 
+# The same for the whole network.
+NETWORK_READS = ("tao_usd", "subnet_limit")
+
 # A Subnet's netuid and registration block.
 Identity = tuple[int, int]
 
@@ -22,8 +25,8 @@ PRECEDENCE: tuple[Status, ...] = get_args(Status)
 
 @dataclass(frozen=True)
 class Figure:
-    # The exact chain integer (rao) for a chain reading, a percentage for a window figure, or
-    # None when blank.
+    # The exact chain integer, such as rao, for a chain reading, a percentage for a window
+    # figure, or None when blank.
     value: int | float | None
     status: Status
     reason: str | None = None
@@ -51,6 +54,8 @@ class Pass:
     spec: int
     commit: str
     origin: Origin
+    # The Network band's figures.
+    network: dict[str, Figure]
     subnets: list[Subnet]
 
 

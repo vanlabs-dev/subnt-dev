@@ -59,6 +59,10 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
             for name, f in s.figures.items()
         ],
     )
+    db.executemany(
+        "INSERT INTO network_figure (figure, block, value, status, reason) VALUES (?, ?, ?, ?, ?)",
+        [(name, taken.block, f.value, f.status, f.reason) for name, f in taken.network.items()],
+    )
     if slot_ms is not None:
         fill_slot(db, slot_ms, taken.block)
 

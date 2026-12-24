@@ -39,6 +39,13 @@ In `web/`:
 npm run lint && npm run build && npm test && npm run check:design
 ```
 
+Then compare the page with its approved screenshots, which needs Docker:
+
+```sh
+npm run screens                          # actual and diff images go to test-results/
+npm run screens -- --update-snapshots    # approve the change, then commit web/screens/
+```
+
 CI runs these on every PR from this repo, plus two checks against `main`. After you commit, in `collector/`:
 
 ```sh
@@ -52,5 +59,5 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts (ADR
 
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
-3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`. A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2.
+3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`. A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2. A figure of the whole network goes under `network`, not in each subnet.
 4. Add it as an optional field in `web/src/pass.ts` and render it.

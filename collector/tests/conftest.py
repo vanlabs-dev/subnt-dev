@@ -192,6 +192,8 @@ class PastChain(wire.Replay):
             return "0x" + (bytes([len(rows) << 2]) + b"".join(rows)).hex()
         if params == [prefix("Timestamp", "Now")]:
             return "0x" + self.time_ms(block).to_bytes(8, "little").hex()
+        if params in ([prefix("SubtensorModule", i)] for i in ("TaoUsdPrice", "SubnetLimit")):
+            return self._recorded(method, [*params, RECORDED_HEAD])
         if params == [prefix("System", "Events")]:
             self.events_read.append(block)
             return self.events.get(block, NO_EVENTS)

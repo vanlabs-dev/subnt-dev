@@ -15,6 +15,9 @@ VERSION = 1
 RAO = 10**9
 FRESH_SECONDS = 60 * 60
 
+# The chain holds these as integers, times 10^9.
+SCALED = (*READ_FIGURES, "tao_usd")
+
 SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
 
@@ -32,6 +35,7 @@ def build(taken: Pass, history: History) -> dict[str, Any]:
             step: [utc_stamp(slot_ms / 1000) for slot_ms in slots]
             for step, slots in history.slots.items()
         },
+        "network": {name: _figure(name, figure) for name, figure in taken.network.items()},
         "subnets": [
             {
                 "netuid": subnet.netuid,
@@ -65,8 +69,9 @@ def mark_stale(document: dict[str, Any], now: float) -> bool:
     outranked = PRECEDENCE[PRECEDENCE.index("stale") + 1 :]
     figures = [
         figure
-        for subnet in document["subnets"]
-        for figure in subnet["figures"].values()
+        # A pass JSON from before the network figures is not damaged.
+        for owner in (document.get("network", {}), *(s["figures"] for s in document["subnets"]))
+        for figure in owner.values()
         if figure["status"] in outranked
     ]
     for figure in figures:
@@ -86,5 +91,5 @@ def _series(history: History, step: str, name: str, subnet: Subnet) -> list[floa
 def _figure(name: str, figure: Figure) -> dict[str, Any]:
     if figure.value is None:
         return {"value": None, "status": figure.status, "reason": figure.reason}
-    value = figure.value / RAO if name in READ_FIGURES else figure.value
+    value = figure.value / RAO if name in SCALED else figure.value
     return {"value": value, "status": figure.status}
