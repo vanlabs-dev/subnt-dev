@@ -5,7 +5,7 @@ import { Link } from './Link.tsx'
 import { CONTROLS, HOME, LARGEST, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
 import { AXES, place, quadrantOf, type UpAxis } from './market.ts'
 import type { Subnet } from './pass.ts'
-import { follow, viewUrl } from './url.ts'
+import { follow, setQuery, viewUrl } from './url.ts'
 import './MarketMap.css'
 
 const STEP = 1.6
@@ -21,10 +21,7 @@ function useUpAxis() {
     return isAxis(up) ? up : 'price'
   })
   const pick = (next: UpAxis) => {
-    const url = new URL(location.href)
-    if (next === 'price') url.searchParams.delete('up')
-    else url.searchParams.set('up', next)
-    history.replaceState(null, '', url)
+    setQuery('up', next === 'price' ? undefined : next)
     setAxis(next)
   }
   return [axis, pick] as const

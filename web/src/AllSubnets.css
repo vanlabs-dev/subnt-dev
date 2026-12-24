@@ -1,0 +1,180 @@
+/* The table scrolls inside the window, so that its header and names stay in view. */
+.all {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 320px;
+}
+
+.all-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.table {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  /* A focused name or mark is never under the pinned header. */
+  scroll-padding-top: 60px;
+  border-top: 1px solid var(--edge);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: left;
+}
+
+.table .number {
+  text-align: right;
+}
+
+.table .group,
+.table .first {
+  border-left: 1px solid var(--edge);
+}
+
+.table thead th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 28px;
+  background: var(--panel);
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.table thead .group {
+  color: var(--faint);
+}
+
+/* The second row stays below the first. */
+.table thead .number {
+  top: 28px;
+  height: 32px;
+}
+
+.table thead .number,
+.table thead [rowspan] {
+  border-bottom-color: var(--edge);
+}
+
+.table thead button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.table thead [aria-sort] button,
+.table thead button:hover {
+  color: var(--ink);
+}
+
+/* It keeps its place when empty, so that sorting moves no header. */
+.arrow {
+  display: inline-block;
+  width: 14px;
+}
+
+.table .name {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  width: 260px;
+  max-width: 260px;
+  overflow: hidden;
+  border-right: 1px solid var(--edge);
+  background: var(--map);
+  line-height: 18px;
+  text-overflow: ellipsis;
+}
+
+.table thead .name {
+  z-index: 3;
+  background: var(--panel);
+}
+
+/* A note is above the pinned header and names. */
+.table .note {
+  z-index: 4;
+}
+
+/* Nothing shows below the last row. */
+.table tbody tr:last-child .note {
+  top: auto;
+  bottom: 0;
+  transform: none;
+}
+
+.name a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.name a:hover {
+  text-decoration: underline;
+}
+
+.name small {
+  display: block;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.table .spark {
+  width: 148px;
+}
+
+.table .short {
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  .table th,
+  .table td {
+    padding: 0 6px;
+  }
+
+  .table .name {
+    width: 176px;
+    max-width: 176px;
+  }
+
+  .table .spark {
+    width: 80px;
+  }
+
+  .table .long {
+    display: none;
+  }
+
+  .table .short {
+    display: inline;
+  }
+}

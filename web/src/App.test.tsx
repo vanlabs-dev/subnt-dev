@@ -1,6 +1,6 @@
 // A pass JSON goes in, the rendered page comes out. The figures expected here were decoded by
 // hand from the chain bytes in collector/tests/fixtures/spec-602.json.gz.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import Ajv from 'ajv/dist/2020'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import schema from '../../collector/src/collector/pass.schema.json'
@@ -58,10 +58,10 @@ test('lists every subnet of the pass with its figures', async () => {
   openTable(passJson)
 
   const chutes = await row('Chutes')
-  expect(chutes.getByText('64')).toBeTruthy()
+  expect(chutes.getByText('SN64')).toBeTruthy()
   expect(chutes.getByText('0.05515')).toBeTruthy()
   expect(chutes.getByText('179,119')).toBeTruthy()
-  expect(screen.getAllByRole('row')).toHaveLength(1 + 142)
+  expect(screen.getAllByRole('row')).toHaveLength(2 + 142)
   expect(screen.getByText(/9,787,326/)).toBeTruthy()
 })
 
@@ -151,10 +151,11 @@ test('a missing field renders blank, not an error', async () => {
 
   const cells = async (name: string) =>
     (await row(name)).getAllByRole('cell').map((cell) => cell.textContent)
+  // The chart, then the figures.
   const blanks = (count: number) => Array(count).fill('')
-  expect(await cells('No figures')).toEqual(['7', 'No figures', ...blanks(7)])
-  expect(await cells('No price')).toEqual(['8', 'No price', ...blanks(6), '12'])
-  expect(await cells('9')).toEqual(['9', 'SN9', ...blanks(7)])
+  expect(await cells('No figures')).toEqual(blanks(7))
+  expect(await cells('No price')).toEqual([...blanks(6), '12'])
+  expect(await cells('SN9')).toEqual(blanks(7))
   expect(screen.queryAllByRole('img')).toEqual([])
   expect(document.body.textContent).not.toMatch(/undefined|NaN|null/)
 })
@@ -340,7 +341,7 @@ test('opening a mark moves the focus to Back, which leads to where the viewer wa
   const back = screen.getByRole('link', { name: /Back/ })
   expect(document.activeElement).toBe(back)
   fireEvent.click(back)
-  expect(location.pathname + location.search).toBe('/?up=price')
+  await waitFor(() => expect(location.pathname + location.search).toBe('/?up=price'))
   expect(await mark('Chutes')).toBeTruthy()
 
   // The browser's own back is not a link in the app.

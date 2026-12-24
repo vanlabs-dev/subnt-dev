@@ -9,6 +9,14 @@ export function viewUrl(view?: 'all') {
   return query.size ? `/?${query}` : '/'
 }
 
+/** Sets one part of the query, or removes it, and stays on the page. */
+export function setQuery(name: string, value?: string) {
+  const url = new URL(location.href)
+  if (value === undefined) url.searchParams.delete(name)
+  else url.searchParams.set(name, value)
+  history.replaceState(history.state, '', url)
+}
+
 // Sent when a link in the app has changed the address.
 const FOLLOWED = 'followed'
 
@@ -38,12 +46,23 @@ export function usePage() {
 /** Where Back leads: the page the viewer came from, or the Screener after a cold load. */
 export const backUrl = (): string => history.state?.from ?? '/'
 
+/** A click that neither asks for a new tab nor was refused. */
+const isPlain = ({ defaultPrevented, button, metaKey, ctrlKey, shiftKey, altKey }: MouseEvent) =>
+  !(defaultPrevented || button !== 0 || metaKey || ctrlKey || shiftKey || altKey)
+
 /** Opens a link in the app, unless the click asks for a new tab or was refused. */
 export function follow(event: MouseEvent<HTMLAnchorElement>) {
-  const { button, metaKey, ctrlKey, shiftKey, altKey } = event
-  if (event.defaultPrevented || button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return
+  if (!isPlain(event)) return
   event.preventDefault()
   history.pushState({ from: location.pathname + location.search }, '', event.currentTarget.getAttribute('href'))
   dispatchEvent(new Event(FOLLOWED))
   scrollTo(0, 0)
+}
+
+/** Steps back to the page the viewer came from, as it was. After a cold load it opens the Screener. */
+export function goBack(event: MouseEvent<HTMLAnchorElement>) {
+  if (!history.state?.from) return follow(event)
+  if (!isPlain(event)) return
+  event.preventDefault()
+  history.back()
 }

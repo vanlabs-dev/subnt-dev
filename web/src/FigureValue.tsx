@@ -1,5 +1,5 @@
 import './FigureValue.css'
-import { show, type Format } from './format.ts'
+import { direction, show, signed, type Format } from './format.ts'
 import type { Figure } from './pass.ts'
 
 const GLYPHS: Record<string, string> = { blank: '?', stale: '◷', mismatch: '≠', unreviewed: '!', break: '¦' }
@@ -9,7 +9,7 @@ export function FigureValue({ figure, format }: { figure?: Figure; format: Forma
   const { status, reason } = figure ?? {}
   return (
     <span className="figure">
-      {show(figure, format)}
+      <span className={format === signed ? direction(figure?.value) : undefined}>{show(figure, format)}</span>
       {status && status !== 'ok' && <StatusMark status={status} reason={reason} />}
     </span>
   )
