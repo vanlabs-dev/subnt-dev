@@ -28,7 +28,7 @@ services:
       options: { max-size: 1m, max-file: "2" }
 
   edge:
-    image: subnt-dev-edge:${COMMIT:-dev}
+    image: subnt-dev-edge:${EDGE_COMMIT:-${COMMIT:-dev}}
     build:
       context: .
       dockerfile: edge/Dockerfile

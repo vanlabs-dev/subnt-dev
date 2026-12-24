@@ -1,0 +1,204 @@
+#!/bin/bash
+# Deploys main, and restarts a collector that hangs (ADR 0006). A timer runs it every 5 minutes.
+#
+#   subnt-deploy          deploy the newest commit of main, once its required checks passed
+#   subnt-deploy <sha>    deploy this commit of main now, whatever its checks or `hold` say
+#
+# In /srv/subnt-dev/ it keeps repo/, its clone, and deploy/, its state. A file named `hold` there
+# stops the timer's deploys.
+set -euo pipefail
+
+export SUBNT_ROOT=${SUBNT_ROOT:-/srv/subnt-dev}
+REPO=$SUBNT_ROOT/repo
+STATE=$SUBNT_ROOT/deploy
+LOGS=$SUBNT_ROOT/data/logs
+API=https://api.github.com/repos/vanlabs-dev/subnt-dev
+
+IDLE_SECONDS=600
+HEALTH_SECONDS=300
+# A pass writes the heartbeat before each endpoint only, and one that hangs takes 5 minutes.
+HEARTBEAT_SECONDS=600
+IMAGES_KEPT=3
+
+# The collector owns data/, so root writes there as the collector and follows no link it made.
+as_collector() { setpriv --reuid 10001 --regid 10001 --clear-groups -- "$@"; }
+
+log() {
+  echo "$*"
+  echo "$(date -u +%FT%TZ) $*" | as_collector tee -a "$LOGS/deploy-$(date -u +%F).log" >/dev/null
+}
+
+# The collector writes the same form, and Grokbot reports each line.
+alert() {
+  log "$*"
+  echo "$(date -u +%FT%TZ) $*" | as_collector tee -a "$LOGS/alerts.log" >/dev/null
+}
+
+git() { command git -C "$REPO" "$@"; }
+state() { cat "$STATE/$1" 2>/dev/null || true; }
+
+# The edge image changes only with these, so another commit leaves `edge` and its sessions alone.
+edge_commit() { git log -1 --format=%H "$1" -- edge web collector/src/collector/pass.schema.json; }
+
+compose() {
+  local sha=$1
+  shift
+  COMMIT=$sha EDGE_COMMIT=$(edge_commit "$sha") docker compose -f "$REPO/compose.yaml" "$@"
+}
+
+container() {
+  docker ps -q --filter label=com.docker.compose.project=subnt-dev \
+    --filter "label=com.docker.compose.service=$1"
+}
+
+watch_heartbeat() {
+  local id started beat now
+  id=$(container collector)
+  [ -n "$id" ] || return 0
+  now=$(date +%s)
+  started=$(date -d "$(docker inspect -f '{{.State.StartedAt}}' "$id")" +%s)
+  beat=$(stat -c %Y "$SUBNT_ROOT/data/heartbeat" 2>/dev/null || echo 0)
+  # After a start the file is still that of the run before.
+  if ((now - started > HEARTBEAT_SECONDS && now - beat > HEARTBEAT_SECONDS)); then
+    docker restart "$id" >/dev/null
+    alert "watchdog restart: the collector showed no progress for $((HEARTBEAT_SECONDS / 60)) minutes"
+  fi
+}
+
+# The rules of main name the required checks. On main itself they run as "checks / <name>".
+checks_passed() {
+  local required runs
+  required=$(curl -fsS --max-time 30 "$API/rules/branches/main") &&
+    runs=$(curl -fsS --max-time 30 "$API/commits/$1/check-runs?per_page=100") &&
+    jq -en --argjson rules "$required" --argjson runs "$runs" '
+      [$rules[] | select(.type == "required_status_checks")
+        | .parameters.required_status_checks[]] as $required
+      | ($required | length > 0) and all($required[]; . as $check
+        | [$runs.check_runs[]
+            | select(.name == "checks / \($check.context)" and .app.id == $check.integration_id)]
+        | length > 0 and all(.[]; .conclusion == "success"))' >/dev/null
+}
+
+build() {
+  # An image is there only when its build passed.
+  docker image inspect "subnt-dev-collector:$1" "subnt-dev-edge:$(edge_commit "$1")" \
+    >/dev/null 2>&1 && return
+  compose "$1" build 2>&1 | as_collector tee -a "$LOGS/deploy-$(date -u +%F).log" >/dev/null
+}
+
+wait_for_idle() {
+  local end=$((SECONDS + IDLE_SECONDS))
+  [ -n "$(container collector)" ] || return 0
+  until [ "$(jq -r .idle "$SUBNT_ROOT/data/health.json" 2>/dev/null)" = true ]; do
+    if ((SECONDS >= end)); then
+      log "the collector is still busy, so it stops now"
+      return
+    fi
+    sleep 5
+  done
+}
+
+healthy() {
+  local end=$((SECONDS + HEALTH_SECONDS)) edge
+  while ((SECONDS < end)); do
+    edge=$(container edge)
+    if [ "$(jq -r .commit "$SUBNT_ROOT/data/health.json" 2>/dev/null)" = "$1" ] &&
+      [ -n "$edge" ] &&
+      [ "$(docker inspect -f '{{.State.Health.Status}}' "$edge")" = healthy ]; then
+      return
+    fi
+    sleep 5
+  done
+  return 1
+}
+
+start() {
+  git checkout --quiet --detach "$1" && compose "$1" up -d --no-build --remove-orphans && healthy "$1"
+}
+
+# Keeps the images of this commit and the two deployed before it.
+prune() {
+  local kept sha tag
+  kept=$(printf '%s\n' "$1" "$(state deployed)" | awk 'NF && !seen[$0]++' | head -n "$IMAGES_KEPT")
+  echo "$kept" >"$STATE/deployed"
+  local tags=" "
+  for sha in $kept; do tags+="$sha $(edge_commit "$sha") "; done
+  for tag in $(docker image ls --format '{{.Repository}}:{{.Tag}}' --filter 'reference=subnt-dev-*'); do
+    [[ $tags == *" ${tag#*:} "* ]] || docker image rm "$tag" >/dev/null || true
+  done
+  docker builder prune --force --filter until=168h >/dev/null || true
+  as_collector find "$LOGS" -name 'deploy-*.log' -mtime +30 -delete
+}
+
+deploy() {
+  local sha=$1 current
+  current=$(state current)
+  log "deploy $sha, now ${current:-nothing} runs"
+  if ! git checkout --quiet --detach "$sha" || ! build "$sha"; then
+    [ -z "$current" ] || git checkout --quiet --detach "$current"
+    # The next run tries again, since the network can be the cause. It says so once.
+    if [ "$(state unbuilt)" != "$sha" ]; then
+      echo "$sha" >"$STATE/unbuilt"
+      alert "deploy failed: $sha does not build, nothing changed"
+    fi
+    return 1
+  fi
+  wait_for_idle
+  if start "$sha"; then
+    echo "$sha" >"$STATE/current"
+    log "$sha runs and is healthy"
+    prune "$sha"
+    return
+  fi
+  echo "$sha" >"$STATE/failed"
+  if [ -z "$current" ] || [ "$current" = "$sha" ]; then
+    alert "deploy failed: $sha is not healthy, and there is no other commit to go back to"
+  elif start "$current"; then
+    alert "deploy failed: $sha is not healthy, rolled back to $current"
+  else
+    alert "deploy failed: $sha is not healthy, and neither is $current after the rollback"
+  fi
+  return 1
+}
+
+by_hand() {
+  local sha
+  git fetch --quiet origin main
+  sha=$(git rev-parse --verify --quiet "$1^{commit}") || { echo "$1 is not a commit" >&2; exit 1; }
+  git merge-base --is-ancestor "$sha" origin/main || { echo "$1 is not on main" >&2; exit 1; }
+  if [ "$sha" != "$(git rev-parse origin/main)" ]; then
+    echo "pinned to $sha by hand" >"$SUBNT_ROOT/hold"
+    echo "This is not the newest commit, so $SUBNT_ROOT/hold now stops the timer's deploys."
+  fi
+  deploy "$sha"
+}
+
+by_timer() {
+  local sha current host
+  current=$(state current)
+  # The owner makes the first deploy.
+  [ -n "$current" ] && [ ! -e "$SUBNT_ROOT/hold" ] || return 0
+  git fetch --quiet origin main
+  sha=$(git rev-parse origin/main)
+  [ "$sha" != "$current" ] && [ "$sha" != "$(state failed)" ] || return 0
+  host=$(git rev-parse "$sha:host")
+  if [ "$host" != "$(git rev-parse "$current:host")" ]; then
+    [ "$host" = "$(state held)" ] || alert "host files changed: $sha waits for the owner to install them"
+    echo "$host" >"$STATE/held"
+    return
+  fi
+  checks_passed "$sha" || { echo "the checks of $sha have not passed"; return 0; }
+  deploy "$sha"
+}
+
+mkdir -p "$STATE"
+as_collector mkdir -p "$LOGS"
+exec 9>"$STATE/lock"
+flock --nonblock 9 || { echo "another run is under way" >&2; exit 1; }
+
+if [ $# -gt 0 ]; then
+  by_hand "$1"
+else
+  watch_heartbeat
+  by_timer
+fi

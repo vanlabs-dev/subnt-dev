@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+from datetime import UTC, datetime
 
 import pytest
 
@@ -60,3 +61,23 @@ def test_an_alert_is_one_dated_line_after_the_ones_before(started):
     assert len(lines) == 2
     assert re.fullmatch(f"{stamp} new spec 603 on testnet", lines[0])
     assert re.fullmatch(f"{stamp} gap unfilled after 24 hours", lines[1])
+
+
+def test_alerts_are_kept_for_30_days(started):
+    folder = started()
+    alerts = folder / "alerts.log"
+    alerts.write_text(
+        "2026-11-23T11:59:59Z rollback\n2026-11-23T12:00:00Z new spec\n2026-12-20T00:00:00Z gap\n"
+    )
+    now = datetime(2026, 12, 23, 12, tzinfo=UTC).timestamp()
+    logs.trim_alerts(folder.parent, now)
+    kept = "2026-11-23T12:00:00Z new spec\n2026-12-20T00:00:00Z gap\n"
+    assert alerts.read_text() == kept
+    before = alerts.stat().st_ino
+    logs.trim_alerts(folder.parent, now)
+    assert alerts.stat().st_ino == before
+
+
+def test_no_alerts_need_no_trim(tmp_path):
+    logs.trim_alerts(tmp_path, 0)
+    assert list(tmp_path.iterdir()) == []

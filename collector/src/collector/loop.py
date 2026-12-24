@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import backfill, document, gaps, logos, recompute, specs, store, tags
+from collector import backfill, document, gaps, logos, logs, recompute, specs, store, tags
 from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
@@ -104,6 +104,7 @@ def run_loop(
         specs.watch_tags(db, get_tag_diff)
         while True:
             requests.tidy()
+            logs.trim_alerts(data, now())
             beat()
             carry_out(db)
             # Health stays idle: a deploy may cut this backfill short, and nothing is lost.

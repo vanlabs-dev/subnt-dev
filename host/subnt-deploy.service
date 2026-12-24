@@ -1,0 +1,8 @@
+[Unit]
+Description=Deploy subnt-dev from main, and restart a collector that hangs
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/subnt-deploy

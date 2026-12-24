@@ -27,18 +27,23 @@ def open_store(path: Path) -> closing[sqlite3.Connection]:
     db = sqlite3.connect(path)
     db.execute("PRAGMA journal_mode = WAL")
     db.execute("PRAGMA foreign_keys = ON")
-    _migrate(db)
+    _migrate(db, path.parent / "backup")
     return closing(db)
 
 
-def _migrate(db: sqlite3.Connection) -> None:
+def _migrate(db: sqlite3.Connection, backup: Path) -> None:
     """Apply each migration above `user_version`, in one transaction each."""
     applied = db.execute("PRAGMA user_version").fetchone()[0]
-    scripts = [f for f in files("collector.migrations").iterdir() if f.name.endswith(".sql")]
-    for script in sorted(scripts, key=lambda f: f.name):
-        number = int(script.name.split("_")[0])
-        if number <= applied:
-            continue
+    scripts = {
+        int(f.name.split("_")[0]): f
+        for f in files("collector.migrations").iterdir()
+        if f.name.endswith(".sql")
+    }
+    due = sorted(number for number in scripts if number > applied)
+    if due and applied:
+        _snapshot(db, backup)
+    for number in due:
+        script = scripts[number]
         try:
             db.executescript(
                 f"BEGIN;\n{script.read_text()}\nPRAGMA user_version = {number};\nCOMMIT;"
@@ -46,6 +51,15 @@ def _migrate(db: sqlite3.Connection) -> None:
         except sqlite3.Error:
             db.rollback()
             raise
+
+
+def _snapshot(db: sqlite3.Connection, backup: Path) -> None:
+    """Copy the store as it is, in place of the last copy. The owner restores one by hand."""
+    backup.mkdir(exist_ok=True)
+    partial = backup / "store.sqlite3.tmp"
+    partial.unlink(missing_ok=True)
+    db.execute("VACUUM INTO ?", (str(partial),))
+    partial.replace(backup / "store.sqlite3")
 
 
 def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
