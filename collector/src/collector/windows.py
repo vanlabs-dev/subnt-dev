@@ -34,8 +34,11 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
     for name, days in CHANGE_DAYS.items():
         start = taken.time_ms - days * DAY_MS
         before = store.values_near(db, "alpha_price", start, REACH_MS)
+        premiums = store.values_near(db, "long_held_premium", start, REACH_MS)
         for subnet in taken.subnets:
-            subnet.figures[name] = _change(subnet, before, days)
+            change = _change(subnet, before, days)
+            subnet.figures[name] = change
+            subnet.figures[f"{name}_longs_out"] = _longs_out(subnet, change, premiums, days)
 
     changes = [s.figures["change_7d"] for s in taken.subnets]
     known = [change.value for change in changes if change.value is not None]
@@ -89,6 +92,21 @@ def _change(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Fi
     if not then:
         return _blank(f"There is no alpha price from {days} days ago.")
     return Figure((now / then - 1) * 100, "ok")
+
+
+def _longs_out(
+    subnet: Subnet, change: Figure, premiums: dict[Identity, float | None], days: int
+) -> Figure:
+    """The same change of the Longs-out price, so the longs are out at both ends."""
+    now, then = subnet.figures["long_held_premium"].value, premiums.get(subnet.identity)
+    if change.value is None:
+        return change
+    if now is None:
+        return _blank("The Long-held premium is blank.")
+    if then is None:
+        return _blank(f"There is no Long-held premium from {days} days ago.")
+    grown = (1 + change.value / 100) * (100 - now) / (100 - then)
+    return Figure((grown - 1) * 100, "ok")
 
 
 def _drawdown(subnet: Subnet, past, complete: bool) -> Figure:

@@ -64,7 +64,7 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 - **Up to 1024 px wide, the screener uses the sheet layout: the map fills the width and the rail is a bottom sheet.** Above 1024 the rail sits on the right. A phone gets the phone layout instead (see Phone layout).
   Why (*inferred*): beside a 384 px rail, a tablet's map got about 410 px and its text collided.
   <!-- 2026-12-23: owner picked "Sheet up to 1024" over a narrower rail. -->
-- **The network band never runs off the right edge on desktop.** Below 1600 px it drops Last change, which the Changes tab carries. Below 1280 px it also drops Gates and Subnets. On the sheet layout it scrolls sideways.
+- **The network band never runs off the right edge on desktop.** Below 1600 px it drops Last change, which the Changes tab carries. Below 1440 px it also drops Lending term and Long rate, and below 1280 px Gates and Subnets. On the sheet layout it scrolls sideways.
   Why (*inferred*): a cut-off cell reads as broken.
   <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
 - **The up-axis picker has its own strip above the map on every width.**

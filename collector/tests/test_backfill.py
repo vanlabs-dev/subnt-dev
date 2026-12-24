@@ -1,7 +1,6 @@
 """The collector starts on an empty store, against a chain with a past. Its store comes out."""
 
 import json
-import time
 from datetime import UTC, datetime
 
 import pytest
@@ -58,7 +57,7 @@ def two_days(monkeypatch):
 
 def test_interrupted_backfill_resumes_without_reading_stored_passes_again(past, two_days, tmp_path):
     def stop_in_the_tenth(url, method, params):
-        if len(past.passes_read) == 9 and method == "state_queryStorageAt":
+        if len(past.passes_read) == 9 and method == "chain_getHeader":
             raise Stopped
 
     past.on_request = stop_in_the_tenth
@@ -194,7 +193,8 @@ def test_backfilled_pass_stores_the_readings_a_live_pass_would(past, two_days, t
         tmp_path,
         "SELECT registered_at, name, figure, value, f.status, spec, origin FROM figure f"
         " JOIN subnet_pass USING (netuid, registered_at, block) JOIN pass USING (block)"
-        f" WHERE netuid = 64 AND time_ms = {at} ORDER BY figure",
+        f" WHERE netuid = 64 AND time_ms = {at} AND figure IN ('alpha_price', 'pool_tao')"
+        " ORDER BY figure",
     ) == [
         (4531295, "Chutes", "alpha_price", price, "ok", 602, "backfilled"),
         (4531295, "Chutes", "pool_tao", price * 1000, "ok", 602, "backfilled"),
@@ -202,12 +202,11 @@ def test_backfilled_pass_stores_the_readings_a_live_pass_would(past, two_days, t
 
 
 def test_archive_calls_are_paced(past, two_days, tmp_path, monkeypatch):
-    monkeypatch.setattr("collector.backfill.CALL_SECONDS", 0.004)
-    sent = []
-    past.on_request = lambda *_: sent.append(time.monotonic())
+    monkeypatch.setattr("collector.chain.CALL_SECONDS", 0.004)
 
     start(past, tmp_path, "2026-12-23T19:12:00")
 
+    sent = past.sent_at
     assert len(sent) > 100
     assert min(b - a for a, b in zip(sent, sent[1:], strict=False)) > 0.0035
 

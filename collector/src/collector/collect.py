@@ -9,11 +9,13 @@ from pathlib import Path
 from typing import Any
 
 from bittensor._transport import SubstrateConnection
+from bittensor._transport.rpc import _default_connect
 
-from collector import document, events, store, windows
-from collector.chain import ENDPOINTS, ReadFailure, Readings, read_block
+from collector import document, events, leverage, store, windows
+from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
 from collector.files import replace_file
 from collector.model import NETWORK_READS, READ_FIGURES, BlockEvents, Figure, Origin, Pass, Subnet
+from collector.readings import Blank, ReadFailure, Readings, SubnetReadings
 
 log = logging.getLogger(__name__)
 
@@ -77,11 +79,16 @@ def _read_pass(
 async def _try_endpoint(
     endpoint: str, commit: str, previous: int | None, connect_factory, beat, now
 ) -> tuple[Pass, BlockEvents]:
+    connect = connect_factory or _default_connect
     async with (
         asyncio.timeout(ENDPOINT_SECONDS) as limit,
-        SubstrateConnection(endpoint, connect_factory=connect_factory) as connection,
+        SubstrateConnection(
+            endpoint, connect_factory=paced(connect) if endpoint in ARCHIVES else connect
+        ) as connection,
     ):
-        readings = await read_block(connection, await connection.get_chain_finalised_head())
+        readings = await read_block(
+            connection, await connection.get_chain_finalised_head(), live=True
+        )
         taken = assemble(readings, commit, "live")
         if document.is_old(taken.time_ms / 1000, now()):
             raise PassFailed(f"its finalized head, block {taken.block}, is over an hour old")
@@ -127,7 +134,7 @@ def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
                 netuid,
                 registered_at[netuid],
                 _name(readings, netuid),
-                {figure: _read_figure(readings, figure, netuid) for figure in READ_FIGURES},
+                _figures(SubnetReadings(readings, netuid), origin),
             )
         )
     return Pass(
@@ -137,7 +144,7 @@ def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
         readings.spec,
         commit,
         origin,
-        {figure: _network_figure(readings, figure) for figure in NETWORK_READS},
+        _network_figures(readings, origin),
         subnets,
     )
 
@@ -157,17 +164,24 @@ def _name(readings: Readings, netuid: int) -> str | None:
     return names.get(netuid, "").strip() or None
 
 
-def _network_figure(readings: Readings, name: str) -> Figure:
-    result = readings.results[name]
-    if isinstance(result, ReadFailure):
-        return Figure(None, "blank", "The chain read failed.")
-    return Figure(result, "ok")
+def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:
+    """The figures that come from this block alone. windows.py adds the others."""
+    formulas = leverage.FORMULAS | (leverage.LIVE_FORMULAS if origin == "live" else {})
+    return {name: _figure(lambda name=name: subnet[name]) for name in READ_FIGURES} | {
+        name: _figure(lambda formula=formula: formula(subnet)) for name, formula in formulas.items()
+    }
 
 
-def _read_figure(readings: Readings, name: str, netuid: int) -> Figure:
-    result = readings.results[name]
-    if isinstance(result, ReadFailure):
-        return Figure(None, "blank", "The chain read failed.")
-    if netuid not in result:
-        return Figure(None, "blank", "The chain has no value for this subnet.")
-    return Figure(result[netuid], "ok")
+def _network_figures(readings: Readings, origin: Origin) -> dict[str, Figure]:
+    figures = {name: _figure(lambda name=name: readings.whole(name)) for name in NETWORK_READS}
+    if origin == "live":
+        for name, (read, value) in leverage.NETWORK.items():
+            figures[name] = _figure(lambda read=read, value=value: value(readings.whole(read)))
+    return figures
+
+
+def _figure(formula: Callable[[], float]) -> Figure:
+    try:
+        return Figure(formula(), "ok")
+    except Blank as blank:
+        return Figure(None, "blank", str(blank))

@@ -6,12 +6,12 @@ import type { Subnet } from './pass.ts'
 import { SubnetView } from './SubnetView.tsx'
 
 vi.mock(import('./columns.ts'), async (load) => {
-  const { COLUMNS, groupsIn } = await load()
+  const { COLUMNS, TABLE_COLUMNS, groupsIn } = await load()
   const { signed } = await import('./format.ts')
   const flow = { name: 'net_flow_7d', label: 'Net flow 7d', short: 'Flow 7d', group: 'Flow', format: signed, help: '' } as const
-  // The list itself grows, since `groupsIn` reads it.
   COLUMNS.push(flow)
-  return { COLUMNS, groupsIn }
+  TABLE_COLUMNS.push(flow)
+  return { COLUMNS, TABLE_COLUMNS, groupsIn }
 })
 
 const ok = (value: number | null) => ({ value, status: value === null ? 'blank' : 'ok' })
@@ -95,4 +95,16 @@ test('a declared figure shows in the Subnet view too', () => {
 
   expect(screen.getByRole('heading', { name: 'Flow' })).toBeTruthy()
   expect(screen.getByText('Net flow 7d').nextElementSibling?.textContent).toBe('+3.0%')
+})
+
+test('a figure for the Subnet view alone is no column', () => {
+  const lent = subnets.map((one) => ({ ...one, figures: { ...one.figures, open_shorts: ok(2), short_rate: ok(51.5) } }))
+  render(<AllSubnets subnets={lent} opened />)
+  fireEvent.click(screen.getByRole('radio', { name: 'Lending' }))
+  expect(screen.getByRole('button', { name: 'Open shorts' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Short rate/ })).toBeNull()
+
+  cleanup()
+  render(<SubnetView pass={{ subnets: lent }} netuid={1} opened={false} now={0} />)
+  expect(screen.getByText('Short rate, a year').nextElementSibling?.textContent).toBe('51.5%')
 })

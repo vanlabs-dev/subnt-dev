@@ -11,6 +11,9 @@ export const dollars: Format = (n) => (n === undefined ? '' : `$${n.toFixed(2)}`
 
 export const percent: Format = (n) => (n === undefined ? '' : `${n.toFixed(1)}%`)
 
+/** A setting of the chain, with no more digits than it has. */
+export const plain: Format = (n) => n?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? ''
+
 /** The way a percentage moved, as its text shows it: a move that rounds to zero has no direction. */
 export const direction = (n?: number | null) => {
   const rounded = Number((n ?? 0).toFixed(1))

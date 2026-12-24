@@ -180,7 +180,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           </dd>
         </div>
       </dl>
-      {groupsIn(pass.subnets ?? []).map((group) => (
+      {groupsIn(COLUMNS, pass.subnets ?? []).map((group) => (
         <section key={group}>
           <h3>{group}</h3>
           <dl>

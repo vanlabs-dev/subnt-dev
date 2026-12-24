@@ -3,46 +3,10 @@
 Prices are set per block, so every expected value is worked out by hand from the test's own prices.
 """
 
-import json
-import sqlite3
-from contextlib import closing
-from types import SimpleNamespace
-
 import pytest
-from conftest import ms, subnet
+from conftest import SCREEN_AT, figure, ms, subnet
 
-from collector import backfill
-from collector.collect import run_pass
 from collector.model import DAY_MS, HOUR_MS
-from collector.store import open_store
-
-NOW = ms("2026-12-23T19:00:00")
-
-
-@pytest.fixture
-def screen(past, tmp_path):
-    """Fill the store with 90 days, then take live passes on it."""
-
-    def fill() -> None:
-        now = NOW / 1000 + 15 * 60
-        with open_store(tmp_path / "store.sqlite3") as db:
-            backfill.run(db, "abc", now + 600, lambda: None, lambda: now, past.connect)
-
-    def lose(start: str, stop: str) -> None:
-        """Take the passes of a stretch of time out of the store."""
-        with closing(sqlite3.connect(tmp_path / "store.sqlite3")) as db:
-            db.execute("PRAGMA foreign_keys = ON")
-            db.execute("DELETE FROM pass WHERE time_ms BETWEEN ? AND ?", (ms(start), ms(stop)))
-            db.commit()
-
-    def live() -> dict:
-        """The pass JSON of the 19:00 pass. Its block is from 18:59:24."""
-        past.clock.now = NOW / 1000
-        with open_store(tmp_path / "store.sqlite3") as db:
-            run_pass(db, tmp_path, "abc", connect_factory=past.connect, now=lambda: past.clock.now)
-        return json.loads((tmp_path / "pass.json").read_text())
-
-    return SimpleNamespace(fill=fill, lose=lose, live=live, data=tmp_path)
 
 
 def steps(*changes: tuple[str, int]):
@@ -52,10 +16,6 @@ def steps(*changes: tuple[str, int]):
         return next(value for time, value in changes if time_ms >= ms(time))
 
     return price
-
-
-def figure(document: dict, name: str, netuid: int = 64) -> dict:
-    return subnet(document, netuid)["figures"][name]
 
 
 def test_changes_compare_the_price_with_7_and_30_days_ago(past, screen):
@@ -73,7 +33,7 @@ def test_changes_compare_the_price_with_7_and_30_days_ago(past, screen):
 
 def test_against_median_is_the_7d_change_less_the_median_change(past, screen):
     after = {1: 90, 7: 120, 64: 105}
-    past.price = lambda netuid, t: after[netuid] if t > NOW - DAY_MS else 100
+    past.price = lambda netuid, t: after[netuid] if t > SCREEN_AT - DAY_MS else 100
     screen.fill()
     document = screen.live()
 
@@ -209,7 +169,7 @@ def test_subnet_registered_today_has_no_daily_price(past, screen):
 
 
 def test_series_hold_7_days_hourly_and_90_days_daily(past, screen):
-    past.price = lambda netuid, t: netuid * 10**6 + (NOW - t) // HOUR_MS * 1000
+    past.price = lambda netuid, t: netuid * 10**6 + (SCREEN_AT - t) // HOUR_MS * 1000
     screen.fill()
     screen.lose("2026-12-20T04:30:00", "2026-12-20T05:30:00")
     document = screen.live()

@@ -75,6 +75,10 @@ test('the band shows the pass and the network figures', async () => {
   expect((await cell('Spec')).textContent).toBe('Spec602')
   expect((await cell('TAO price')).textContent).toBe('TAO price$167.14')
   expect((await cell('Median 7d change')).textContent).toBe('Median 7d change−2.3%')
+  expect((await cell('Short cap')).textContent).toBe('Short cap20% on')
+  expect((await cell('Long cap')).textContent).toBe('Long cap10% on')
+  expect((await cell('Lending term')).textContent).toBe('Lending term365 days')
+  expect((await cell('Long rate')).textContent).toBe('Long rate18% a year')
   expect((await cell('Subnets')).textContent).toBe('Subnets142 of 160')
   expect(screen.getByText('2026-12-23 18:59 UTC')).toBeTruthy()
   expect(screen.getByText('12 min ago')).toBeTruthy()
@@ -91,6 +95,16 @@ test('a band cell with no figure stays, blank, and says why when it knows', asyn
   expect((await cell('Spec')).textContent).toBe('Spec')
   expect((await cell('Subnets')).textContent).toBe('Subnets0')
   expect(screen.queryByText('Late')).toBeNull()
+})
+
+test('the band says that a lending switch is off, and when the two terms differ', async () => {
+  const ok = (value: number) => ({ value, status: 'ok' })
+  serve({ network: { short_cap: ok(20), shorts_on: ok(0), short_term: ok(7), long_term: ok(365) } })
+  render(<App />)
+
+  expect((await cell('Short cap')).textContent).toBe('Short cap20% off')
+  expect((await cell('Lending term')).textContent).toBe('Lending term7 days short 365 days long ')
+  expect((await cell('Long cap')).textContent).toBe('Long cap')
 })
 
 test('a band figure that is not ok still shows, with its status word', async () => {
@@ -327,6 +341,11 @@ test('a cold load of /sn/64 shows the subnet and leaves the focus alone', async 
   expect(fact('Registered')).toBe('2024-12-21 block 4,531,295')
   expect(fact('7d change')).toBe('−2.4%')
   expect(fact('Pool TAO')).toBe('179,119')
+  expect(fact('Long-held premium')).toBe('4.7%')
+  expect(fact('7d change, longs out')).toBe('−7.0%')
+  expect(fact('Long cap used')).toBe('23.9%')
+  expect(fact('Short rate, a year')).toBe('29.0%')
+  expect(fact('Largest long holder')).toBe('100.0%')
   expect(document.activeElement).toBe(document.body)
   expect(screen.getByRole('link', { name: /Back/ }).getAttribute('href')).toBe('/')
 })

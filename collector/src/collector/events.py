@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator, Sequence
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 
+from collector.chain import BATCH
 from collector.model import BlockEvents, Event
 from collector.registry import EVENTS, STORED_EVENTS
 
@@ -17,10 +18,6 @@ log = logging.getLogger(__name__)
 
 # Blocks whose hashes are asked for in one call.
 CHUNK = 100
-
-# Blocks in one JSON-RPC batch. OnFinality refuses more, and the OTF archive's work limit refuses
-# large batches after a few.
-BATCH = 4
 
 
 async def read(connection: SubstrateConnection, blocks: range) -> AsyncIterator[BlockEvents]:

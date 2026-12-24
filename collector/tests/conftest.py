@@ -1,6 +1,7 @@
 import asyncio
 import json
 import sqlite3
+import time
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -10,7 +11,7 @@ import pytest
 import xxhash
 from bittensor._transport import SubstrateConnection
 
-from collector import wire
+from collector import backfill, wire
 from collector.collect import run_pass
 from collector.registry import EVENTS as EVENTS_READ
 from collector.registry import READS
@@ -62,8 +63,8 @@ def prefix(container: str, item: str) -> str:
 def undeclared(requests: list[tuple[str, list]]) -> list[str]:
     """What the requests read from chain state that the registry does not declare."""
     declared = [*READS.values(), EVENTS_READ]
-    storage = {prefix(r.container, r.item) for r in declared if r.kind != "view"}
-    views = {f"{r.container}_{r.item}" for r in READS.values() if r.kind == "view"}
+    storage = {prefix(r.container, r.item) for r in declared if "view" not in r.kind}
+    views = {f"{r.container}_{r.item}" for r in READS.values() if "view" in r.kind}
     found = []
     for method, params in requests:
         if method in TRANSPORT or params[:1] == ["Metadata_metadata_at_version"]:
@@ -85,6 +86,12 @@ def metadata_cache(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("BITTENSOR_RUNTIME_CACHE_DIR", str(tmp_path_factory.mktemp("metadata")))
         yield
+
+
+@pytest.fixture(autouse=True)
+def unpaced(monkeypatch):
+    """Take out the wait between two calls to an archive."""
+    monkeypatch.setattr("collector.chain.CALL_SECONDS", 0)
 
 
 @pytest.fixture
@@ -116,6 +123,49 @@ def subnet(document: dict, netuid: int) -> dict:
     return next(s for s in document["subnets"] if s["netuid"] == netuid)
 
 
+def figure(document: dict, name: str, netuid: int = 64) -> dict:
+    return subnet(document, netuid)["figures"][name]
+
+
+# Helpers that damage a recorded response, so the SDK's real decoding runs on it.
+
+
+def storage(chain, item: str, pallet: str = "SubtensorModule") -> "StorageRows":
+    """The recorded raw values of one map."""
+    start = prefix(pallet, item)
+    for request, answer in chain.responses.items():
+        method, params = json.loads(request)
+        if method == "state_queryStorageAt" and params[0][0].startswith(start):
+            return StorageRows(answer["result"][0]["changes"])
+    raise AssertionError(f"{item} is not in the fixture")
+
+
+class StorageRows:
+    def __init__(self, rows: list[list]):
+        self.rows = rows
+
+    def drop(self, netuid: int) -> None:
+        self.rows.remove(self._row(netuid))
+
+    def truncate(self, netuid: int) -> None:
+        row = self._row(netuid)
+        row[1] = row[1][:6]
+
+    def set(self, netuid: int, value: int) -> None:
+        self._row(netuid)[1] = "0x" + value.to_bytes(8, "little").hex()
+
+    def _row(self, netuid: int) -> list:
+        return next(r for r in self.rows if r[0].endswith(netuid.to_bytes(2, "little").hex()))
+
+
+def answer_to(chain, method: str, *first_params: str | None) -> dict:
+    for request, answer in chain.responses.items():
+        name, params = json.loads(request)
+        if name == method and tuple(params[: len(first_params)] or [None]) == first_params:
+            return answer
+    raise AssertionError(f"{method} {first_params} is not in the fixture")
+
+
 HANG = {"hang": True}  # What `on_request` returns for a request that never gets an answer.
 
 HEAD_LAG_MS = 36_000  # Finality runs about three blocks behind the clock.
@@ -125,7 +175,8 @@ class PastChain(wire.Replay):
     """A chain with a past, for three subnets: every block has a time, a price and a pool.
 
     The bytes are the recorded ones, cut to the three subnets. The price view, the pool, the
-    registration block and the block time are encoded here, so each block can have its own.
+    registration block, the block time and the Buying longs are encoded here, so each block can have
+    its own. No short is open.
     """
 
     NETUIDS = (1, 7, 64)
@@ -134,6 +185,8 @@ class PastChain(wire.Replay):
         super().__init__({})
         self.clock = clock
         self.price = lambda netuid, time_ms: netuid * 10**6
+        # The part of a pool's TAO that one Buying long has lifted. None has by default.
+        self.lifted = lambda netuid, time_ms: 0
         # A block, or a function from the block of the read to one.
         self.registered_at = {1: 1497824, 7: 9568319, 64: 4531295}
         # Block numbers after which the chain stood still, with for how long in ms.
@@ -144,6 +197,8 @@ class PastChain(wire.Replay):
         # The first block that spec 602 runs. The blocks before it run spec 492.
         self.upgraded_at = 0
         self.dials: list[str] = []
+        # When each message was sent. A batch is one.
+        self.sent_at: list[float] = []
         self.passes_read: list[int] = []
         self.on_request = lambda url, method, params: None
 
@@ -183,7 +238,8 @@ class PastChain(wire.Replay):
 
     def _state(self, method: str, params: list, block: int):
         if method == "state_call":
-            assert params[0] == "SwapRuntimeApi_current_alpha_price_all"
+            if params[0] != "SwapRuntimeApi_current_alpha_price_all":
+                return self._recorded(method, [*params, RECORDED_HEAD])
             self.passes_read.append(self.time_ms(block))
             rows = [
                 n.to_bytes(2, "little") + self.price(n, self.time_ms(block)).to_bytes(8, "little")
@@ -192,14 +248,18 @@ class PastChain(wire.Replay):
             return "0x" + (bytes([len(rows) << 2]) + b"".join(rows)).hex()
         if params == [prefix("Timestamp", "Now")]:
             return "0x" + self.time_ms(block).to_bytes(8, "little").hex()
-        if params in ([prefix("SubtensorModule", i)] for i in ("TaoUsdPrice", "SubnetLimit")):
-            return self._recorded(method, [*params, RECORDED_HEAD])
         if params == [prefix("System", "Events")]:
             self.events_read.append(block)
             return self.events.get(block, NO_EVENTS)
-        head = RECORDED_HEAD
+        if method == "state_getStorageAt":
+            return self._recorded(method, [*params, RECORDED_HEAD])
         if method == "state_getKeysPaged":
-            return [k for k in self._recorded(method, [*params, head]) if self._ours(k)]
+            if params[0] == LONGS:
+                at = self.time_ms(block)
+                return [LONG_KEYS[n] for n in self.NETUIDS if self.lifted(n, at)]
+            if params[0] == SHORTS:
+                return []
+            return [k for k in self._recorded(method, [*params, RECORDED_HEAD]) if self._ours(k)]
         assert method == "state_queryStorageAt"
         rows = [[key, self._value(key, block)] for key in params[0]]
         return [{"block": self._hash(block), "changes": rows}]
@@ -210,9 +270,16 @@ class PastChain(wire.Replay):
             at = self.registered_at[netuid]
             return "0x" + (at(block) if callable(at) else at).to_bytes(8, "little").hex()
         if key.startswith(prefix("SubtensorModule", "SubnetTAO")):
-            pool = self.price(netuid, self.time_ms(block)) * 1000
-            return "0x" + pool.to_bytes(8, "little").hex()
+            return "0x" + self._pool_tao(netuid, block).to_bytes(8, "little").hex()
+        if key.startswith(LONGS):
+            netuid = int.from_bytes(bytes.fromhex(key[66:70]), "little")
+            lifted = self.lifted(netuid, self.time_ms(block))
+            row = [round(lifted * self._pool_tao(netuid, block)), 0, 2**62]
+            return "0x" + b"".join(n.to_bytes(8, "little") for n in row).hex() + LONG_REST
         return RECORDED_VALUES[key]
+
+    def _pool_tao(self, netuid: int, block: int) -> int:
+        return self.price(netuid, self.time_ms(block)) * 1000
 
     def _ours(self, key: str) -> bool:
         return int.from_bytes(bytes.fromhex(key[-4:]), "little") in self.NETUIDS
@@ -232,6 +299,7 @@ class PastSocket:
         self.queue: asyncio.Queue[str] = asyncio.Queue()
 
     async def send(self, message: str) -> None:
+        self.chain.sent_at.append(time.monotonic())
         answers = [self._answer(frame) for frame in wire.frames(message)]
         if HANG not in answers:
             await self.queue.put(wire.reply(message, answers))
@@ -261,11 +329,51 @@ RECORDED_VALUES = {
     for key, value in answer["result"][0]["changes"]
 }
 
+LONGS = prefix("Lending", "BuyLongPositions")
+SHORTS = prefix("Lending", "Positions")
+
+# The key of a recorded Buying long, moved to each subnet, and its bytes after the three amounts.
+_long_key, _long = next((key, row) for key, row in RECORDED_VALUES.items() if key.startswith(LONGS))
+LONG_KEYS = {
+    netuid: LONGS + netuid.to_bytes(2, "little").hex() + _long_key[70:]
+    for netuid in PastChain.NETUIDS
+}
+LONG_REST = _long[50:]
+
 
 @pytest.fixture
-def past(monkeypatch):
+def past():
     """A simulated clock and a chain with a past. Every read is checked at the end."""
-    monkeypatch.setattr("collector.backfill.CALL_SECONDS", 0)
     chain = PastChain(SimpleNamespace(now=float(RECORDED_AT + HEAD_LAG_MS / 1000)))
     yield chain
     assert undeclared(chain.requests) == []
+
+
+# The slot of the live pass that `screen` takes.
+SCREEN_AT = ms("2026-12-23T19:00:00")
+
+
+@pytest.fixture
+def screen(past, tmp_path):
+    """Fill the store with 90 days, then take live passes on it."""
+
+    def fill() -> None:
+        now = SCREEN_AT / 1000 + 15 * 60
+        with open_store(tmp_path / "store.sqlite3") as db:
+            backfill.run(db, "abc", now + 600, lambda: None, lambda: now, past.connect)
+
+    def lose(start: str, stop: str) -> None:
+        """Take the passes of a stretch of time out of the store."""
+        with closing(sqlite3.connect(tmp_path / "store.sqlite3")) as db:
+            db.execute("PRAGMA foreign_keys = ON")
+            db.execute("DELETE FROM pass WHERE time_ms BETWEEN ? AND ?", (ms(start), ms(stop)))
+            db.commit()
+
+    def live() -> dict:
+        """The pass JSON of the 19:00 pass. Its block is from 18:59:24."""
+        past.clock.now = SCREEN_AT / 1000
+        with open_store(tmp_path / "store.sqlite3") as db:
+            run_pass(db, tmp_path, "abc", connect_factory=past.connect, now=lambda: past.clock.now)
+        return json.loads((tmp_path / "pass.json").read_text())
+
+    return SimpleNamespace(fill=fill, lose=lose, live=live, data=tmp_path)
