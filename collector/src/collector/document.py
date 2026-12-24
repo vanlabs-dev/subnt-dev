@@ -8,11 +8,10 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from collector.files import utc_stamp
-from collector.model import INPUTS, PRECEDENCE, READ_FIGURES, Figure, Pass, Subnet
+from collector.model import INPUTS, PRECEDENCE, RAO, READ_FIGURES, Figure, Pass, Subnet
 from collector.windows import History
 
 VERSION = 1
-RAO = 10**9
 FRESH_SECONDS = 60 * 60
 
 # The chain holds these as integers, times 10^9.

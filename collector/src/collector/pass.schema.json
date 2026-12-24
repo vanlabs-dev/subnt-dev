@@ -148,6 +148,14 @@
             "net_flow_30d",
             "flow_rank",
             "gate_multiplier",
+            "sell_supply",
+            "chain_buys",
+            "buy_depth",
+            "sell_depth",
+            "prune_rank",
+            "immune",
+            "locked",
+            "unlock_30d",
             "open_shorts",
             "short_cap_used",
             "long_cap_used",
@@ -203,6 +211,38 @@
             },
             "gate_multiplier": {
               "description": "The share of its price-based emission weight that the subnet keeps after the emission gates, from 0 to 1.",
+              "$ref": "#/$defs/figure"
+            },
+            "sell_supply": {
+              "description": "The alpha that emission puts in hands free to sell in a day, at the spot price, in percent of the pool.",
+              "$ref": "#/$defs/figure"
+            },
+            "chain_buys": {
+              "description": "The TAO that the chain spends on the subnet's alpha in a day, in percent of the pool.",
+              "$ref": "#/$defs/figure"
+            },
+            "buy_depth": {
+              "description": "The TAO a buy needs to move the spot price up 0.5%.",
+              "$ref": "#/$defs/figure"
+            },
+            "sell_depth": {
+              "description": "The TAO a sale takes out when it moves the spot price down 0.5%.",
+              "$ref": "#/$defs/figure"
+            },
+            "prune_rank": {
+              "description": "The place in the queue for deregistration. Rank 1 goes first. Blank while the subnet is Immune.",
+              "$ref": "#/$defs/figure"
+            },
+            "immune": {
+              "description": "1 while the subnet is too young to be deregistered, else 0.",
+              "$ref": "#/$defs/figure"
+            },
+            "locked": {
+              "description": "The locked part of the alpha in circulation, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "unlock_30d": {
+              "description": "The alpha that decaying locks free in the next 30 days, in percent of the alpha in circulation.",
               "$ref": "#/$defs/figure"
             },
             "leverage_out": {

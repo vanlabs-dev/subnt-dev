@@ -10,7 +10,16 @@ from dataclasses import dataclass
 from typing import Any
 
 from collector import flow, store
-from collector.model import DAY_MS, HOUR_MS, READ_FIGURES, Figure, Identity, Pass, Subnet
+from collector.model import (
+    BLOCKS_PER_DAY,
+    DAY_MS,
+    HOUR_MS,
+    READ_FIGURES,
+    Figure,
+    Identity,
+    Pass,
+    Subnet,
+)
 
 WINDOW_DAYS = (7, 30)
 # What a window needs of the pass at its start.
@@ -18,6 +27,8 @@ AT_START = ("alpha_price", "long_held_premium", "pool_tao", "emission_counter", 
 REACH_MS = 6 * HOUR_MS
 
 DRAWDOWN_DAYS = 90
+# The hours of the last 24 that Chain buys need.
+CHAIN_BUYS_LEAST = 12
 SERIES_SLOTS = {"hourly": (HOUR_MS, 7 * 24), "daily": (DAY_MS, DRAWDOWN_DAYS)}
 
 
@@ -61,6 +72,16 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
         subnet.figures["against_median_7d"] = (
             change if change.value is None else Figure(change.value - median, "ok")
         )
+
+    hours = _slots(taken, HOUR_MS, 24)
+    buys = store.values_at_slots(db, "chain_buy", hours)
+    for subnet in taken.subnets:
+        at_slots = buys.get(subnet.identity, {})
+        # This pass is not stored yet.
+        now = subnet.figures["chain_buy"].value
+        if store.nearest_slot(taken) == hours[-1] and now is not None:
+            at_slots[hours[-1]] = now
+        subnet.figures["chain_buys"] = _chain_buys(subnet, list(at_slots.values()))
 
     daily = _slots(taken, DAY_MS, DRAWDOWN_DAYS)
     oldest = store.oldest_slot(db)
@@ -150,6 +171,18 @@ def _net_flow(
     each_block = sum(flow.tax_share(bps) * pools for bps, pools, _ in taxed)
     pool_tax = each_block / sum(passes for *_, passes in taxed) * (taken.block - start)
     return Figure(flow.net_flow(flow.Ends(*then), flow.Ends(*end), pool_tax), "ok")
+
+
+def _chain_buys(subnet: Subnet, spent: list[int]) -> Figure:
+    """What the chain spends in a day, in percent of the pool, from one block of each hour."""
+    pool_tao = subnet.figures["pool_tao"].value
+    if not pool_tao:
+        return _blank("The Pool TAO is blank.")
+    if len(spent) < CHAIN_BUYS_LEAST:
+        return _blank(
+            f"Only {len(spent)} of the last 24 hours have a reading. This needs {CHAIN_BUYS_LEAST}."
+        )
+    return Figure(statistics.mean(spent) * BLOCKS_PER_DAY / pool_tao * 100, "ok")
 
 
 def _drawdown(subnet: Subnet, past, complete: bool) -> Figure:

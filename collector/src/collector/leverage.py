@@ -8,10 +8,8 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from typing import Any, NamedTuple
 
-from collector.model import BLOCKS_PER_DAY, BPS
+from collector.model import BLOCKS_PER_DAY, BPS, WEIGHT_ONE
 from collector.readings import Blank, SubnetReadings
-
-WEIGHT_ONE = 10**18
 
 
 class Long(NamedTuple):

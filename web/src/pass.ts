@@ -39,6 +39,14 @@ export type Subnet = {
     net_flow_30d?: Figure
     flow_rank?: Figure
     gate_multiplier?: Figure
+    sell_supply?: Figure
+    chain_buys?: Figure
+    buy_depth?: Figure
+    sell_depth?: Figure
+    prune_rank?: Figure
+    immune?: Figure
+    locked?: Figure
+    unlock_30d?: Figure
   }
   series?: { hourly?: Series; daily?: Series }
 }

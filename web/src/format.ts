@@ -11,9 +11,14 @@ export const dollars: Format = (n) => (n === undefined ? '' : `$${n.toFixed(2)}`
 
 export const percent: Format = (n) => (n === undefined ? '' : `${n.toFixed(1)}%`)
 
+/** A percentage that is often far below 1. */
+export const finePercent: Format = (n) => (n === undefined ? '' : `${n.toFixed(2)}%`)
+
+export const yesNo: Format = (n) => (n === undefined ? '' : n ? 'Yes' : 'No')
+
 export const share: Format = (n) => n?.toFixed(2) ?? ''
 
-/** A setting of the chain, with no more digits than it has. */
+/** At most two decimals, and none that the value does not need. */
 export const plain: Format = (n) => n?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? ''
 
 /** The way a percentage moved, as its text shows it: a move that rounds to zero has no direction. */

@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from collector import leverage
+from collector import leverage, pressure
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,17 @@ class Read:
     # Read in a live pass only. An archive answers one batch a second, so a backfill of hundreds of
     # passes has no time for it.
     live_only: bool = False
+    # A value that the chain holds no key for until someone sets it. Until then the runtime uses the
+    # default in its metadata, and so does a pass. Without this, a missing key is a failure.
+    can_be_unset: bool = False
+
+
+FIXED_ONE = 2**32
+
+
+def _fixed(rows: dict[int, dict[str, int]]) -> dict[int, float]:
+    """Fixed-point numbers with 32 bits after the point."""
+    return {netuid: row["bits"] / FIXED_ONE for netuid, row in rows.items()}
 
 
 # The first specs with the lending pallet, the pool tax and the flow gate.
@@ -78,6 +89,38 @@ READS: dict[str, Read] = {
         before={},
     ),
     "flow_params": Read("view", "SubnetInfoRuntimeApi", "get_flow_params", live_only=True),
+    # A subnet with either switch off gets no emission.
+    "registration_on": Read("map", "SubtensorModule", "NetworkRegistrationAllowed"),
+    "alpha_on": Read("map", "SubtensorModule", "SubtokenEnabled"),
+    # The TAO the chain spent on each subnet's alpha in this block.
+    "chain_buy": Read("map", "SubtensorModule", "SubnetExcessTao"),
+    # Sell supply. The weights are burn, recycle, owner, validator and miner.
+    "alpha_emission": Read("map", "SubtensorModule", "SubnetAlphaOutEmission", live_only=True),
+    "emission_weights": Read("map", "SubtensorModule", "SubnetEmissionWeights", live_only=True),
+    "gamma_shares": Read("map", "SubtensorModule", "SubnetGammaEmission", live_only=True),
+    "miner_burned": Read("map", "SubtensorModule", "MinerBurned", _fixed, live_only=True),
+    "owner_auto_lock": Read("map", "SubtensorModule", "OwnerCutAutoLockEnabled", live_only=True),
+    # Depth.
+    "swap_fee": Read("map", "Swap", "FeeRate", live_only=True),
+    "default_swap_fee": Read(
+        "value", "Swap", "DefaultFeeRateStore", live_only=True, can_be_unset=True
+    ),
+    # Deregistration.
+    "slow_price": Read("map", "SubtensorModule", "SubnetMovingPrice", _fixed, live_only=True),
+    "immunity_blocks": Read("value", "SubtensorModule", "NetworkImmunityPeriod", live_only=True),
+    # Locks. The two lock maps hold a hotkey, which is dropped here.
+    "lasting_locks": Read(
+        "map", "SubtensorModule", "HotkeyLock", pressure.parse_locks, live_only=True
+    ),
+    "decaying_locks": Read(
+        "map", "SubtensorModule", "DecayingHotkeyLock", pressure.parse_locks, live_only=True
+    ),
+    "unlock_blocks": Read(
+        "value", "SubtensorModule", "UnlockRate", live_only=True, can_be_unset=True
+    ),
+    "alpha_out": Read("map", "SubtensorModule", "SubnetAlphaOut", live_only=True),
+    "protocol_alpha": Read("map", "SubtensorModule", "SubnetProtocolAlpha", live_only=True),
+    "alpha_burned": Read("map", "AlphaAssets", "AlphaBurned", live_only=True),
     "short_params": Read("view", "LendingRuntimeApi", "params", live_only=True),
     "long_params": Read("view", "LendingRuntimeApi", "long_params", live_only=True),
     # How the next short is funded, `Lift` or `Mint`. The view of the short cap depends on it.

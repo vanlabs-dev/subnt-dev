@@ -11,7 +11,7 @@ READ_FIGURES = ("pool_tao", "alpha_price")
 NETWORK_READS = ("tao_usd", "subnet_limit", "pool_tax_bps")
 
 # Stored for the window figures of later passes. The pass JSON leaves these out.
-INPUTS = ("emission_counter", "short_lift", "pool_tax_bps")
+INPUTS = ("emission_counter", "short_lift", "chain_buy", "pool_tax_bps")
 
 # A Subnet's netuid and registration block.
 Identity = tuple[int, int]
@@ -25,6 +25,12 @@ BLOCKS_PER_DAY = 7200
 
 # Hundredths of a percent in a whole.
 BPS = 10_000
+# Rao in one TAO, and in one alpha.
+RAO = 10**9
+# The weights of a pool are parts of this.
+WEIGHT_ONE = 10**18
+
+ROOT_NETUID = 0
 
 # A figure carries the first of these that applies to it.
 PRECEDENCE: tuple[Status, ...] = get_args(Status)

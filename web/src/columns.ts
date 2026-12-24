@@ -1,5 +1,5 @@
 // Every figure of a subnet, declared once: All subnets and the Subnet view both read this list.
-import { percent, price, share, signed, whole, type Format } from './format.ts'
+import { finePercent, percent, plain, price, share, signed, whole, yesNo, type Format } from './format.ts'
 import type { FigureName, Subnet } from './pass.ts'
 
 /** `short` is the table's header on a narrow window. */
@@ -37,6 +37,24 @@ export const COLUMNS: Column[] = [
     help: 'How far the price is below its highest daily price of 90 days',
   },
   { name: 'pool_tao', label: 'Pool TAO', short: 'Pool', group: 'Price', format: whole, help: 'TAO in the pool' },
+  {
+    name: 'buy_depth',
+    label: 'Buy depth, TAO',
+    short: 'Buy depth',
+    group: 'Price',
+    format: plain,
+    help: 'TAO a buy can trade before it moves the price up 0.5%',
+    viewOnly: true,
+  },
+  {
+    name: 'sell_depth',
+    label: 'Sell depth, TAO',
+    short: 'Sell depth',
+    group: 'Price',
+    format: plain,
+    help: 'TAO a sale can take out before it moves the price down 0.5%',
+    viewOnly: true,
+  },
   {
     name: 'long_held_premium',
     label: 'Long-held premium',
@@ -111,6 +129,55 @@ export const COLUMNS: Column[] = [
     group: 'Flow',
     format: share,
     help: 'Share of its price-based emission weight a subnet keeps after the emission gates, 0 to 1',
+  },
+  {
+    name: 'sell_supply',
+    label: 'Sell supply, a day',
+    short: 'Sell supply',
+    group: 'Sell pressure',
+    format: finePercent,
+    help: 'Alpha that emission puts in hands free to sell each day, as a share of the pool',
+  },
+  {
+    name: 'chain_buys',
+    label: 'Chain buys, a day',
+    short: 'Chain buys',
+    group: 'Sell pressure',
+    format: finePercent,
+    help: 'TAO the chain spends buying the alpha each day, as a share of the pool',
+  },
+  {
+    name: 'locked',
+    label: 'Locked',
+    short: 'Locked',
+    group: 'Sell pressure',
+    format: percent,
+    help: 'Share of the alpha in circulation that is locked',
+  },
+  {
+    name: 'unlock_30d',
+    label: '30d unlock',
+    short: 'Unlock 30d',
+    group: 'Sell pressure',
+    format: finePercent,
+    help: 'Alpha that decaying locks free in 30 days, as a share of the alpha in circulation',
+  },
+  {
+    name: 'prune_rank',
+    label: 'Prune rank',
+    short: 'Prune rank',
+    group: 'Risk',
+    format: whole,
+    help: 'Place in the queue for deregistration. 1 goes first',
+    lowFirst: true,
+  },
+  {
+    name: 'immune',
+    label: 'Immune',
+    short: 'Immune',
+    group: 'Risk',
+    format: yesNo,
+    help: 'Too young to be deregistered, so it has no Prune rank',
   },
   {
     name: 'short_cap_used',

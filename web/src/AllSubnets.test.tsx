@@ -100,6 +100,18 @@ test('a figure for the Subnet view alone is no column', () => {
   expect(screen.getByText('Short rate, a year').nextElementSibling?.textContent).toBe('51.5%')
 })
 
+test('Depth shows on the Subnet view alone, and Immune reads as a word', () => {
+  const deep = subnets.map((one) => ({ ...one, figures: { ...one.figures, buy_depth: ok(12.5), immune: ok(1) } }))
+  render(<AllSubnets subnets={deep} opened />)
+  expect(screen.queryByRole('button', { name: /depth/i })).toBeNull()
+  fireEvent.click(screen.getByRole('radio', { name: 'Risk' }))
+  expect(screen.getAllByText('Yes')).toHaveLength(subnets.length)
+
+  cleanup()
+  render(<SubnetView pass={{ subnets: deep }} netuid={1} opened={false} now={0} />)
+  expect(screen.getByText('Buy depth, TAO').nextElementSibling?.textContent).toBe('12.5')
+})
+
 test('a rank sorts from 1, its best', () => {
   const ranked = subnets.map((one, i) => ({ ...one, figures: { ...one.figures, flow_rank: ok([3, 1, 4, 2][i]) } }))
   render(<AllSubnets subnets={ranked} opened />)
