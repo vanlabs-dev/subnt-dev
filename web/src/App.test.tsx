@@ -401,6 +401,7 @@ test.each(['/?up=flow', '/?up=toString'])('%s shows 7d price when the pass has n
 
   expect((await axis('7d price')).checked).toBe(true)
   expect((await axis('Net flow 7d')).disabled).toBe(true)
+  await mark('Chutes')
   expect(marks()).toHaveLength(128)
 })
 

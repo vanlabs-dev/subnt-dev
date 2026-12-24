@@ -82,7 +82,7 @@ export const COLUMNS: Column[] = [
   {
     name: 'net_flow_7d',
     label: 'Net flow 7d',
-    short: 'Flow 7d',
+    short: 'Net 7d',
     group: 'Flow',
     format: signed,
     help: 'TAO that investors moved into or out of the pool over 7 days, as a share of it',
@@ -90,7 +90,7 @@ export const COLUMNS: Column[] = [
   {
     name: 'net_flow_30d',
     label: 'Net flow 30d',
-    short: 'Flow 30d',
+    short: 'Net 30d',
     group: 'Flow',
     format: signed,
     help: 'TAO that investors moved into or out of the pool over 30 days, as a share of it',

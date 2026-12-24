@@ -50,7 +50,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - A **Subnet view** for each subnet, **All subnets** as a table, and a phone layout.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.
-> - **Net flow** over 7 and 30 days, **Flow rank** and **Gate multiplier**. The chain covers 30 days of flow from 2027-01-14.
+> - **Net flow** over 7 and 30 days, **Flow rank** and **Gate multiplier**. Net flow 30d starts on 2027-01-14.
 >
 > Both containers build. Nothing is deployed from this repo yet.
 >
@@ -181,7 +181,7 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([AD
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
    - Set `since` when an older spec lacks the item, and `live_only` when it costs a call for each subnet.
 3. Write its formula in `leverage.py`, or a file like it, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`.
-   - A figure that looks back over stored passes goes in `windows.py`. A reading that only such a figure needs goes in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
+   - A figure that looks back over stored passes goes in `windows.py`. It reads the figures named in `AT_START` from the pass at the window's start. A figure stored only for that is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
 4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.
 

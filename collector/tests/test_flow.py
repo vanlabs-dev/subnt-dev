@@ -1,7 +1,7 @@
 """The flow figures of a recorded block, and Net flow over a past."""
 
 import pytest
-from conftest import SCREEN_AT, answer_to, figure
+from conftest import SCREEN_AT, answer_to, figure, rows
 
 from collector.flow import Ends, net_flow, tax_share
 from collector.model import DAY_MS, INPUTS
@@ -23,6 +23,14 @@ def test_flow_rank_and_gate_multiplier_are_the_chain_gate_view(collect):
     )
     assert document["network"]["price_gate_on"] == {"value": 1, "status": "ok"}
     assert document["network"]["flow_gate_on"] == {"value": 0, "status": "ok"}
+
+
+def test_a_subnet_the_chain_does_not_rank_has_no_flow_rank(collect):
+    assert figure(collect.run(), "flow_rank", 35) == {
+        "value": None,
+        "status": "blank",
+        "reason": "The chain does not rank this subnet.",
+    }
 
 
 def test_failed_gate_view_blanks_its_two_figures(chain, collect):
@@ -84,3 +92,18 @@ def test_inputs_of_later_figures_stay_out_of_the_pass_json(collect):
     document = collect.run()
 
     assert not set(INPUTS) & {*document["network"], *document["subnets"][0]["figures"]}
+
+
+def test_recorded_inputs_of_net_flow_are_stored(collect):
+    """The raw little-endian values of netuid 140: its counter, and its three shorts."""
+    collect.run()
+
+    stored = rows(
+        collect,
+        "SELECT figure, value FROM figure WHERE netuid = 140"
+        " AND figure IN ('emission_counter', 'short_lift') ORDER BY figure",
+    )
+    assert stored == [("emission_counter", 0), ("short_lift", 27677932037)]
+    assert rows(collect, "SELECT value FROM network_figure WHERE figure = 'pool_tax_bps'") == [
+        (1800,)
+    ]

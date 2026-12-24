@@ -8,12 +8,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, NamedTuple
 
-from collector.model import DAY_MS
+from collector.model import BLOCKS_PER_DAY, BPS, DAY_MS
 from collector.readings import Blank, SubnetReadings
 
 ONE = 2**64
-BPS = 10_000
-BLOCKS_PER_YEAR = 2_628_000
+BLOCKS_PER_YEAR = 365 * BLOCKS_PER_DAY
 
 # The chain began to count the TAO that emission put in each pool at spec 506, in this block.
 COUNTER_FROM_MS = int(datetime(2026, 12, 15, 17, 57, 12, tzinfo=UTC).timestamp() * 1000)
@@ -51,6 +50,13 @@ def counted_from(days: int) -> str:
     )
 
 
+def _flow_rank(subnet: SubnetReadings) -> int:
+    # Ranks start at 1. The chain gives 0 to a subnet it does not rank.
+    if rank := subnet["emission_gates"]["flow_rank"]:
+        return rank
+    raise Blank("The chain does not rank this subnet.")
+
+
 def _gate_multiplier(subnet: SubnetReadings) -> float:
     gates = subnet["emission_gates"]
     return gates["price_gate_mult"] / ONE * (gates["flow_gate_mult"] / ONE)
@@ -69,7 +75,7 @@ def _short_lift(subnet: SubnetReadings) -> int:
 
 
 FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "flow_rank": lambda subnet: subnet["emission_gates"]["flow_rank"],
+    "flow_rank": _flow_rank,
     "gate_multiplier": _gate_multiplier,
     # For Net flow at a later pass.
     "emission_counter": _emission_counter,

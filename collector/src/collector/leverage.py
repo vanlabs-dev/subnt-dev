@@ -8,10 +8,9 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from typing import Any, NamedTuple
 
+from collector.model import BLOCKS_PER_DAY, BPS
 from collector.readings import Blank, SubnetReadings
 
-BLOCKS_PER_DAY = 7200
-BPS = 10_000
 WEIGHT_ONE = 10**18
 
 

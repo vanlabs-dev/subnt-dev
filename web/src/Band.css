@@ -70,13 +70,13 @@
 }
 
 @media (min-width: 1025px) and (max-width: 1279px) {
-  .band .wide {
+  .band .from-1280 {
     display: none;
   }
 }
 
 @media (min-width: 1025px) and (max-width: 1439px) {
-  .band .terms {
+  .band .from-1440 {
     display: none;
   }
 }

@@ -116,9 +116,11 @@ async def _new_events(
 def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
     """The pass that one block's readings make. Raises PassFailed when they do not make one."""
     for result in readings.results.values():
-        parts = result.values() if isinstance(result, dict) else [result]
-        for failure in [part for part in parts if isinstance(part, ReadFailure)]:
-            log.warning("read failed at block %d: %s", readings.block, failure.detail)
+        parts = list(result.values()) if isinstance(result, dict) else [result]
+        failed = [part for part in parts if isinstance(part, ReadFailure)]
+        if failed:
+            of = f" ({len(failed)} of {len(parts)} subnets)" if len(parts) > 1 else ""
+            log.warning("read failed at block %d%s: %s", readings.block, of, failed[0].detail)
     added = _required(readings, "added")
     registered_at = _required(readings, "registered_at")
     # A dissolving subnet leaves `added` first and keeps its registration block for a while, so
