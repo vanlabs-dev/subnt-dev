@@ -19,15 +19,17 @@ from collector.registry import READS, Read
 
 PUBLIC_RPC = "wss://entrypoint-finney.opentensor.ai:443"
 
-# In the order a pass tries them. The last two are archives.
+# In the order a pass tries them. All but the first are archives.
 ENDPOINTS = (
     PUBLIC_RPC,
     "wss://archive.chain.opentensor.ai:443",
+    # A Shukuzo node with every block. It also answers SQL, which nothing here needs.
+    "wss://finney.shukuzo.org",
     "wss://bittensor-finney.api.onfinality.io/public-ws",
 )
 ARCHIVES = ENDPOINTS[1:]
 
-# The archives ask for about one call a second. They take a batch as one.
+# The OTF archive and OnFinality ask for about one call a second. They take a batch as one.
 CALL_SECONDS = 1.0
 
 # Requests in one JSON-RPC batch. OnFinality refuses more, and the OTF archive's work limit refuses

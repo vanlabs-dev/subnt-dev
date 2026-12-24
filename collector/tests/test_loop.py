@@ -10,6 +10,7 @@ import pytest
 from conftest import Stopped, subnet
 from jsonschema import Draft202012Validator
 
+from collector.chain import ENDPOINTS
 from collector.document import SCHEMA
 from collector.loop import run_loop
 
@@ -121,7 +122,7 @@ def test_heartbeat_is_fresh_at_each_endpoint_of_a_pass(collector):
     collector.on_connect = lose_endpoint
     collector.run("18:59:55", "19:00:05")
 
-    assert len(collector.dials) == 3
+    assert len(collector.dials) == len(ENDPOINTS)
 
 
 def test_heartbeat_is_fresh_while_waiting(collector):
@@ -226,9 +227,9 @@ def test_figures_turn_stale_while_a_pass_tries_its_endpoints(collector):
     document["pass"]["time"] = "2026-12-23T19:02:00Z"
     (collector.data / "pass.json").write_text(json.dumps(document))
     collector.on_connect = fail_slowly
-    collector.run("19:59:55", "20:15:05")
+    collector.run("19:59:55", "20:20:05")
 
-    assert seen == [{"ok"}, {"stale"}, {"stale"}]
+    assert seen == [{"ok"}] + [{"stale"}] * (len(ENDPOINTS) - 1)
 
 
 @pytest.mark.parametrize(
@@ -251,7 +252,7 @@ def test_clock_step_keeps_passes_on_the_slots(collector, stepped_to, dials):
 def test_endpoint_stuck_on_an_old_head_is_a_failed_endpoint(collector):
     collector.run("19:59:55", "20:00:05")
 
-    assert len(collector.dials) == 3
+    assert len(collector.dials) == len(ENDPOINTS)
     assert not (collector.data / "pass.json").exists()
 
 
