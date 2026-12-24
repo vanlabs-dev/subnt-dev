@@ -144,3 +144,29 @@ jobs:
         env:
           MAIN: ${{ github.event_name == 'push' && github.event.before || github.sha }}
           CHANGED: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # This one also checks out main. When a PR raises `reviewed_spec`, its last step runs the PR's code.
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: collector
+    steps:
+      - name: Skip fork PRs
+        if: github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository
+        working-directory: ${{ github.workspace }}
+        run: echo "::error::Fork PRs get no checks (ADR 0008)" && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.12.5
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run --no-sync python checks/upgrade.py "$MAIN" "$CHANGED"
+        env:
+          MAIN: ${{ github.event_name == 'push' && github.event.before || github.sha }}
+          CHANGED: ${{ github.event.pull_request.head.sha || github.sha }}

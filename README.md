@@ -196,11 +196,12 @@ After you commit, in `collector/`:
 ```sh
 python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed or retyped
 python3 checks/migrations.py main HEAD    # no migration edited, new ones only additive
+uv run python checks/upgrade.py main HEAD # a raised reviewed_spec has a full review
 ```
 
 To build the images, from the repo root: `docker compose build`.
 
-PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([ADR 0008](docs/adr/0008-pr-checks-run-from-main.md)), so an edit to them takes effect after the merge.
+PRs run `main`'s copy of `.github/workflows/checks.yml` and of these scripts ([ADR 0008](docs/adr/0008-pr-checks-run-from-main.md)), so an edit to them takes effect after the merge.
 
 </details>
 
