@@ -6,13 +6,14 @@ from datetime import UTC, datetime
 import pytest
 from conftest import HANG, RECORDED_BLOCK, Stopped, ms, rows
 
+from collector.chain import ARCHIVES
 from collector.collect import run_pass
 from collector.loop import run_loop
 from collector.model import DAY_MS, HOUR_MS
 from collector.store import open_store
 
 ARCHIVE = "wss://archive.chain.opentensor.ai:443"
-ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
+SHUKUZO = "wss://finney.shukuzo.org"
 
 
 def stamp(time_ms: int) -> str:
@@ -140,7 +141,7 @@ def test_failed_archive_hands_the_rest_to_the_next(past, two_days, tmp_path):
     past.on_request = limit_the_first
     start(past, tmp_path, "2026-12-23T19:12:00")
 
-    assert past.dials == [ARCHIVE, ONFINALITY]
+    assert past.dials == [ARCHIVE, SHUKUZO]
     assert rows(tmp_path, "SELECT count(*) FROM slot") == [(25,)]
 
 
@@ -149,7 +150,7 @@ def test_live_pass_keeps_its_slot_while_an_archive_hangs(past, two_days, tmp_pat
     live = []
 
     def hang(url, method, params):
-        if url in (ARCHIVE, ONFINALITY):
+        if url in ARCHIVES:
             if live:
                 raise Stopped
             return HANG
@@ -241,7 +242,7 @@ def test_a_registration_time_that_fails_is_read_from_the_next_archive(past, two_
 
     past.on_request = lose_one
     start(past, tmp_path, "2026-12-23T19:12:00")
-    assert past.dials == [ARCHIVE, ONFINALITY]
+    assert past.dials == [ARCHIVE, SHUKUZO]
     assert registered_times(past, tmp_path)[64] == stamp(past.time_ms(4531295)) + "Z"
 
 

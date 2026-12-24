@@ -188,6 +188,7 @@ def test_endpoint_lost_during_a_pass_fails_the_pass(chain, collect, monkeypatch)
 
 PUBLIC = "wss://entrypoint-finney.opentensor.ai:443"
 ARCHIVE = "wss://archive.chain.opentensor.ai:443"
+SHUKUZO = "wss://finney.shukuzo.org"
 ONFINALITY = "wss://bittensor-finney.api.onfinality.io/public-ws"
 
 
@@ -204,7 +205,7 @@ def test_failed_endpoints_move_the_pass_to_the_next_in_order(chain, collect, mon
     monkeypatch.setattr(chain, "connect", connect)
 
     assert subnet(collect.run(), 64)["name"] == "Chutes"
-    assert dialled == [PUBLIC, ARCHIVE, ONFINALITY]
+    assert dialled == [PUBLIC, ARCHIVE, SHUKUZO, ONFINALITY]
 
 
 def test_silent_endpoint_is_given_up(chain, collect, monkeypatch):
