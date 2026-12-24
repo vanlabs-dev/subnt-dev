@@ -174,11 +174,15 @@ export function PassTime({ time, now }: { time: string; now: number }) {
     <>
       <time dateTime={time}>{utcMinute(time)}</time>
       <span>{ago(age)}</span>
-      {age > LATE_MS && (
-        <strong className="late" title="The newest pass is over 90 minutes old.">
-          Late
-        </strong>
-      )}
+      <Late time={time} now={now} />
     </>
   )
 }
+
+/** Late, when the pass is old. */
+export const Late = ({ time, now }: { time: string; now: number }) =>
+  now - Date.parse(time) > LATE_MS && (
+    <strong className="late" title="The newest pass is over 90 minutes old.">
+      Late
+    </strong>
+  )

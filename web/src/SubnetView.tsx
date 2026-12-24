@@ -9,6 +9,7 @@ import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
 import type { Figure, Pass, Series, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
+import { Share } from './Share.tsx'
 import { Star } from './Star.tsx'
 import './SubnetView.css'
 import { backUrl, goBack } from './url.ts'
@@ -150,6 +151,39 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           <span className="netuid">SN{netuid}</span> {name}
         </h2>
         {!phone && <Star subnet={subnet} />}
+        <Share
+          time={pass.pass?.time}
+          title={
+            <>
+              <span className="netuid">SN{netuid}</span> {name}
+            </>
+          }
+        >
+          <p className="price">
+            <span className="value">
+              {show(figures.alpha_price, price)}
+            </span>{' '}
+            TAO per alpha {doubt(figures.alpha_price)}
+          </p>
+          <LineChart label={`Alpha price, ${period}`} points={prices} height={Math.min(220, Math.max(80, innerHeight - 280))} format={price} {...span} at={undefined} onPoint={() => {}} />
+          <dl>
+            {(['change_7d', 'change_30d'] as const).map((of) => (
+              <div key={of}>
+                <dt>{of === 'change_7d' ? '7d' : '30d'}</dt>
+                <dd className={direction(figures[of]?.value)}>
+                  {show(figures[of], signed)} {doubt(figures[of])}
+                </dd>
+              </div>
+            ))}
+            <div>
+              <dt>Quadrant</dt>
+              <dd>{placed ? quadrantOf(placed) : 'Not placed'}</dd>
+            </div>
+          </dl>
+          <p>
+            Alpha price over {PERIODS[period].days} days {signed(change(period) ?? undefined)}
+          </p>
+        </Share>
       </div>
       <div ref={lead} className="lead">
         <p>
