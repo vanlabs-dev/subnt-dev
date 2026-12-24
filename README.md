@@ -188,9 +188,9 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([AD
 3. Write its formula in `leverage.py`, `flow.py`, `pressure.py` or `owner.py`, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`. One with a chart goes in `CHARTED` too, in `series` in the schema, and in `SubnetView.tsx`.
    - A figure that looks back over stored passes goes in `windows.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
-   - A flag is a yes or no figure. Its rule goes in `FLAGS` in `flags.py`, under `flags` in the schema, in `FlagName` in `web/src/pass.ts` and in `web/src/flags.ts`. It needs no column. A flag that is a **Red signal** also gets a rule in `signals.py`.
+   - A flag is a yes or no figure. Its rule goes in `FLAGS` in `flags.py`, under `flags` in the schema, in `FlagName` in `web/src/pass.ts` and in `web/src/flags.ts`. It needs no column. A flag that is a **Red signal** also gets a rule in `signals.py`. Any other also gets its words in `FLAG_LABELS` in `changes.py`.
    - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. A figure it compares with a day ago goes in `DAY_AGO`. The page needs no change.
-   - A chain setting whose changes the **Change list** shows goes in `PARAMETERS` in `changes.py`, with its words.
+   - A chain setting whose changes the **Change list** shows is a figure of the whole network that also goes in `PARAMETERS` in `changes.py`, with its words. Name it in `INPUTS` when the page does not show it.
 4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.
 
 </details>

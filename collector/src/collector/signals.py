@@ -11,10 +11,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from collector import store
+from collector import outflows, store
 from collector.flags import EMISSION_BURN_ABOVE
 from collector.model import BLOCKS_PER_DAY, DAY_MS, Pass, Signal, SignalKind, Subnet
-from collector.owner import Outflow, read_outflows
+from collector.outflows import Outflow
 from collector.windows import REACH_MS
 
 # A Turning point needs a trend, so a younger subnet gets none.
@@ -125,12 +125,12 @@ def _gate_fell(values: Values) -> str | None:
     return _gate(then, now) if now < GATE_FLOOR <= then else None
 
 
+def is_owner_sold(outflow: Outflow) -> bool:
+    return outflow.reached_pool and round(outflow.pool_share, 6) >= OWNER_SOLD_SHARE
+
+
 def _owner_sold(values: Values) -> str | None:
-    sold = [
-        one
-        for one in values.outflows
-        if one.reached_pool and round(one.pool_share, 6) >= OWNER_SOLD_SHARE
-    ]
+    sold = [one for one in values.outflows if is_owner_sold(one)]
     if not sold:
         return None
     most = max(sold, key=lambda one: one.pool_share)
@@ -261,11 +261,13 @@ def add_signals(db: sqlite3.Connection, taken: Pass) -> None:
     """Add what fired to each subnet of a live pass that is stored with its window figures."""
     held_from = taken.time_ms - OWNER_SOLD_DAYS * DAY_MS
     # A day more, for an outflow that began before.
-    outflows = read_outflows(db, taken, held_from - DAY_MS)
+    recent_outflows = outflows.read(db, taken, held_from - DAY_MS)
     start = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
     before = {name: store.values_in(db, name, start) for name in DAY_AGO}
     for subnet in taken.subnets:
         day_ago = {name: values.get(subnet.identity) for name, values in before.items()}
         days_old = (taken.block - subnet.registered_at) / BLOCKS_PER_DAY
-        recent = [one for one in outflows.get(subnet.identity, []) if one.time_ms >= held_from]
+        recent = [
+            one for one in recent_outflows.get(subnet.identity, []) if one.time_ms >= held_from
+        ]
         subnet.signals.extend(evaluate(Values(subnet, day_ago, recent), days_old))

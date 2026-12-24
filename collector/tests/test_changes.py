@@ -16,7 +16,7 @@ from collector import changes, events, store
 from collector.changes import FIRST, LEVERAGE, REST, Change, ParameterChange
 from collector.flags import FLAGS
 from collector.model import DAY_MS, Figure, LeverageEvent, OwnerEvent, Pass, Subnet
-from collector.owner import Holding, outflows
+from collector.outflows import Holding, find
 from collector.signals import add_signals
 
 NOW = RECORDED_AT * 1000
@@ -111,7 +111,6 @@ def test_without_a_pass_of_a_day_ago_there_is_no_list(passes):
             Change(FIRST, "Owner share rose", "18.0% to 25.0% of emission"),
         ),
         ({"name": "Old"}, {}, Change(REST, "Renamed", "Old to Five")),
-        ({"name": None}, {}, Change(REST, "Renamed", "No name to Five")),
         ({"registered_at": 99}, {}, Change(REST, "Registered")),
         ({}, {"owner_auto_lock": 0}, Change(FIRST, "Owner auto-lock switched off")),
         ({}, {"owner_lock_perpetual": 0}, Change(FIRST, "Owner lock now decays")),
@@ -133,6 +132,7 @@ def test_each_change_of_a_figure(passes, then, now, change):
         ({"emission_off": None}, {"emission_off": 1}),  # It was blank a day ago.
         ({"owner_share": 25.0}, {}),  # The share fell.
         ({"owner_auto_lock": 0}, {}),
+        ({"name": None}, {}),  # Its read may have failed.
         # A decaying lock frees 0.77% in a day, and this one freed 0.8%.
         (
             {"owner_locked_alpha": 100_000, "owner_lock_perpetual": 0},
@@ -155,15 +155,15 @@ def test_a_new_owner_is_a_change_and_its_holdings_do_not_compare(passes):
 @pytest.mark.parametrize(
     ("kind", "pool", "label", "detail"),
     [
-        ("sale", 10_300, "Owner sold", "3.0% of the pool"),
+        ("sale", 10_300, "Owner sale", "3.0% of the pool"),
         # Buyers took it out of the pool again before the next pass.
-        ("sale", 10_000, "Owner sold", "3.0% of the pool"),
+        ("sale", 10_000, "Owner sale", "3.0% of the pool"),
         ("transfer", 10_000, "Owner transfer", "3.0% of the pool"),
         ("transfer", 10_150, "Owner transfer", "3.0% of the pool, sold the same day"),
         ("collateral", 9_900, "Owner opened a Buying long", "3.0% of the pool"),
         ("burn", 10_000, "Owner burn", "3.0% of the pool"),
         # No events, as in a backfilled pass: the pool alone tells.
-        (None, 10_150, "Owner sold", "3.0% of the pool"),
+        (None, 10_150, "Owner sale", "3.0% of the pool"),
         (None, 10_149, "Owner outflow", "3.0% of the pool"),
     ],
 )
@@ -182,12 +182,42 @@ def test_an_owner_outflow_starts_at_2_percent_of_the_pool(passes, left, listed):
     assert bool(passes.list(passes.add(0, owner_alpha=left))) == listed
 
 
+def test_an_outflow_in_many_events_is_typed_by_their_sum(passes):
+    passes.add(24)
+    for hours_ago in (5, 4, 3, 2):
+        passes.event(hours_ago, "sale", 100)
+    passes.event(1, "transfer", 150)
+    # 5.5% of the pool in all: the transfer alone is under 2%.
+    [change] = passes.list(passes.add(0, owner_alpha=450))
+    assert change == Change(FIRST, "Owner sale", "4.0% of the pool")
+
+
+def test_an_outflow_of_two_large_kinds_is_two_entries(passes):
+    passes.add(24)
+    passes.event(17, "transfer", 300)
+    passes.event(2, "burn", 400)
+    assert passes.list(passes.add(0, owner_alpha=300)) == [
+        Change(FIRST, "Owner burn", "4.0% of the pool"),
+        Change(FIRST, "Owner transfer", "3.0% of the pool"),
+    ]
+
+
+def test_an_outflow_that_fires_owner_sold_is_red(passes):
+    passes.add(24)
+    now = passes.add(0, owner_alpha=500, pool_alpha=10_500)
+    assert passes.list(now) == [Change(FIRST, "Owner sold", "5.0% of the pool", True)]
+
+
+def test_every_flag_has_a_label():
+    assert set(changes.FLAG_LABELS) == set(FLAGS)
+
+
 def test_an_outflow_in_parts_counts_as_one(passes):
     passes.add(24)
     for hours_ago, left in ((20, 900), (19, 900), (10, 800)):
         passes.add(hours_ago, owner_alpha=left, pool_alpha=11_000 - left)
     now = passes.add(0, owner_alpha=800, pool_alpha=10_000)
-    assert passes.list(now) == [Change(FIRST, "Owner sold", "2.0% of the pool")]
+    assert passes.list(now) == [Change(FIRST, "Owner sale", "2.0% of the pool")]
 
 
 def test_leverage_of_1_percent_of_the_pool_shows_the_price_move(passes):
@@ -300,10 +330,10 @@ def test_a_sale_by_the_receiver_later_that_day_counts():
         Holding(3, 20 * HOUR_MS, 0, 10_600),
         Holding(4, 40 * HOUR_MS, 0, 12_000),
     ]
-    [outflow] = outflows(held, [])
+    [outflow] = find(held, [])
     assert dataclasses.astuple(outflow) == (10.0, True, HOUR_MS, 1, 2)
     late = [*held[:2], held[2]._replace(time_ms=DAY_MS + 1)]
-    assert not outflows(late, [])[0].reached_pool
+    assert not find(late, [])[0].reached_pool
 
 
 # What the events of real blocks say.
@@ -324,8 +354,8 @@ def read_block(past, raw: str, owners: dict[int, str]) -> list:
 
 def spy(monkeypatch) -> list:
     """Keeps what each block's events decode to."""
-    seen, decode = [], events._decode
-    monkeypatch.setattr(events, "_decode", lambda *args: seen.append(decode(*args)) or seen[-1])
+    seen, decode = [], events.decode
+    monkeypatch.setattr(events, "decode", lambda *args: seen.append(decode(*args)) or seen[-1])
     return seen
 
 
@@ -420,4 +450,25 @@ def record(name: str, fields, module="SubtensorModule") -> dict:
     ],
 )
 def test_what_each_event_says_of_an_owner(records, found):
-    assert [event[2:] for event in events._owner_events(1, records, {5: "owner"})] == found
+    assert [event[2:] for event in events.owner_events(1, records, {5: "owner"})] == found
+
+
+def test_a_short_counts_the_tao_it_lifted_too():
+    def lending(name: str, who: str, **tao: int) -> dict:
+        return record(name, {"who": who, "netuid": 5, **tao}, "Lending")
+
+    records = [
+        lending("ShortLifted", "a", lifted_tao=50),
+        lending("PositionOpened", "a", proceeds=48),
+        lending("ShortLiftReturned", "b", lifted_tao=30),
+        lending("PositionClosed", "b", cost=31),
+        # From before shorts lifted TAO.
+        lending("ShortExpired", "c", tao_spent=7),
+        lending("BuyLongClosed", "a", lifted_tao=20),
+    ]
+    assert events.leverage_moves(records) == [
+        (1, 5, "short_opened", 98),
+        (3, 5, "short_closed", 61),
+        (4, 5, "short_closed", 7),
+        (5, 5, "long_closed", 20),
+    ]

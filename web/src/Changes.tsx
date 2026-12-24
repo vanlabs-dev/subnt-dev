@@ -5,8 +5,8 @@ import './Signals.css'
 /** What changed on one subnet in about 24 hours. */
 export const Changes = ({ changes }: { changes: Change[] }) => (
   <div className="signals">
-    {changes.map(({ label, detail, red }) => (
-      <p key={`${label}${detail}`}>
+    {changes.map(({ label, detail, red }, i) => (
+      <p key={i}>
         <span className={red ? 'red' : 'turn'}>{label}</span>
         {detail && ` ${detail}`}
       </p>

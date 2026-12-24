@@ -4,15 +4,16 @@ The rules are those of the v1 spec, https://github.com/vanlabs-dev/subnt-dev/iss
 """
 
 import sqlite3
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from collector import owner, store
+from collector import outflows, store
 from collector.flags import FLAGS
 from collector.model import BLOCKS_PER_DAY, DAY_MS, Identity, Pass, Subnet
 from collector.pressure import freed
-from collector.signals import RULES
+from collector.signals import RULES, is_owner_sold
 from collector.windows import REACH_MS
 
 OUTFLOW_SHARE = 2
@@ -34,7 +35,7 @@ FLAG_LABELS = {
 } | {name: rule.label for name, rule in RULES.items() if name in FLAGS}
 
 OUTFLOWS = {
-    "sale": "Owner sold",
+    "sale": "Owner sale",
     "transfer": "Owner transfer",
     "collateral": "Owner opened a Buying long",
     "burn": "Owner burn",
@@ -114,7 +115,7 @@ def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
         return ChangeList(last_parameter=last)
     since_ms = store.time_of(db, start)
     before = _Before(db, start)
-    outflows = owner.read_outflows(db, taken, since_ms)
+    found_outflows = outflows.read(db, taken, since_ms)
     owner_events = store.owner_events(db, start)
     leverage = store.leverage_events(db, start)
     days = (taken.block - start) / BLOCKS_PER_DAY
@@ -127,7 +128,7 @@ def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
         events = owner_events.get(subnet.netuid, [])
         found = [
             *_owner_changes(subnet, before, events, days, unlock_blocks),
-            *_outflow(outflows.get(subnet.identity, []), events),
+            *_outflow(found_outflows.get(subnet.identity, []), events),
             *_flags(subnet, before),
             *_leverage(leverage.get(subnet.netuid, [])),
             *_renamed(subnet, before),
@@ -186,23 +187,39 @@ def _owner_changes(
     return found
 
 
-def _outflow(outflows: list[owner.Outflow], events: list) -> list[Change]:
-    """The largest Owner outflow. Its events tell what it was, and the Pool alone does without."""
-    outflow = max(outflows, key=lambda one: one.pool_share, default=None)
+def _outflow(found: list[outflows.Outflow], events: list) -> list[Change]:
+    """The largest Owner outflow, with an entry for each kind that is large by itself.
+
+    Its events tell what it was. Without them the Pool alone tells whether it was sold.
+    """
+    outflow = max(found, key=lambda one: one.pool_share, default=None)
     if outflow is None or round(outflow.pool_share, 6) < OUTFLOW_SHARE:
         return []
-    during = [
-        event
-        for event in events
-        if event.kind != "changed" and outflow.after_block < event.block <= outflow.last_block
-    ]
-    kind = max(during, key=lambda event: event.alpha).kind if during else None
-    if kind is None and outflow.reached_pool:
-        kind = "sale"
-    detail = f"{outflow.pool_share:.1f}% of the pool"
+    alpha: Counter[str] = Counter()
+    for event in events:
+        if event.kind != "changed" and outflow.after_block < event.block <= outflow.last_block:
+            alpha[event.kind] += event.alpha
+    parts = {
+        kind: outflow.pool_share * part / alpha.total()
+        for kind, part in alpha.most_common()
+        if part
+    }
+    large = {kind: share for kind, share in parts.items() if round(share, 6) >= OUTFLOW_SHARE}
+    if not large:
+        kind = "sale" if outflow.reached_pool and not parts else None
+        large = {kind: outflow.pool_share}
+    return [_outflow_entry(kind, share, outflow) for kind, share in large.items()]
+
+
+def _outflow_entry(kind: str | None, share: float, outflow: outflows.Outflow) -> Change:
+    detail = f"{share:.1f}% of the pool"
+    label = OUTFLOWS[kind]
     if kind == "transfer" and outflow.reached_pool:
         detail += ", sold the same day"
-    return [Change(FIRST, OUTFLOWS[kind], detail)]
+    is_red = is_owner_sold(outflow) and kind in ("sale", "transfer")
+    if is_red and kind == "sale":
+        label = RULES["owner_sold"].label
+    return Change(FIRST, label, detail, is_red)
 
 
 def _flags(subnet: Subnet, before: _Before) -> list[Change]:
@@ -232,9 +249,10 @@ def _leverage(events: list) -> list[Change]:
 
 def _renamed(subnet: Subnet, before: _Before) -> list[Change]:
     old = before.names[subnet.identity]
-    if old == subnet.name:
+    # A name is also missing when its read failed.
+    if None in (old, subnet.name) or old == subnet.name:
         return []
-    return [Change(REST, "Renamed", f"{old or 'No name'} to {subnet.name or 'no name'}")]
+    return [Change(REST, "Renamed", f"{old} to {subnet.name}")]
 
 
 def _parameter_changes(db: sqlite3.Connection, taken: Pass) -> list[ParameterChange]:

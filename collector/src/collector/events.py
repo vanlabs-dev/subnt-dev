@@ -20,8 +20,8 @@ log = logging.getLogger(__name__)
 # Blocks whose hashes are asked for in one call.
 CHUNK = 100
 
-# The Lending events that open or close a Buying long or a short, each with the field that holds its
-# size in TAO.
+# The Lending events that open or close a Buying long or a short, each with the field that holds the
+# TAO it moved. For a short that is only a part: see SHORT_LIFTS.
 LEVERAGE_EVENTS = {
     "BuyLongOpened": ("long_opened", "lifted_tao"),
     "BuyLongClosed": ("long_closed", "lifted_tao"),
@@ -32,6 +32,10 @@ LEVERAGE_EVENTS = {
     "ShortDefaulted": ("short_closed", "tao_spent"),
     "ShortExpired": ("short_closed", "tao_spent"),
 }
+
+# The TAO that a short lifts out of the pool is in an event of its own, beside the one above. The
+# size of a short is the two together, as in Open shorts.
+SHORT_LIFTS = {"ShortLifted": "short_opened", "ShortLiftReturned": "short_closed"}
 
 # The coldkey that owns each subnet, by netuid. It is used here and never stored.
 Owners = dict[int, str]
@@ -62,10 +66,10 @@ async def read(
             found = {}
             for block, codec, raw in zip(chunk[part], codecs[part], raws, strict=True):
                 try:
-                    records = _decode(codec, raw)
+                    records = decode(codec, raw)
                     found[block] = [
                         *_gamma(records),
-                        *_owner_events(block, records, owners or {}),
+                        *owner_events(block, records, owners or {}),
                         *await _leverage_events(connection, block, records),
                     ]
                 except (ValueError, LookupError, TypeError) as error:
@@ -94,7 +98,7 @@ def _key(codec: RuntimeCodec) -> str:
     return "0x" + codec.storage_key(entry, []).hex()
 
 
-def _decode(codec: RuntimeCodec, raw: str | None) -> list[dict[str, Any]]:
+def decode(codec: RuntimeCodec, raw: str | None) -> list[dict[str, Any]]:
     if raw is None:
         raise LookupError("no value in storage")
     entry = codec.storage_entry(EVENTS.container, EVENTS.item)
@@ -113,7 +117,7 @@ def _gamma(records: list[dict[str, Any]]) -> list[Event]:
     return events
 
 
-def _owner_events(block: int, records: list[dict[str, Any]], owners: Owners) -> list[OwnerEvent]:
+def owner_events(block: int, records: list[dict[str, Any]], owners: Owners) -> list[OwnerEvent]:
     """What each owner did with its alpha on its own subnet, and which subnets changed owner."""
     events = []
     for position, record in enumerate(records):
@@ -158,16 +162,33 @@ def _left_as(after: dict[str, Any] | None, coldkey: str, alpha: int, netuid: int
     return None if to == coldkey else "transfer"
 
 
+def leverage_moves(records: list[dict[str, Any]]) -> list[tuple[int, int, str, int]]:
+    """The position, netuid, kind and TAO of each Buying long and short that opened or closed."""
+    lending = [
+        (position, record["event_id"], record["attributes"])
+        for position, record in enumerate(records)
+        if record["module_id"] == "Lending"
+    ]
+    lifts: dict[tuple[str, int, str], list[int]] = {}
+    for _, name, fields in lending:
+        if name in SHORT_LIFTS:
+            key = (SHORT_LIFTS[name], fields["netuid"], fields["who"])
+            lifts.setdefault(key, []).append(fields["lifted_tao"])
+    moves = []
+    for position, name, fields in lending:
+        if name in LEVERAGE_EVENTS:
+            kind, size = LEVERAGE_EVENTS[name]
+            lifted = lifts.get((kind, fields["netuid"], fields["who"]))
+            tao = fields[size] + (lifted.pop(0) if lifted else 0)
+            moves.append((position, fields["netuid"], kind, tao))
+    return moves
+
+
 async def _leverage_events(
     connection: SubstrateConnection, block: int, records: list[dict[str, Any]]
 ) -> list[LeverageEvent]:
     """The Buying longs and shorts that opened or closed, with the price move of the block."""
-    moves = [
-        (position, record["attributes"]["netuid"], kind, record["attributes"][size])
-        for position, record in enumerate(records)
-        if record["module_id"] == "Lending" and record["event_id"] in LEVERAGE_EVENTS
-        for kind, size in [LEVERAGE_EVENTS[record["event_id"]]]
-    ]
+    moves = leverage_moves(records)
     if not moves:
         return []
     names = {name: READS[name] for name in ("alpha_price", "pool_tao")}
@@ -183,5 +204,8 @@ async def _leverage_events(
             (after["alpha_price"][netuid] / before["alpha_price"][netuid] - 1) * 100,
         )
         for position, netuid, kind, tao in moves
-        if before["pool_tao"].get(netuid) and before["alpha_price"].get(netuid)
+        # A subnet can be gone after the block.
+        if before["pool_tao"].get(netuid)
+        and before["alpha_price"].get(netuid)
+        and netuid in after["alpha_price"]
     ]

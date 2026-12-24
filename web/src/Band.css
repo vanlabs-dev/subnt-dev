@@ -21,15 +21,17 @@
 }
 
 /* The words of a setting can be long. */
-.band .from-1600 {
-  flex: 0 1 auto;
-  min-width: 0;
-}
+@media (min-width: 1600px) {
+  .band .from-1600 {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
 
-.band .from-1600 p {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  .band .from-1600 p {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .band .cell:last-child {

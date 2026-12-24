@@ -206,8 +206,8 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
         <section>
           <h3>Changed since {utcMinute(pass.changes_since)}</h3>
           <ul className="flags">
-            {subnet.changes!.map(({ label, detail, red }) => (
-              <li key={`${label}${detail}`}>
+            {subnet.changes!.map(({ label, detail, red }, i) => (
+              <li key={i}>
                 <span className={red ? 'red' : undefined}>{label}</span>
                 {detail && <small>{detail}</small>}
               </li>
