@@ -80,10 +80,14 @@ checks_passed() {
 }
 
 build() {
-  # An image is there only when its build passed.
-  docker image inspect "subnt-dev-collector:$1" "subnt-dev-edge:$(edge_commit "$1")" \
-    >/dev/null 2>&1 && return
-  compose "$1" build 2>&1 | as_collector tee -a "$LOGS/deploy-$(date -u +%F).log" >/dev/null
+  local missing=()
+  # An image is there only when its build passed. A second build would give it another ID, and
+  # Compose would restart its container for that.
+  docker image inspect "subnt-dev-collector:$1" >/dev/null 2>&1 || missing+=(collector)
+  docker image inspect "subnt-dev-edge:$(edge_commit "$1")" >/dev/null 2>&1 || missing+=(edge)
+  [ ${#missing[@]} -gt 0 ] || return 0
+  compose "$1" build "${missing[@]}" 2>&1 |
+    as_collector tee -a "$LOGS/deploy-$(date -u +%F).log" >/dev/null
 }
 
 wait_for_idle() {
@@ -164,8 +168,11 @@ deploy() {
 by_hand() {
   local sha
   git fetch --quiet origin main
-  sha=$(git rev-parse --verify --quiet "$1^{commit}") || { echo "$1 is not a commit" >&2; exit 1; }
-  git merge-base --is-ancestor "$sha" origin/main || { echo "$1 is not on main" >&2; exit 1; }
+  if ! sha=$(git rev-parse --verify --quiet "$1^{commit}") ||
+    ! git merge-base --is-ancestor "$sha" origin/main; then
+    echo "$1 is not a commit of main" >&2
+    exit 1
+  fi
   if [ "$sha" != "$(git rev-parse origin/main)" ]; then
     echo "pinned to $sha by hand" >"$SUBNT_ROOT/hold"
     echo "This is not the newest commit, so $SUBNT_ROOT/hold now stops the timer's deploys."

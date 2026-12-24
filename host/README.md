@@ -42,30 +42,59 @@ Do not put the table in `/etc/nftables.conf`. A reload of that file can remove D
 
 ## 4. Start
 
-From the repo:
+From the repo, install the deploy script and give it a clone of its own:
 
 ```sh
-export COMMIT=$(git rev-parse HEAD)
-read -rs TS_AUTHKEY && export TS_AUTHKEY    # paste the key, which is not shown
-docker compose up -d --build
-unset TS_AUTHKEY
-docker compose exec edge tailscale --socket=/run/tailscale/tailscaled.sock status
-docker compose up -d edge
+install -m 755 host/subnt-deploy /usr/local/sbin/subnt-deploy
+cp host/subnt-deploy.service host/subnt-deploy.timer /etc/systemd/system/
+git clone https://github.com/vanlabs-dev/subnt-dev.git /srv/subnt-dev/repo
 ```
 
-Start the containers only when step 2 shows the table: Docker starts them with or without it. The last command starts `edge` again without the key. The node's identity is in `tailscale/`.
+Make the first deploy by hand. Start only when step 2 shows the table: Docker starts the containers with or without it.
+
+```sh
+sha=$(git -C /srv/subnt-dev/repo rev-parse origin/main)
+read -rs TS_AUTHKEY && export TS_AUTHKEY    # paste the key, which is not shown
+subnt-deploy "$sha"
+unset TS_AUTHKEY
+docker exec subnt-dev-edge-1 tailscale --socket=/run/tailscale/tailscaled.sock status
+subnt-deploy "$sha"
+systemctl daemon-reload
+systemctl enable --now subnt-deploy.timer
+```
+
+The second run starts `edge` again without the key. The node's identity is in `tailscale/`.
 
 ## 5. Check the boundary
 
 With the guard on, the first two must time out and the last must answer:
 
 ```sh
-docker compose exec edge wget -T 5 -qO- http://<host LAN address>:<open port>
-docker compose exec edge wget -T 5 -qO- http://<router address>
-docker compose exec edge wget -T 5 -qO /dev/null https://example.com && echo ok
+docker exec subnt-dev-edge-1 wget -T 5 -qO- http://<host LAN address>:<open port>
+docker exec subnt-dev-edge-1 wget -T 5 -qO- http://<router address>
+docker exec subnt-dev-edge-1 wget -T 5 -qO /dev/null https://example.com && echo ok
 ```
 
 Repeat them after a reboot and after `systemctl restart nftables`.
+
+## Deploys
+
+Every 5 minutes the timer looks at `main`. It deploys a new commit once its required checks passed. When the commit does not build, nothing changes. When it is not healthy within 5 minutes, the last one comes back, and the timer skips the bad one until `main` moves.
+
+- **Stop deploys:** `touch /srv/subnt-dev/hold`. Remove the file to go on.
+- **Pin or roll back:** `subnt-deploy <sha>`, with any commit of `main`. For an older one it makes the `hold` file itself. It does not look at the checks.
+- **A commit that changes `host/`** waits. Read the change, install the files again as in steps 2 and 4, then run `subnt-deploy <sha>`.
+- **Watch it:** `journalctl -u subnt-deploy`, or `data/logs/deploy-*.log`. Faults also go to `data/logs/alerts.log`.
+
+The same timer restarts a collector whose heartbeat is over 10 minutes old.
+
+Before a migration the collector copies its store to `data/backup/store.sqlite3`, and keeps the last copy. To restore it:
+
+```sh
+touch /srv/subnt-dev/hold && docker stop subnt-dev-collector-1 && cd /srv/subnt-dev/data &&
+rm -f store.sqlite3-wal store.sqlite3-shm && cp -p backup/store.sqlite3 store.sqlite3 &&
+subnt-deploy <the commit before the migration>
+```
 
 ## Requests
 
@@ -84,7 +113,7 @@ The collector takes requests in order, one at a time, between the passes. 10 can
 ## Cut off Grokbot
 
 1. Remove the `ssh` rule from the tailnet policy. Open sessions end.
-2. Run `docker compose restart edge`, which also ends any process a session left behind.
+2. Run `docker restart subnt-dev-edge-1`, which also ends any process a session left behind.
 
 ## The record
 
