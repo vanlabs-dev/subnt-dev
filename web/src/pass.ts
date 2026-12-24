@@ -11,9 +11,12 @@ export type Figure = {
 /** One value for each time in `Pass.times`. null where the collector has no reading. */
 export type Series = { pool_tao?: (number | null)[]; alpha_price?: (number | null)[] }
 
+export type FigureName = keyof NonNullable<Subnet['figures']>
+
 export type Subnet = {
   netuid?: number
   registered_at?: number
+  registered_time?: string | null
   name?: string | null
   figures?: {
     pool_tao?: Figure

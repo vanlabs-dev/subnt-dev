@@ -315,7 +315,7 @@ def test_store_is_wal_and_tracks_its_migration(collect):
     collect.run()  # A second start must not apply the migration again.
 
     assert rows(collect, "PRAGMA journal_mode") == [("wal",)]
-    assert rows(collect, "PRAGMA user_version") == [(4,)]
+    assert rows(collect, "PRAGMA user_version") == [(5,)]
     assert rows(collect, "SELECT count(*) FROM pass") == [(1,)]
 
 

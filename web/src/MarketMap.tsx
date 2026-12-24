@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Choice } from './Choice.tsx'
 import { direction, signed } from './format.ts'
+import { Link } from './Link.tsx'
 import { CONTROLS, HOME, LARGEST, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
 import { AXES, place, quadrantOf, type UpAxis } from './market.ts'
 import type { Subnet } from './pass.ts'
-import { viewUrl } from './url.ts'
+import { follow, viewUrl } from './url.ts'
 import './MarketMap.css'
 
 const STEP = 1.6
@@ -40,25 +42,20 @@ export function MarketMap({ subnets }: { subnets: Subnet[] }) {
   return (
     <main className="screener">
       <div className="strip">
-        <fieldset className="axes">
-          <legend>Up axis</legend>
-          <span aria-hidden="true">Up ↑</span>
-          {(Object.keys(AXES) as UpAxis[]).map((key) => (
-            <label key={key} title={key === 'price' || has(key) ? undefined : 'This pass has no figures for this axis.'}>
-              <input
-                type="radio"
-                name="up"
-                checked={axis === key}
-                disabled={key !== 'price' && !has(key)}
-                onChange={() => pick(key)}
-              />
-              {AXES[key].label}
-            </label>
-          ))}
-        </fieldset>
-        <a className="quiet" href={viewUrl('all')}>
+        <Choice
+          name="up"
+          legend="Up axis"
+          mark="Up ↑"
+          value={axis}
+          onPick={pick}
+          options={(Object.keys(AXES) as UpAxis[]).map((value) => {
+            const disabled = value !== 'price' && !has(value)
+            return { value, label: AXES[value].label, disabled, title: disabled ? 'This pass has no figures for this axis.' : undefined }
+          })}
+        />
+        <Link className="quiet" href={viewUrl('all')}>
           All subnets
-        </a>
+        </Link>
       </div>
       <Plot placed={placed} axis={axis} />
       <p className="key">
@@ -177,6 +174,7 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
                       // A key press has no detail. It does not close a drag.
                       const dragged = drag.moved.current && event.detail > 0
                       if (dragged || (touch && pressedOn.current !== mark.netuid)) event.preventDefault()
+                      follow(event)
                       if (touch && !dragged) event.currentTarget.focus()
                     }}
                   >

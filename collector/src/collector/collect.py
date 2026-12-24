@@ -49,7 +49,8 @@ def run_pass(
         store.save(db, taken, store.nearest_slot(taken))
         store.save_events(db, found)
         # A pass that does not match the schema raises here, and is not stored.
-        text = document.dumps(document.build(taken, windows.read_history(db, taken)))
+        history, registered = windows.read_history(db, taken), store.registration_times(db)
+        text = document.dumps(document.build(taken, history, registered))
     replace_file(data / "pass.json", text)
     if not store.truncate_wal(db):
         log.warning("a reader kept the WAL from being truncated")

@@ -66,13 +66,18 @@
     "subnet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["netuid", "registered_at", "name", "figures", "series"],
+      "required": ["netuid", "registered_at", "registered_time", "name", "figures", "series"],
       "properties": {
         "netuid": { "type": "integer", "minimum": 1 },
         "registered_at": {
           "description": "Registration block. With the netuid, this identifies the subnet.",
           "type": "integer",
           "minimum": 0
+        },
+        "registered_time": {
+          "description": "The time of the registration block, in UTC. null until an archive node gave it.",
+          "type": ["string", "null"],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
         },
         "name": { "type": ["string", "null"] },
         "figures": {
