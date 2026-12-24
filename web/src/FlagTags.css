@@ -1,0 +1,32 @@
+/* The line under a subnet's name: its netuid, then its flags. */
+.flagged {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.owner-tag {
+  flex: none;
+  padding: 0 4px;
+  background: var(--raised);
+  color: var(--mute);
+}
+
+.flag-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flag-words > * + *::before {
+  color: var(--faint);
+  content: ' · ';
+}
+
+.red {
+  color: var(--warn);
+}

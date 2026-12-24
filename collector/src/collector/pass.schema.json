@@ -115,7 +115,15 @@
     "subnet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["netuid", "registered_at", "registered_time", "name", "figures", "series"],
+      "required": [
+        "netuid",
+        "registered_at",
+        "registered_time",
+        "name",
+        "figures",
+        "flags",
+        "series"
+      ],
       "properties": {
         "netuid": { "type": "integer", "minimum": 1 },
         "registered_at": {
@@ -317,6 +325,65 @@
             },
             "top_long_holder": {
               "description": "The share of the lifted TAO of all Buying longs that the largest single holder has, in percent.",
+              "$ref": "#/$defs/figure"
+            }
+          }
+        },
+        "flags": {
+          "description": "Each published flag: 1 when it applies, 0 when it does not.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "owner_share_high",
+            "owner_free_alpha_high",
+            "gamma_diverted",
+            "emission_burn_high",
+            "emission_off",
+            "registration_off",
+            "transfers_off",
+            "null_consensus",
+            "new_subnet",
+            "contested"
+          ],
+          "properties": {
+            "owner_share_high": {
+              "description": "The owner takes 30% or more of the subnet's emission.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_free_alpha_high": {
+              "description": "Over 30% of the owner's alpha is Free alpha, and the Owner exit drop is 20% or more.",
+              "$ref": "#/$defs/figure"
+            },
+            "gamma_diverted": {
+              "description": "The subnet sends part of its emission to buy other subnets' Gamma.",
+              "$ref": "#/$defs/figure"
+            },
+            "emission_burn_high": {
+              "description": "Over half of the emission is burned or recycled, miner burn included.",
+              "$ref": "#/$defs/figure"
+            },
+            "emission_off": {
+              "description": "The subnet gets no TAO emission, because its emission is switched off.",
+              "$ref": "#/$defs/figure"
+            },
+            "registration_off": {
+              "description": "No one can register on the subnet.",
+              "$ref": "#/$defs/figure"
+            },
+            "transfers_off": {
+              "description": "Holders cannot transfer the subnet's alpha.",
+              "$ref": "#/$defs/figure"
+            },
+            "null_consensus": {
+              "description": "The subnet runs Null consensus: its largest validator alone sets the weights.",
+              "$ref": "#/$defs/figure"
+            },
+            "new_subnet": {
+              "description": "The subnet was registered under 90 days ago.",
+              "$ref": "#/$defs/figure"
+            },
+            "contested": {
+              "description": "The hotkey with the most Conviction belongs to a coldkey other than the owner's.",
               "$ref": "#/$defs/figure"
             }
           }

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 import type { Column } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
+import { FlagTags } from './FlagTags.tsx'
 import { Link } from './Link.tsx'
 import { place, quadrantOf, type UpAxis } from './market.ts'
 import type { Subnet } from './pass.ts'
@@ -10,10 +11,10 @@ import './Item.css'
 
 /** The mouse came to an item, or left it. */
 export type Pointing = { onPoint?: (netuid?: number) => void; onLeave?: (netuid?: number) => void }
-type Props = Pointing & { subnet: Subnet; axis: UpAxis; column: Column; caption?: string }
+type Props = Pointing & { subnet: Subnet; axis: UpAxis; column: Column; caption?: string; hasFlags?: boolean }
 
 /** One subnet in a list, with one of its figures. */
-export function Item({ subnet, axis, column, caption, onPoint, onLeave }: Props) {
+export function Item({ subnet, axis, column, caption, hasFlags, onPoint, onLeave }: Props) {
   const { netuid, name, figures, series } = subnet
   const [placed] = place([subnet], axis)
   // The mouse does not leave an item that goes from under it.
@@ -30,6 +31,11 @@ export function Item({ subnet, axis, column, caption, onPoint, onLeave }: Props)
         <small>
           SN{netuid} · {placed ? quadrantOf(placed) : 'No quadrant'}
         </small>
+        {hasFlags && (
+          <span className="flagged">
+            <FlagTags subnet={subnet} />
+          </span>
+        )}
       </div>
       <div className="fact">
         <FigureValue figure={figures?.[column.name]} format={column.format} />

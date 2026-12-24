@@ -95,6 +95,21 @@
   margin: 0;
 }
 
+.flags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flags li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
 .subnet .facts {
   margin-top: 24px;
 }

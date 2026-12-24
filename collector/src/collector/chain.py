@@ -62,7 +62,7 @@ async def read_block(connection: SubstrateConnection, block_hash: str, live: boo
         {
             name: (read, _fetch(codec, read, block_hash))
             for name, read in left.items()
-            if read.kind not in ("subnet_view", "owner_view")
+            if read.kind not in ("subnet_view", "owner_view", "king_map")
         },
     )
     # The netuids are known now. A pass with no list of them fails, whatever these hold.
@@ -92,6 +92,14 @@ async def read_block(connection: SubstrateConnection, block_hash: str, live: boo
     for name in by_subnet:
         found = {netuid: rows[name, netuid] for netuid in netuids}
         results[name] = {netuid: row for netuid, row in found.items() if row is not None}
+    results |= await _read_all(
+        connection,
+        {
+            name: (read, _fetch_at(codec, read, block_hash, results["king"]))
+            for name, read in left.items()
+            if read.kind == "king_map"
+        },
+    )
     return Readings(int(header["number"], 16), block_hash, spec, results)
 
 
@@ -121,6 +129,28 @@ def _fetch(codec: RuntimeCodec, read: Read, block_hash: str, *params: int) -> Fe
         if len(keys) < PAGE:
             return read.parse(rows)
         start = keys[-1]
+
+
+def _fetch_at(
+    codec: RuntimeCodec, read: Read, block_hash: str, kings: dict[int, str | ReadFailure]
+) -> Fetch:
+    """A map's values at the hotkeys of the kings that were read."""
+    entry = codec.storage_entry(read.container, read.item)
+    hotkeys = {king for king in kings.values() if not isinstance(king, ReadFailure)}
+    keys = {"0x" + codec.storage_key(entry, [hotkey]).hex(): hotkey for hotkey in sorted(hotkeys)}
+    if not keys:
+        return {}
+    [groups] = yield [("state_queryStorageAt", [list(keys), block_hash])]
+    found = {key: raw for group in groups for key, raw in group["changes"] if raw is not None}
+    # The text of a KeyError would hold a hotkey, and it would reach the log.
+    if not found.keys() <= keys.keys():
+        raise LookupError("the answer has a hotkey that was not asked for")
+    return read.parse(
+        {
+            keys[key]: codec.decode(entry.value_type, bytes.fromhex(raw[2:]))
+            for key, raw in found.items()
+        }
+    )
 
 
 def _fetch_owned(

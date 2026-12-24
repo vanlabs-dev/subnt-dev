@@ -8,6 +8,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from collector.files import utc_stamp
+from collector.flags import FLAGS
 from collector.model import CHARTED, INPUTS, PRECEDENCE, RAO, Figure, Pass, Subnet
 from collector.windows import History
 
@@ -44,7 +45,10 @@ def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str
                 "registered_at": subnet.registered_at,
                 "registered_time": _stamp(registered.get(subnet.registered_at)),
                 "name": subnet.name,
-                "figures": _figures(subnet.figures),
+                "figures": _figures(
+                    {name: f for name, f in subnet.figures.items() if name not in FLAGS}
+                ),
+                "flags": _figures({name: subnet.figures[name] for name in FLAGS}),
                 "series": {
                     step: {name: _series(history, step, name, subnet) for name in CHARTED}
                     for step in history.slots
@@ -70,12 +74,12 @@ def mark_stale(document: dict[str, Any], now: float) -> bool:
     if not is_old(datetime.fromisoformat(document["pass"]["time"]).timestamp(), now):
         return False
     outranked = PRECEDENCE[PRECEDENCE.index("stale") + 1 :]
+    subnets = document["subnets"]
+    # A pass JSON from before the network figures or the flags is not damaged.
+    groups = [document.get("network", {}), *(s["figures"] for s in subnets)]
+    groups += [s.get("flags", {}) for s in subnets]
     figures = [
-        figure
-        # A pass JSON from before the network figures is not damaged.
-        for group in (document.get("network", {}), *(s["figures"] for s in document["subnets"]))
-        for figure in group.values()
-        if figure["status"] in outranked
+        figure for group in groups for figure in group.values() if figure["status"] in outranked
     ]
     for figure in figures:
         figure.update(status="stale", reason="The last pass is over an hour old.")

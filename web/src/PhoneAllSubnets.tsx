@@ -64,7 +64,7 @@ export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
       </div>
       <ul ref={list} className="items badges">
         {inOrder(subnets, { by: figure.name, down }).map((subnet) => (
-          <Item key={`${subnet.netuid}-${subnet.registered_at}`} subnet={subnet} axis={axis} column={figure} />
+          <Item key={`${subnet.netuid}-${subnet.registered_at}`} subnet={subnet} axis={axis} column={figure} hasFlags />
         ))}
       </ul>
     </main>

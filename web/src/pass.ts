@@ -58,8 +58,22 @@ export type Subnet = {
     owner_unlock_30d?: Figure
     owner_holds_long?: Figure
   }
+  /** 1 when the flag applies. */
+  flags?: Partial<Record<FlagName, Figure>>
   series?: { hourly?: Series; daily?: Series }
 }
+
+export type FlagName =
+  | 'owner_share_high'
+  | 'owner_free_alpha_high'
+  | 'gamma_diverted'
+  | 'emission_burn_high'
+  | 'emission_off'
+  | 'registration_off'
+  | 'transfers_off'
+  | 'null_consensus'
+  | 'new_subnet'
+  | 'contested'
 
 export type Pass = {
   version?: number

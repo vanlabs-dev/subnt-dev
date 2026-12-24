@@ -3,6 +3,7 @@ import { PassTime } from './Band.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS, groupsIn } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
+import { FLAGS } from './flags.ts'
 import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
@@ -181,6 +182,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           </dd>
         </div>
       </dl>
+      {subnet.flags && <FlagList flags={subnet.flags} />}
       {groupsIn(COLUMNS, pass.subnets ?? []).map((group) => (
         <section key={group}>
           <h3>{group}</h3>
@@ -206,5 +208,27 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
         </section>
       ))}
     </>
+  )
+}
+
+/** The flags that apply, each with its rule, and any that could not be read. */
+function FlagList({ flags }: { flags: NonNullable<Subnet['flags']> }) {
+  const shown = FLAGS.filter(({ name }) => flags[name]?.value || flags[name]?.status === 'blank')
+  return (
+    <section>
+      <h3>Flags</h3>
+      {shown.length === 0 && <p>No flags.</p>}
+      <ul className="flags">
+        {shown.map(({ name, label, rule, kind }) => (
+          <li key={name}>
+            <span className={kind === 'red' && flags[name]?.value ? 'red' : undefined}>
+              {flags[name]?.status === 'blank' && `${label} `}
+              <FigureValue figure={flags[name]} format={() => label} />
+            </span>
+            <small>{rule}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

@@ -26,7 +26,7 @@ def _of_pool(subnet: SubnetReadings, part: str) -> float:
     return subnet["owner_stake"][part] / _pool_alpha(subnet) * 100
 
 
-def _exit_drop(subnet: SubnetReadings) -> float:
+def exit_drop_now(subnet: SubnetReadings) -> float:
     free = subnet["owner_stake"]["available"]
     return exit_drop(_pool_alpha(subnet), subnet["tao_weight"] / WEIGHT_ONE, free)
 
@@ -67,7 +67,7 @@ FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
 
 # In percent, and a yes or no is 1 or 0.
 LIVE_FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "owner_exit_drop": _exit_drop,
+    "owner_exit_drop": exit_drop_now,
     "owner_locked_share": _locked_share,
     "owner_free": lambda subnet: _of_pool(subnet, "available"),
     "owner_locked": lambda subnet: _of_pool(subnet, "locked"),
