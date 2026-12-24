@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
 
+// A mouse, also at 390 px: a phone has no map.
+test.use({ isMobile: false, hasTouch: false })
+
 /** Drags the map from its centre. */
 async function drag(page: Page, dx: number, dy: number) {
   const box = (await page.locator('.map').boundingBox())!
@@ -165,6 +168,11 @@ test('a tip goes when its mark leaves the map, and a resize keeps the place', as
 
 test.describe('touch', () => {
   test.use({ hasTouch: true })
+  // A coarse pointer at 600 px or less is a phone, which has no map.
+  test.beforeEach(async ({ page }) => {
+    const { width, height } = page.viewportSize()!
+    await page.setViewportSize({ width: Math.max(width, 601), height })
+  })
 
   test('one finger pans from anywhere, and two zoom', async ({ page }) => {
     await open(page, '/', 'pass.json')

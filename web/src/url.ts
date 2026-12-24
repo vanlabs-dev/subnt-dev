@@ -1,9 +1,9 @@
 // The address picks the page. A link in the app changes it with no page load.
 import { useEffect, useState, type MouseEvent } from 'react'
 
-/** The address of the Screener, or of All subnets. It keeps the rest of the query, such as the up axis. */
-export function viewUrl(view?: 'all') {
-  const query = new URLSearchParams(location.search)
+/** The address of the Screener or of another view. It keeps the rest of the query, such as the up axis. */
+export function viewUrl(view?: 'all' | 'lists', set: Record<string, string> = {}) {
+  const query = new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(location.search)), ...set })
   if (view) query.set('view', view)
   else query.delete('view')
   return query.size ? `/?${query}` : '/'
@@ -20,12 +20,13 @@ export function setQuery(name: string, value?: string) {
 // Sent when a link in the app has changed the address.
 const FOLLOWED = 'followed'
 
-export type Page = { view: 'screener' | 'all' } | { view: 'subnet'; netuid: number }
+export type Page = { view: 'screener' | 'all' | 'lists' } | { view: 'subnet'; netuid: number }
 
 function pageAt({ pathname, search }: Location): Page {
   const subnet = /^\/sn\/(\d+)$/.exec(pathname)
   if (subnet) return { view: 'subnet', netuid: Number(subnet[1]) }
-  return { view: new URLSearchParams(search).get('view') === 'all' ? 'all' : 'screener' }
+  const view = new URLSearchParams(search).get('view')
+  return { view: view === 'all' || view === 'lists' ? view : 'screener' }
 }
 
 /** The page at the address. `opened` is true when the viewer came to it by a link in the app. */

@@ -2,6 +2,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './open.ts'
 
+// A mouse, also at 390 px: a phone has no map.
+test.use({ isMobile: false, hasTouch: false })
+
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!
 const disc = (page: Page) => page.getByRole('link', { name: /^Teutonic, / }).locator('.disc').boundingBox()
 

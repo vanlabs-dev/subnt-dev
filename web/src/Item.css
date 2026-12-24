@@ -1,0 +1,70 @@
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.items li:hover {
+  background: var(--raised);
+}
+
+.items .spark {
+  grid-column: 1;
+  width: 84px;
+}
+
+.items li > div {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.items li > .fact {
+  grid-column: 3;
+  text-align: right;
+}
+
+.items .star {
+  grid-column: 4;
+}
+
+.items a {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole item opens the subnet, except its star and marks. */
+.items a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.items .star,
+.items .status-mark {
+  position: relative;
+  z-index: 1;
+}
+
+.items small {
+  display: block;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 14px;
+}
