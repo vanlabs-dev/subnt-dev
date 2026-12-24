@@ -4,7 +4,16 @@
   "description": "One pass, as the app reads it. Changes are additive only (ADR 0007).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "pass", "times", "network", "subnets"],
+  "required": [
+    "version",
+    "pass",
+    "times",
+    "network",
+    "changes_since",
+    "parameter_changes",
+    "last_parameter_change",
+    "subnets"
+  ],
   "properties": {
     "version": { "const": 1 },
     "pass": {
@@ -39,6 +48,19 @@
           "items": { "type": "string" }
         }
       }
+    },
+    "changes_since": {
+      "description": "The time of the pass that the Change list compares with, about 24 hours ago. Null when none is stored.",
+      "type": ["string", "null"]
+    },
+    "parameter_changes": {
+      "description": "The Parameter changes since then, newest first.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/parameter_change" }
+    },
+    "last_parameter_change": {
+      "description": "The newest Parameter change of the last 90 days, for the Network band.",
+      "anyOf": [{ "$ref": "#/$defs/parameter_change" }, { "type": "null" }]
     },
     "network": {
       "description": "The figures of the whole network, for the Network band.",
@@ -124,6 +146,7 @@
         "flags",
         "turning_points",
         "red_signals",
+        "changes",
         "series"
       ],
       "properties": {
@@ -400,6 +423,27 @@
           "type": "array",
           "items": { "$ref": "#/$defs/signal" }
         },
+        "changes": {
+          "description": "The subnet's part of the Change list, in the order to show it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["order", "label", "detail", "red"],
+            "properties": {
+              "order": {
+                "description": "0 for the owner and the flags that are Red signals, 1 for leverage, 2 for the rest.",
+                "type": "integer"
+              },
+              "label": { "type": "string" },
+              "detail": { "type": ["string", "null"] },
+              "red": {
+                "description": "True when a Red signal was set.",
+                "type": "boolean"
+              }
+            }
+          }
+        },
         "series": {
           "type": "object",
           "additionalProperties": false,
@@ -420,6 +464,18 @@
         "pool_tao": { "type": "array", "items": { "type": ["number", "null"] } },
         "alpha_price": { "type": "array", "items": { "type": ["number", "null"] } },
         "owner_alpha": { "type": "array", "items": { "type": ["number", "null"] } }
+      }
+    },
+    "parameter_change": {
+      "description": "A chain setting that changed, in words.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "old", "new", "time"],
+      "properties": {
+        "label": { "type": "string" },
+        "old": { "type": "string" },
+        "new": { "type": "string" },
+        "time": { "description": "The time of the pass that saw it.", "type": "string" }
       }
     },
     "signal": {

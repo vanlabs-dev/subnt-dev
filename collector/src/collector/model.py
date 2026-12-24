@@ -12,8 +12,25 @@ CHARTED = (*READ_FIGURES, "owner_alpha")
 # Figures of the whole network that are one chain reading, under the same name in the registry.
 NETWORK_READS = ("tao_usd", "subnet_limit", "pool_tax_bps")
 
-# Stored for the window figures of later passes. The pass JSON leaves these out.
-INPUTS = ("emission_counter", "short_lift", "chain_buy", "pool_tax_bps")
+# Stored for what later passes work out from them. The pass JSON leaves these out.
+INPUTS = (
+    "emission_counter",
+    "short_lift",
+    "chain_buy",
+    "pool_tax_bps",
+    # For the Change list.
+    "pool_alpha",
+    "owner_share",
+    "owner_locked_alpha",
+    "unlock_blocks",
+    "longs_on",
+    "flow_cut_rank",
+    "flow_temperature",
+    "flow_decay",
+    "flow_maturity",
+    "flow_burn_bonus",
+    "flow_lock_bonus",
+)
 
 # A Subnet's netuid and registration block.
 Identity = tuple[int, int]
@@ -100,8 +117,31 @@ class Event(NamedTuple):
     tao: int
 
 
+class OwnerEvent(NamedTuple):
+    """What an owner did with its alpha on its own subnet, without who the owner is."""
+
+    block: int
+    position: int
+    netuid: int
+    kind: Literal["sale", "transfer", "collateral", "burn", "changed"]
+    # In rao. It is 0 for a change of owner.
+    alpha: int
+
+
+class LeverageEvent(NamedTuple):
+    """A Buying long or a short that opened or closed."""
+
+    block: int
+    position: int
+    netuid: int
+    kind: Literal["long_opened", "long_closed", "short_opened", "short_closed"]
+    # In percent: its size in the Pool before the block, and the price move in the block.
+    pool_share: float
+    price_change: float
+
+
 # The stored events of each block that was read. Most blocks have none.
-BlockEvents = dict[int, list[Event]]
+BlockEvents = dict[int, list[Event | OwnerEvent | LeverageEvent]]
 
 
 class Gap(NamedTuple):

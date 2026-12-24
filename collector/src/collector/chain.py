@@ -131,6 +131,23 @@ def _fetch(codec: RuntimeCodec, read: Read, block_hash: str, *params: int) -> Fe
         start = keys[-1]
 
 
+async def read_at(
+    connection: SubstrateConnection, block: int, reads: dict[str, Read]
+) -> dict[str, Any]:
+    """A few reads at one block. Raises LookupError when any fails."""
+    block_hash = await connection.rpc_request("chain_getBlockHash", [block])
+    if block_hash is None:
+        raise LookupError(f"no block {block}")
+    codec = await connection._runtimes.codec_at(block_hash)
+    results = await _read_all(
+        connection, {name: (read, _fetch(codec, read, block_hash)) for name, read in reads.items()}
+    )
+    for result in results.values():
+        if isinstance(result, ReadFailure):
+            raise LookupError(result.detail)
+    return results
+
+
 def _fetch_at(
     codec: RuntimeCodec, read: Read, block_hash: str, kings: dict[int, str | ReadFailure]
 ) -> Fetch:

@@ -202,6 +202,19 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           </ul>
         </section>
       )}
+      {pass.changes_since && (subnet.changes?.length ?? 0) > 0 && (
+        <section>
+          <h3>Changed since {utcMinute(pass.changes_since)}</h3>
+          <ul className="flags">
+            {subnet.changes!.map(({ label, detail, red }) => (
+              <li key={`${label}${detail}`}>
+                <span className={red ? 'red' : undefined}>{label}</span>
+                {detail && <small>{detail}</small>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {subnet.flags && <FlagList subnet={subnet} />}
       {groupsIn(COLUMNS, pass.subnets ?? []).map((group) => (
         <section key={group}>

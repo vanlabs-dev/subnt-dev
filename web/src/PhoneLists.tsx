@@ -26,7 +26,7 @@ export function PhoneLists({ pass, now, opened }: { pass: Pass; now: number; ope
           </p>
         )}
       </div>
-      <Rail subnets={subnets} axis={axis} focusSearch={isSearch} />
+      <Rail pass={pass} axis={axis} focusSearch={isSearch} />
     </main>
   )
 }

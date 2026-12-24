@@ -12,6 +12,7 @@ from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
 from collector import (
+    changes,
     document,
     events,
     flags,
@@ -66,13 +67,15 @@ def run_pass(
     previous = store.newest_live_block(db)
     taken, found = _read_pass(commit, previous, endpoints, connect_factory, beat, now)
     windows.add_figures(db, taken)
-    signals.add_signals(db, taken)
     with db:
         store.save(db, taken, store.nearest_slot(taken))
         store.save_events(db, found)
+        signals.add_signals(db, taken)
+        store.save_signals(db, taken)
         # A pass that does not match the schema raises here, and is not stored.
         history, registered = windows.read_history(db, taken), store.registration_times(db)
-        text = document.dumps(document.build(taken, history, registered))
+        changed = changes.read(db, taken)
+        text = document.dumps(document.build(taken, history, registered, changed))
     replace_file(data / "pass.json", text)
     if not store.truncate_wal(db):
         log.warning("a reader kept the WAL from being truncated")
@@ -115,18 +118,20 @@ async def _try_endpoint(
         beat()
         # The pass is complete here, so the events have their own time and cannot fail it.
         limit.reschedule(asyncio.get_running_loop().time() + 2 * EVENT_SECONDS)
-        return taken, await _new_events(connection, previous, taken.block)
+        owners = readings.results["owners"]
+        known = {} if isinstance(owners, ReadFailure) else owners
+        return taken, await _new_events(connection, previous, taken.block, known)
 
 
 async def _new_events(
-    connection: SubstrateConnection, previous: int | None, head: int
+    connection: SubstrateConnection, previous: int | None, head: int, owners: events.Owners
 ) -> BlockEvents:
     """The events since the previous pass. What this misses is a gap, and backfill reads it."""
     first = head if previous is None else max(previous + 1, head - RECENT_BLOCKS + 1)
     found = {}
     try:
         async with asyncio.timeout(EVENT_SECONDS):
-            async for part in events.read(connection, range(first, head + 1)):
+            async for part in events.read(connection, range(first, head + 1), owners):
                 found.update(part)
     except Exception as error:
         log.warning("events failed: %s: %s", type(error).__name__, error)
@@ -205,7 +210,7 @@ def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:
 def _network_figures(readings: Readings, origin: Origin) -> dict[str, Figure]:
     figures = {name: _figure(lambda name=name: readings.whole(name)) for name in NETWORK_READS}
     if origin == "live":
-        for name, (read, value) in (leverage.NETWORK | flow.NETWORK).items():
+        for name, (read, value) in (leverage.NETWORK | flow.NETWORK | owner.NETWORK).items():
             figures[name] = _figure(lambda read=read, value=value: value(readings.whole(read)))
     return figures
 

@@ -48,9 +48,9 @@ export default function App() {
     <>
       {/* On a phone these pages have a head of their own. */}
       {!(phone && (page.view === 'subnet' || page.view === 'lists')) && <Band pass={pass} now={now} phone={phone} />}
-      {page.view === 'screener' && (phone ? <PhoneHome subnets={subnets} /> : <Screener subnets={subnets} />)}
+      {page.view === 'screener' && (phone ? <PhoneHome subnets={subnets} /> : <Screener pass={pass} />)}
       {page.view === 'lists' &&
-        (phone ? <PhoneLists pass={pass} now={now} opened={opened} /> : <Screener subnets={subnets} />)}
+        (phone ? <PhoneLists pass={pass} now={now} opened={opened} /> : <Screener pass={pass} />)}
       {page.view === 'all' &&
         (phone ? <PhoneAllSubnets subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}
       {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} now={now} phone={phone} />}

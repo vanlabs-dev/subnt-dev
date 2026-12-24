@@ -6,24 +6,44 @@ The SDK version is pinned.
 
 import logging
 from collections.abc import AsyncIterator, Sequence
+from typing import Any
 
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 
-from collector.chain import BATCH
-from collector.model import BlockEvents, Event
-from collector.registry import EVENTS, STORED_EVENTS
+from collector.chain import BATCH, read_at
+from collector.model import BlockEvents, Event, LeverageEvent, OwnerEvent
+from collector.registry import EVENTS, READS, STORED_EVENTS
 
 log = logging.getLogger(__name__)
 
 # Blocks whose hashes are asked for in one call.
 CHUNK = 100
 
+# The Lending events that open or close a Buying long or a short, each with the field that holds its
+# size in TAO.
+LEVERAGE_EVENTS = {
+    "BuyLongOpened": ("long_opened", "lifted_tao"),
+    "BuyLongClosed": ("long_closed", "lifted_tao"),
+    "BuyLongDefaulted": ("long_closed", "lifted_tao"),
+    "BuyLongExpired": ("long_closed", "lifted_tao"),
+    "PositionOpened": ("short_opened", "proceeds"),
+    "PositionClosed": ("short_closed", "cost"),
+    "ShortDefaulted": ("short_closed", "tao_spent"),
+    "ShortExpired": ("short_closed", "tao_spent"),
+}
 
-async def read(connection: SubstrateConnection, blocks: range) -> AsyncIterator[BlockEvents]:
+# The coldkey that owns each subnet, by netuid. It is used here and never stored.
+Owners = dict[int, str]
+
+
+async def read(
+    connection: SubstrateConnection, blocks: range, owners: Owners | None = None
+) -> AsyncIterator[BlockEvents]:
     """The stored events of each block, a batch of blocks at a time.
 
-    A block whose events do not decode is left out, so it stays unread.
+    A block whose events do not decode is left out, so it stays unread. Without the owners, nothing
+    is known of what they did.
     """
     for start in range(0, len(blocks), CHUNK):
         chunk = blocks[start : start + CHUNK]
@@ -42,7 +62,12 @@ async def read(connection: SubstrateConnection, blocks: range) -> AsyncIterator[
             found = {}
             for block, codec, raw in zip(chunk[part], codecs[part], raws, strict=True):
                 try:
-                    found[block] = _decode(codec, raw)
+                    records = _decode(codec, raw)
+                    found[block] = [
+                        *_gamma(records),
+                        *_owner_events(block, records, owners or {}),
+                        *await _leverage_events(connection, block, records),
+                    ]
                 except (ValueError, LookupError, TypeError) as error:
                     log.warning(
                         "events failed at block %d: %s: %s", block, type(error).__name__, error
@@ -69,12 +94,16 @@ def _key(codec: RuntimeCodec) -> str:
     return "0x" + codec.storage_key(entry, []).hex()
 
 
-def _decode(codec: RuntimeCodec, raw: str | None) -> list[Event]:
+def _decode(codec: RuntimeCodec, raw: str | None) -> list[dict[str, Any]]:
     if raw is None:
         raise LookupError("no value in storage")
     entry = codec.storage_entry(EVENTS.container, EVENTS.item)
+    return codec.decode(entry.value_type, bytes.fromhex(raw[2:]))
+
+
+def _gamma(records: list[dict[str, Any]]) -> list[Event]:
     events = []
-    for position, record in enumerate(codec.decode(entry.value_type, bytes.fromhex(raw[2:]))):
+    for position, record in enumerate(records):
         name = record["event_id"]
         if record["module_id"] == "SubtensorModule" and name in STORED_EVENTS:
             fields = {field: record["attributes"][field] for field in STORED_EVENTS[name]}
@@ -82,3 +111,77 @@ def _decode(codec: RuntimeCodec, raw: str | None) -> list[Event]:
                 Event(position, name, fields["netuid"], fields.get("target"), fields["tao"])
             )
     return events
+
+
+def _owner_events(block: int, records: list[dict[str, Any]], owners: Owners) -> list[OwnerEvent]:
+    """What each owner did with its alpha on its own subnet, and which subnets changed owner."""
+    events = []
+    for position, record in enumerate(records):
+        name, fields = record["event_id"], record["attributes"]
+        found: list[tuple[int, str, int]] = []
+        if record["module_id"] == "Lending" and name == "BuyLongOpened":
+            if owners.get(fields["netuid"]) == fields["who"]:
+                put_in = fields["collateral_locked"] - fields["alpha_bought"]
+                found = [(fields["netuid"], "collateral", put_in)]
+        elif record["module_id"] != "SubtensorModule":
+            continue
+        elif name == "StakeRemoved":
+            coldkey, _, _, alpha, netuid, _ = fields
+            after = records[position + 1] if position + 1 < len(records) else None
+            if owners.get(netuid) == coldkey:
+                kind = _left_as(after, coldkey, alpha, netuid)
+                found = [(netuid, kind, alpha)] if kind else []
+        elif name in ("AlphaBurned", "AlphaRecycled"):
+            coldkey, _, alpha, netuid = fields
+            if owners.get(netuid) == coldkey:
+                found = [(netuid, "burn", alpha)]
+        elif name == "SubnetOwnerChanged":
+            found = [(fields["netuid"], "changed", 0)]
+        elif name == "ColdkeySwapped":
+            new = fields["new_coldkey"]
+            found = [(netuid, "changed", 0) for netuid, coldkey in owners.items() if coldkey == new]
+        events += [OwnerEvent(block, position, *one) for one in found]
+    return events
+
+
+def _left_as(after: dict[str, Any] | None, coldkey: str, alpha: int, netuid: int) -> str | None:
+    """What a removed stake was. The chain puts a transfer straight back, in the next event."""
+    if after is None or (after["module_id"], after["event_id"]) != (
+        "SubtensorModule",
+        "StakeAdded",
+    ):
+        return "sale"
+    to, _, _, added, to_netuid, _ = after["attributes"]
+    if (added, to_netuid) != (alpha, netuid):
+        return "sale"
+    # To another of the owner's own hotkeys, it did not leave.
+    return None if to == coldkey else "transfer"
+
+
+async def _leverage_events(
+    connection: SubstrateConnection, block: int, records: list[dict[str, Any]]
+) -> list[LeverageEvent]:
+    """The Buying longs and shorts that opened or closed, with the price move of the block."""
+    moves = [
+        (position, record["attributes"]["netuid"], kind, record["attributes"][size])
+        for position, record in enumerate(records)
+        if record["module_id"] == "Lending" and record["event_id"] in LEVERAGE_EVENTS
+        for kind, size in [LEVERAGE_EVENTS[record["event_id"]]]
+    ]
+    if not moves:
+        return []
+    names = {name: READS[name] for name in ("alpha_price", "pool_tao")}
+    before = await read_at(connection, block - 1, names)
+    after = await read_at(connection, block, {"alpha_price": READS["alpha_price"]})
+    return [
+        LeverageEvent(
+            block,
+            position,
+            netuid,
+            kind,
+            tao / before["pool_tao"][netuid] * 100,
+            (after["alpha_price"][netuid] / before["alpha_price"][netuid] - 1) * 100,
+        )
+        for position, netuid, kind, tao in moves
+        if before["pool_tao"].get(netuid) and before["alpha_price"].get(netuid)
+    ]

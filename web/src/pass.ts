@@ -62,8 +62,15 @@ export type Subnet = {
   flags?: Partial<Record<FlagName, Figure>>
   turning_points?: Signal[]
   red_signals?: Signal[]
+  changes?: Change[]
   series?: { hourly?: Series; daily?: Series }
 }
+
+/** An entry of the Change list. `order` is 0 for the owner and Red signals, 1 for leverage and 2 for the rest. */
+export type Change = { order: number; label: string; detail: string | null; red: boolean }
+
+/** A chain setting that changed, in words. */
+export type ParameterChange = { label: string; old: string; new: string; time: string }
 
 /** A Turning point or a Red signal that fired. `detail` holds the figures behind it, and a flag has none. */
 export type Signal = { name: string; label: string; rule: string; detail: string | null }
@@ -98,6 +105,10 @@ export type Pass = {
     flow_gate_on?: Figure
   }
   times?: { hourly?: string[]; daily?: string[] }
+  /** The time of the pass that the Change list compares with. null when there is none. */
+  changes_since?: string | null
+  parameter_changes?: ParameterChange[]
+  last_parameter_change?: ParameterChange | null
   subnets?: Subnet[]
 }
 

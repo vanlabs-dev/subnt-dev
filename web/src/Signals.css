@@ -45,3 +45,28 @@
     padding: 8px 12px 8px 0;
   }
 }
+
+.parameters {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parameters li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.parameters small,
+.parameters .quiet-text {
+  color: var(--faint);
+}
+
+.parameters small {
+  font-size: 11px;
+}

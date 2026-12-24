@@ -87,4 +87,11 @@ FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
 NETWORK: dict[str, tuple[str, Callable[[Any], float]]] = {
     "price_gate_on": ("flow_params", lambda params: int(params["price_gate_enabled"])),
     "flow_gate_on": ("flow_params", lambda params: int(params["flow_gate_enabled"])),
+    # For the Change list.
+    "flow_cut_rank": ("flow_params", lambda params: params["bar_rank"]),
+    "flow_temperature": ("flow_params", lambda params: params["temperature"] / ONE),
+    "flow_decay": ("flow_params", lambda params: params["decay_rate"]),
+    "flow_maturity": ("flow_params", lambda params: params["maturity_rate"]),
+    "flow_burn_bonus": ("flow_params", lambda params: params["burn_bonus_bps"] / 100),
+    "flow_lock_bonus": ("flow_params", lambda params: params["flow_lock_bonus_bps"] / 100),
 }

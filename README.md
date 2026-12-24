@@ -55,10 +55,11 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - The owner's hold on its subnet: **Owner exit drop** and **Owner locked share**, with its free and locked alpha, its **Lock** and its total over time on the Subnet view.
 > - Ten flags on each subnet, such as emission off, transfers off and contested.
 > - **Turning points** and **Red signals** beside the map, each with its published rule. The map rings a subnet with Red signals and counts them.
+> - The **Change list** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
 >
 > Both containers build. Nothing is deployed from this repo yet.
 >
-> **Next:** **Owner sold** and the **Change list**, the upgrade check, and the public site. The app already has an empty tab for the changes. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> **Next:** the upgrade check and the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 
@@ -116,7 +117,7 @@ uv run --project collector run-collector
 <details>
 <summary>What the collector reads and writes</summary>
 
-Each pass also reads the events of every block since the one before, and stores the **Gamma** mints. Between passes the collector reads what is missing from the archive nodes, in this order:
+Each pass also reads the events of every block since the one before, and stores the **Gamma** mints, what each owner did with its alpha, and each **Buying long** or short that opened or closed. It never stores an account. Between passes the collector reads what is missing from the archive nodes, in this order:
 
 1. The time each subnet was registered, once.
 2. The history, newest first: hourly for 30 days, then daily to 90, and every hour since the first live pass.
@@ -189,6 +190,7 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([AD
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
    - A flag is a yes or no figure. Its rule goes in `FLAGS` in `flags.py`, under `flags` in the schema, in `FlagName` in `web/src/pass.ts` and in `web/src/flags.ts`. It needs no column. A flag that is a **Red signal** also gets a rule in `signals.py`.
    - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. A figure it compares with a day ago goes in `DAY_AGO`. The page needs no change.
+   - A chain setting whose changes the **Change list** shows goes in `PARAMETERS` in `changes.py`, with its words.
 4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.
 
 </details>

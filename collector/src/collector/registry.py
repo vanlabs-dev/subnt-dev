@@ -150,7 +150,8 @@ READS: dict[str, Read] = {
 
 EVENTS = Read("value", "System", "Events")
 
-# The SubtensorModule events that are stored, with the fields that are kept. All others are dropped.
+# The SubtensorModule events of Gamma that are stored, with the fields that are kept. events.py also
+# keeps what an owner did with its alpha, and each Buying long or short. All others are dropped.
 STORED_EVENTS = {
     "GammaMinted": ("netuid", "tao"),
     "GammaEmissionMinted": ("netuid", "target", "tao"),
