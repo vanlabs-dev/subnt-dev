@@ -195,6 +195,8 @@ class PastChain(wire.Replay):
         self.short_lift = lambda netuid, time_ms: 0
         # The TAO, in rao, that the chain spends on a subnet's alpha in one block.
         self.chain_buy = lambda netuid, time_ms: 0
+        # The alpha, in rao, that an owner holds on its own subnet. None of it is locked.
+        self.owned = lambda netuid, time_ms: 0
         # A block, or a function from the block of the read to one.
         self.registered_at = {1: 1497824, 7: 9568319, 64: 4531295}
         # Block numbers after which the chain stood still, with for how long in ms.
@@ -245,6 +247,8 @@ class PastChain(wire.Replay):
         return self._state(method, params[:-1], int(params[-1], 16))
 
     def _state(self, method: str, params: list, block: int):
+        if method == "state_call" and params[0] == OWNER_VIEW:
+            return self._owner_view(bytes.fromhex(params[1].removeprefix("0x")), block)
         if method == "state_call":
             if params[0] != "SwapRuntimeApi_current_alpha_price_all":
                 return self._recorded(method, [*params, RECORDED_HEAD])
@@ -274,6 +278,20 @@ class PastChain(wire.Replay):
         assert method == "state_queryStorageAt"
         rows = [[key, self._value(key, block)] for key in params[0]]
         return [{"block": self._hash(block), "changes": rows}]
+
+    def _owner_view(self, asked: bytes, block: int) -> str:
+        """The coldkeys in the request, each with what it holds on the one subnet it owns."""
+        count = asked[0] >> 2
+        answer = bytes([count << 2])
+        for at in range(count):
+            coldkey = asked[1 + 32 * at :][:32]
+            netuid = asked[3 + 32 * count + 2 * at :][:2]
+            held = self.owned(int.from_bytes(netuid, "little"), self.time_ms(block))
+            # Total, locked and available, as compact numbers. The length is that of 2^30 and up.
+            size = (held.bit_length() + 7) // 8
+            amount = bytes([(size - 4) << 2 | 3]) + held.to_bytes(size, "little") if held else b"\0"
+            answer += coldkey + b"\x04" + netuid + amount + b"\x00" + amount
+        return "0x" + answer.hex()
 
     def _value(self, key: str, block: int) -> str:
         netuid = int.from_bytes(bytes.fromhex(key[-4:]), "little")
@@ -355,6 +373,7 @@ LONG_KEYS = {
     for netuid in PastChain.NETUIDS
 }
 CHAIN_BUY = prefix("SubtensorModule", "SubnetExcessTao")
+OWNER_VIEW = "StakeInfoRuntimeApi_get_stake_availability_for_coldkeys"
 EMITTED = prefix("SubtensorModule", "SubnetCumulativeTaoEmission")
 _short_key, _short = next((k, row) for k, row in RECORDED_VALUES.items() if k.startswith(SHORTS))
 SHORT_KEYS = {

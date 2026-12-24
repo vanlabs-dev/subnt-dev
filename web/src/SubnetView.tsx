@@ -6,7 +6,7 @@ import { FigureValue } from './FigureValue.tsx'
 import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
-import type { Figure, Pass, Subnet } from './pass.ts'
+import type { Figure, Pass, Series, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
 import { Star } from './Star.tsx'
 import './SubnetView.css'
@@ -88,7 +88,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
   const passTime = pass.pass?.time ?? pass.times?.[step]?.at(-1) ?? ''
   const end = Date.parse(passTime)
 
-  const points = (figure: 'alpha_price' | 'pool_tao', every: 'hourly' | 'daily'): Point[] => {
+  const points = (figure: keyof Series, every: 'hourly' | 'daily'): Point[] => {
     const times = pass.times?.[every] ?? []
     const values = subnet.series?.[every]?.[figure] ?? []
     const all = [...times.map((time, i) => ({ time: Date.parse(time), value: values[i] })), { time: end, value: figures[figure]?.value }]
@@ -96,9 +96,10 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
     return all.filter((point): point is Point => point.value != null && !Number.isNaN(point.time))
   }
   const [prices, pools] = [points('alpha_price', step), points('pool_tao', step)]
+  const owned = points('owner_alpha', step)
   const span = { from: end - days * DAY_MS, to: end, at, onPoint: setAt }
   const read = (line: Point[]) => (at === undefined || line.length < 2 ? undefined : nearest(line, at))
-  const [priceThen, poolThen] = [read(prices), read(pools)]
+  const [priceThen, poolThen, ownedThen] = [read(prices), read(pools), read(owned)]
   const [placed] = place([subnet], 'price')
 
   /** The change over a period. 90 days is no figure of the pass, so it is read from the chart, when that covers
@@ -183,6 +184,15 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
       {groupsIn(COLUMNS, pass.subnets ?? []).map((group) => (
         <section key={group}>
           <h3>{group}</h3>
+          {group === 'Owner' && (
+            <>
+              <h4>
+                Owner's alpha{' '}
+                <span className="value">{ownedThen ? whole(ownedThen.value) : <FigureValue figure={figures.owner_alpha} format={whole} />}</span>
+              </h4>
+              <LineChart label={`Owner's alpha, ${period}`} points={owned} height={80} format={whole} {...span} />
+            </>
+          )}
           <dl>
             {COLUMNS.filter((column) => column.group === group).map((column) => (
               <div key={column.name}>

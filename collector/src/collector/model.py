@@ -3,9 +3,11 @@ from typing import Literal, NamedTuple, get_args
 
 Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
 
-# Figures that are one chain reading as it stands, under the same name in the registry. The charts
-# show these.
+# Figures that are one chain reading as it stands, under the same name in the registry.
 READ_FIGURES = ("pool_tao", "alpha_price")
+
+# The figures with a chart. Each is a whole number of rao.
+CHARTED = (*READ_FIGURES, "owner_alpha")
 
 # Figures of the whole network that are one chain reading, under the same name in the registry.
 NETWORK_READS = ("tao_usd", "subnet_limit", "pool_tax_bps")

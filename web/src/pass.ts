@@ -9,7 +9,7 @@ export type Figure = {
 }
 
 /** One value for each time in `Pass.times`. null where the collector has no reading. */
-export type Series = { pool_tao?: (number | null)[]; alpha_price?: (number | null)[] }
+export type Series = Partial<Record<'pool_tao' | 'alpha_price' | 'owner_alpha', (number | null)[]>>
 
 export type FigureName = keyof NonNullable<Subnet['figures']>
 
@@ -47,6 +47,16 @@ export type Subnet = {
     immune?: Figure
     locked?: Figure
     unlock_30d?: Figure
+    owner_exit_drop?: Figure
+    owner_locked_share?: Figure
+    owner_alpha?: Figure
+    owner_free?: Figure
+    owner_locked?: Figure
+    owner_lock_perpetual?: Figure
+    owner_auto_lock?: Figure
+    owner_unlock_7d?: Figure
+    owner_unlock_30d?: Figure
+    owner_holds_long?: Figure
   }
   series?: { hourly?: Series; daily?: Series }
 }

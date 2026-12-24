@@ -12,9 +12,9 @@ from typing import Any
 from collector import flow, store
 from collector.model import (
     BLOCKS_PER_DAY,
+    CHARTED,
     DAY_MS,
     HOUR_MS,
-    READ_FIGURES,
     Figure,
     Identity,
     Pass,
@@ -101,7 +101,7 @@ def read_history(db: sqlite3.Connection, taken: Pass) -> History:
         {
             (name, figure): store.values_at_slots(db, figure, slots[name])
             for name in slots
-            for figure in READ_FIGURES
+            for figure in CHARTED
         },
     )
 

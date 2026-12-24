@@ -49,6 +49,11 @@ def _in_a_block(subnet: SubnetReadings, name: str) -> int:
     return subnet.or_absent(name, 0) if is_paid else 0
 
 
+def freed(days: int, unlock_blocks: int) -> float:
+    """The part of a decaying lock that is free after some days."""
+    return 1 - math.exp(-days * BLOCKS_PER_DAY / unlock_blocks)
+
+
 def _sell_supply(subnet: SubnetReadings) -> float:
     """The alpha of a day that is free to sell, at the spot price, in percent of the pool."""
     _burn, _recycle, owner, validator, miner = subnet["emission_weights"]
@@ -125,9 +130,8 @@ def _locked(subnet: SubnetReadings) -> float:
 
 
 def _unlock_30d(subnet: SubnetReadings) -> float:
-    unlock_blocks = subnet.readings.whole("unlock_blocks")
-    freed = 1 - math.exp(-UNLOCK_DAYS * BLOCKS_PER_DAY / unlock_blocks)
-    return _decaying(subnet) * freed / _circulating(subnet) * 100
+    part = freed(UNLOCK_DAYS, subnet.readings.whole("unlock_blocks"))
+    return _decaying(subnet) * part / _circulating(subnet) * 100
 
 
 # Every pass has this: the TAO the chain spent on the subnet's alpha in the pass's block.

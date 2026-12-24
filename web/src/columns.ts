@@ -1,5 +1,5 @@
 // Every figure of a subnet, declared once: All subnets and the Subnet view both read this list.
-import { finePercent, percent, plain, price, share, signed, whole, yesNo, type Format } from './format.ts'
+import { finePercent, lockType, onOff, percent, plain, price, share, signed, whole, yesNo, type Format } from './format.ts'
 import type { FigureName, Subnet } from './pass.ts'
 
 /** `short` is the table's header on a narrow window. */
@@ -178,6 +178,85 @@ export const COLUMNS: Column[] = [
     group: 'Risk',
     format: yesNo,
     help: 'Too young to be deregistered, so it has no Prune rank',
+  },
+  {
+    name: 'owner_exit_drop',
+    label: 'Owner exit drop',
+    short: 'Exit drop',
+    group: 'Owner',
+    format: percent,
+    help: 'How far the price would fall if the owner sold all its free alpha now',
+  },
+  {
+    name: 'owner_locked_share',
+    label: 'Owner locked share',
+    short: 'Locked share',
+    group: 'Owner',
+    format: percent,
+    help: 'Share of the alpha the owner holds on its own subnet that is locked',
+  },
+  {
+    name: 'owner_free',
+    label: 'Free alpha, of the pool',
+    short: 'Free',
+    group: 'Owner',
+    format: percent,
+    help: "What the owner can sell at once, as a share of the pool's alpha",
+    viewOnly: true,
+  },
+  {
+    name: 'owner_locked',
+    label: 'Locked alpha, of the pool',
+    short: 'Locked',
+    group: 'Owner',
+    format: percent,
+    help: "What the owner has locked, as a share of the pool's alpha",
+    viewOnly: true,
+  },
+  {
+    name: 'owner_lock_perpetual',
+    label: 'Lock type',
+    short: 'Lock',
+    group: 'Owner',
+    format: lockType,
+    help: 'A perpetual lock frees nothing until its owner makes it decay',
+    viewOnly: true,
+  },
+  {
+    name: 'owner_auto_lock',
+    label: 'Auto-lock',
+    short: 'Auto-lock',
+    group: 'Owner',
+    format: onOff,
+    help: "Whether the owner's cut of emission is locked as it is paid",
+    viewOnly: true,
+  },
+  {
+    name: 'owner_unlock_7d',
+    label: 'Unlocks in 7 days',
+    short: 'Unlock 7d',
+    group: 'Owner',
+    format: finePercent,
+    help: "Alpha the owner's lock frees in 7 days, as a share of the pool's alpha",
+    viewOnly: true,
+  },
+  {
+    name: 'owner_unlock_30d',
+    label: 'Unlocks in 30 days',
+    short: 'Unlock 30d',
+    group: 'Owner',
+    format: finePercent,
+    help: "Alpha the owner's lock frees in 30 days, as a share of the pool's alpha",
+    viewOnly: true,
+  },
+  {
+    name: 'owner_holds_long',
+    label: 'Owner holds a buying long',
+    short: 'Long',
+    group: 'Owner',
+    format: yesNo,
+    help: 'Whether the owner has a buying long open on its own subnet, which holds the price up',
+    viewOnly: true,
   },
   {
     name: 'short_cap_used',

@@ -57,8 +57,8 @@ test('no note runs off the side of the page', async ({ page }) => {
   }
   await open(page, '/sn/64', 'pass.json', pass)
   const marks = page.getByRole('button', { name: /^Stale: / })
-  // Every figure in the list, and the price and pool above their charts.
-  await expect(marks).toHaveCount(27 + 2)
+  // Every figure in the list, and the price, pool and owner figures above their charts.
+  await expect(marks).toHaveCount(36 + 3)
   const width = page.viewportSize()!.width
   for (const mark of await marks.all()) {
     await mark.hover()
@@ -73,5 +73,6 @@ test('a pointer on a chart reads the price at that time', async ({ page }) => {
   const plot = (await page.locator('.plot').first().boundingBox())!
   await page.mouse.move(plot.x + plot.width / 2, plot.y + 50)
   await expect(page.locator('.lead .then')).toHaveText('2026-12-20 00:00 UTC')
-  await expect(page.locator('.dot')).toHaveCount(2)
+  // On the price, the pool and the owner's alpha.
+  await expect(page.locator('.dot')).toHaveCount(3)
 })

@@ -28,14 +28,24 @@
   font-weight: 400;
 }
 
-.subnet h3 {
+.subnet h3,
+.subnet h4 {
   margin: 24px 0 8px;
   color: var(--mute);
   font-size: 14px;
   font-weight: 500;
 }
 
-.subnet h3 .value {
+.subnet h4 {
+  margin-top: 0;
+}
+
+.subnet .chart + dl {
+  margin-top: 12px;
+}
+
+.subnet h3 .value,
+.subnet h4 .value {
   margin-left: 4px;
   color: var(--ink);
 }
@@ -67,9 +77,15 @@
 
 /* These values sit on the left, so their note opens to the right. */
 .lead .note,
-.subnet h3 .note {
+.subnet h3 .note,
+.subnet h4 .note {
   right: auto;
   left: calc(100% + 6px);
+}
+
+/* This value starts further right, and a phone has less room there. */
+.subnet h4 .note {
+  max-width: 180px;
 }
 
 .subnet dl {
