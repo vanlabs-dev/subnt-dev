@@ -1,23 +1,8 @@
-.screener {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
-.strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 8px 12px;
-}
-
 /* The map fills what is left of the window. Its content is placed for that size. */
 .map {
   position: relative;
   flex: 1;
-  min-height: 320px;
+  min-height: 0;
 }
 
 .map > svg {
@@ -182,13 +167,14 @@
   margin-left: 12px;
 }
 
-.key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  margin: 0;
-  padding: 6px 12px;
-  border-top: 1px solid var(--rule);
-  color: var(--faint);
-  font-size: 12px;
+.map .watched .disc {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.tip-star {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  pointer-events: auto;
 }

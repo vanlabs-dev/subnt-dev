@@ -47,10 +47,10 @@ export const CONTROLS = { width: 34, height: 100, inset: 10 }
 const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), Math.max(low, high))
 const spread = (n: number, by: number) => Math.sign(n) * Math.log1p(Math.abs(n) / by)
 
-/** Half of the frame that holds the cloud at zoom 1. */
+/** Half of the frame that holds the cloud at zoom 1. A low map gives up the room for its names. */
 function frame({ width, height }: Size) {
   const narrow = width <= NARROW
-  return { halfWidth: width / 2 - (narrow ? 64 : 84), halfHeight: height / 2 - 64 }
+  return { halfWidth: width / 2 - (narrow ? 64 : 84), halfHeight: Math.max(height / 2 - 64, height / 4) }
 }
 
 /** Keeps the map's centre over the cloud, so that the viewer cannot lose it. */
@@ -69,6 +69,22 @@ export function zoomed(view: View, factor: number, x: number, y: number, size: S
   const [fromX, fromY] = [(x - size.width / 2) / halfWidth, (y - size.height / 2) / halfHeight]
   return keep({ zoom, x: fromX - (fromX - view.x) * by, y: fromY - (fromY - view.y) * by })
 }
+
+/** The view with a mark in the middle of the map. */
+export function centredOn(mark: { x: number; y: number }, view: View, zoom: number, size: Size) {
+  const { halfWidth, halfHeight } = frame(size)
+  // Where the mark is in the cloud, whatever the view.
+  const x = ((mark.x - size.width / 2) / halfWidth - view.x) / view.zoom
+  const y = ((mark.y - size.height / 2) / halfHeight - view.y) / view.zoom
+  return keep({ zoom, x: -zoom * x, y: -zoom * y })
+}
+
+/** The view that is `share` of the way from one to another. */
+export const mixed = (from: View, to: View, share: number): View => ({
+  zoom: from.zoom + (to.zoom - from.zoom) * share,
+  x: from.x + (to.x - from.x) * share,
+  y: from.y + (to.y - from.y) * share,
+})
 
 const tickText = (tick: number) => signed(tick).replace('.0', '')
 

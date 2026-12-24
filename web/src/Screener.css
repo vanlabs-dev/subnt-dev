@@ -1,0 +1,93 @@
+.screener {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 300px;
+}
+
+.market {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rail {
+  order: 1;
+}
+
+.strip {
+  padding: 8px 12px;
+}
+
+.strip .choice {
+  width: fit-content;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* The lists are a sheet over the map. The map keeps the part above it, and does not shrink below half. */
+@media (max-width: 1024px) {
+  .screener {
+    /* The handle, search and the tabs. */
+    --sheet-low: 108px;
+    --sheet-high: calc(100% - 8px);
+
+    flex-direction: column;
+  }
+
+  .market {
+    flex: none;
+    height: 50%;
+  }
+
+  .rail {
+    height: 50%;
+    min-height: var(--sheet-low);
+    max-height: var(--sheet-high);
+  }
+
+  [data-snap='low'] .market {
+    height: calc(100% - var(--sheet-low));
+  }
+
+  [data-snap='low'] .rail {
+    height: var(--sheet-low);
+  }
+
+  [data-snap='full'] .rail {
+    height: var(--sheet-high);
+  }
+}
+
+/* Search and the tabs share a row. */
+@media (min-width: 600px) and (max-width: 1024px) {
+  .screener {
+    --sheet-low: 70px;
+  }
+
+  .rail-head {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+}
+
+/* On a low window an open sheet covers the map, which would have no room above it. */
+@media (max-width: 1024px) and (max-height: 599px) {
+  .screener .market {
+    height: calc(100% - var(--sheet-low));
+  }
+
+  .key {
+    display: none;
+  }
+}

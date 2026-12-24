@@ -54,7 +54,7 @@ test('text stays clear and inside the map through every zoom and pan', async ({ 
   await open(page, '/', 'pass.json')
   await expect(page.locator('.map .names text')).toHaveCount(4)
   expect(await faults(page)).toEqual([])
-  for (const [dx, dy] of [[0, 0], [150, 120], [-300, -240], [0, 400]]) {
+  for (const [dx, dy] of [[10, 0], [150, 120], [-300, -240], [0, 400]]) {
     await page.getByRole('button', { name: 'Zoom in' }).click()
     await drag(page, dx, dy)
     expect(await faults(page), `after a drag of ${dx}, ${dy}`).toEqual([])
