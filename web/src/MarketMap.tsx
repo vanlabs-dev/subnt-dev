@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { direction, signed } from './format.ts'
-import { CONTROLS, HOME, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
+import { CONTROLS, HOME, LARGEST, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
 import { AXES, place, quadrantOf, type UpAxis } from './market.ts'
 import type { Subnet } from './pass.ts'
+import { viewUrl } from './url.ts'
 import './MarketMap.css'
 
 const STEP = 1.6
@@ -34,7 +35,7 @@ export function MarketMap({ subnets }: { subnets: Subnet[] }) {
   // A shared link can ask for an axis that this pass has no figures for.
   const axis = has(asked) ? asked : 'price'
   const placed = useMemo(() => place(subnets, axis), [subnets, axis])
-  const left = subnets.length - placed.length
+  const unplaced = subnets.length - placed.length
 
   return (
     <main className="screener">
@@ -55,16 +56,17 @@ export function MarketMap({ subnets }: { subnets: Subnet[] }) {
             </label>
           ))}
         </fieldset>
-        <a className="quiet" href="/?view=all">
+        <a className="quiet" href={viewUrl('all')}>
           All subnets
         </a>
       </div>
       <Plot placed={placed} axis={axis} />
       <p className="key">
-        <span>Size is Pool TAO for the 12 largest pools</span>
-        {left > 0 && (
+        <span>Size is Pool TAO for the {LARGEST} largest pools</span>
+        <span>An arrow means a change past the edge</span>
+        {unplaced > 0 && (
           <span>
-            {left} {left === 1 ? 'subnet' : 'subnets'} without both changes not placed
+            {unplaced} {unplaced === 1 ? 'subnet' : 'subnets'} without both changes not placed
           </span>
         )}
       </p>
@@ -104,14 +106,17 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
   const pressedOn = useRef<number>(undefined)
   const map = useMemo(() => size && layout(placed, size, view), [placed, size, view])
   const shown = hovered ?? focused
-  const tip = map?.marks.find(({ netuid }) => netuid === shown)
+  const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
+  const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
 
   const zoomBy = (factor: number) => size && setView(zoomed(view, factor, size.width / 2, size.height / 2, size))
 
   /** Brings a mark into the map when the keyboard reaches one outside it. */
   const onFocus = (mark: Mark) => {
     setFocused(mark.netuid)
-    if (!size || (mark.x > 0 && mark.x < size.width && mark.y > 0 && mark.y < size.height)) return
+    setHovered(undefined)
+    // Moved under a press, the mark would miss its own click.
+    if (!size || isInside(mark) || drag.isPressed()) return
     setView(panned(view, size.width / 2 - mark.x, size.height / 2 - mark.y, size))
   }
 
@@ -169,13 +174,15 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
                     onClick={(event) => {
                       // Touch has no hover: the first tap names the mark, the second opens it.
                       const touch = (event.nativeEvent as PointerEvent).pointerType === 'touch'
-                      if (drag.moved.current || (touch && pressedOn.current !== mark.netuid)) event.preventDefault()
-                      if (touch && !drag.moved.current) event.currentTarget.focus()
+                      // A key press has no detail. It does not close a drag.
+                      const dragged = drag.moved.current && event.detail > 0
+                      if (dragged || (touch && pressedOn.current !== mark.netuid)) event.preventDefault()
+                      if (touch && !dragged) event.currentTarget.focus()
                     }}
                   >
                     <circle className="hit" r={Math.max(mark.r, 9)} />
                     <circle className="disc" r={mark.r} />
-                    {mark.large && mark.r >= 10 && <text dy="0.35em">{mark.netuid}</text>}
+                    {mark.large && <text dy="0.35em">{mark.netuid}</text>}
                     {mark.pin && <path className="pin" d={ARROWS[mark.pin](mark.r + 4)} />}
                   </a>
                 </g>
@@ -281,17 +288,18 @@ function useDrag(
   const onPointerMove = (event: React.PointerEvent) => {
     const last = pointers.current.get(event.pointerId)
     if (!last || !size) return
+    // The button was let go outside the map, before the drag began.
+    if (event.buttons === 0) return onPointerEnd(event)
     const before = middle()
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     const after = middle()
     travelled.current += Math.hypot(event.clientX - last.x, event.clientY - last.y)
     if (travelled.current < SLOP) return
-    if (!moved.current) {
-      moved.current = true
-      // Not on the press: a captured pointer sends its click to the map, not to the mark.
-      svg.current?.setPointerCapture(event.pointerId)
-    }
-    const corner = svg.current!.getBoundingClientRect()
+    moved.current = true
+    const map = svg.current!
+    // Not on the press: a captured pointer sends its click to the map, not to the mark.
+    if (!map.hasPointerCapture(event.pointerId)) map.setPointerCapture(event.pointerId)
+    const corner = map.getBoundingClientRect()
     const factor = before.apart && after.apart ? after.apart / before.apart : 1
     setView((from) =>
       zoomed(
@@ -308,6 +316,7 @@ function useDrag(
 
   return {
     moved,
-    handlers: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd, onLostPointerCapture: onPointerEnd },
+    isPressed: () => pointers.current.size > 0,
+    handlers: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd },
   }
 }

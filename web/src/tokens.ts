@@ -2,10 +2,9 @@
 export const tokens = {
   map: '#111111',
   low: '#141414', // the map's lower half
-  grid: '#1c1c1c', // tick lines on the map
   panel: '#191919',
   raised: '#222222', // tooltip, chosen option, a mark with no logo
-  rule: '#2a2a2a', // inside panels
+  rule: '#2a2a2a', // inside panels, tick lines on the map
   edge: '#3a3a3a', // on edges and axes
   ring: '#6e6e6e', // round a mark
   ink: '#eeeeee',

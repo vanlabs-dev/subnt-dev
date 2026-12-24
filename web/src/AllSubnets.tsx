@@ -1,12 +1,13 @@
 import { percent, price, show, signed, whole } from './format.ts'
 import type { Figure, Subnet } from './pass.ts'
 import { Spark } from './Spark.tsx'
+import { viewUrl } from './url.ts'
 
 /** All subnets: the table of every subnet's figures. */
 export function AllSubnets({ subnets }: { subnets: Subnet[] }) {
   return (
     <main className="all">
-      <a className="quiet" href="/">
+      <a className="quiet" href={viewUrl()}>
         Market map
       </a>
       <div className="table">

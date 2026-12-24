@@ -5,7 +5,7 @@ import { quadrantOf, type Placed, type Quadrant } from './market.ts'
 
 export type Size = { width: number; height: number }
 
-/** `x` and `y` move the cloud's centre away from the map's centre. */
+/** `x` and `y` move the cloud's centre from the map's centre, in halves of the frame, so a resize keeps them. */
 export type View = { zoom: number; x: number; y: number }
 export const HOME: View = { zoom: 1, x: 0, y: 0 }
 
@@ -16,7 +16,7 @@ export type Mark = Placed & { x: number; y: number; r: number; large: boolean; p
 type Box = { x: number; y: number; w: number; h: number }
 
 const MAX_ZOOM = 10
-const LARGEST = 12
+export const LARGEST = 12
 const PLAIN_R = 4
 const NARROW = 1024
 
@@ -30,8 +30,17 @@ const FRAMED = 0.96
 // Text widths are estimates for IBM Plex Sans. screens/map.screen.ts checks them in a browser.
 const TEXT = 6.6
 const NAME = 9.9
+const WIDE = 11.5
+const CAPITAL = 8.4
+const NOT_LATIN = 15
 
-export const TITLE = '30d price change →'
+const labelWidth = (text: string) =>
+  [...text].reduce((sum, letter) => {
+    if (letter > 'ÿ' && !'−–—'.includes(letter)) return sum + NOT_LATIN
+    return sum + (/[MWmw@%—]/.test(letter) ? WIDE : /[A-Z]/.test(letter) ? CAPITAL : TEXT)
+  }, 4)
+
+const TITLE = '30d price change →'
 /** The zoom buttons in the top right corner. No text goes under them. */
 export const CONTROLS = { width: 34, height: 100, inset: 10 }
 
@@ -45,26 +54,23 @@ function frame({ width, height }: Size) {
 }
 
 /** Keeps the map's centre over the cloud, so that the viewer cannot lose it. */
-function keep(view: View, size: Size): View {
-  const { halfWidth, halfHeight } = frame(size)
-  const zoom = clamp(view.zoom, 1, MAX_ZOOM)
-  return {
-    zoom,
-    x: clamp(view.x, -zoom * halfWidth, zoom * halfWidth),
-    y: clamp(view.y, -zoom * halfHeight, zoom * halfHeight),
-  }
-}
+const keep = ({ zoom, x, y }: View): View => ({ zoom, x: clamp(x, -zoom, zoom), y: clamp(y, -zoom, zoom) })
 
-export const panned = (view: View, dx: number, dy: number, size: Size) =>
-  keep({ ...view, x: view.x + dx, y: view.y + dy }, size)
+export function panned(view: View, dx: number, dy: number, size: Size) {
+  const { halfWidth, halfHeight } = frame(size)
+  return keep({ ...view, x: view.x + dx / halfWidth, y: view.y + dy / halfHeight })
+}
 
 /** Zooms with the point under `x`, `y` held still. */
 export function zoomed(view: View, factor: number, x: number, y: number, size: Size) {
   const zoom = clamp(view.zoom * factor, 1, MAX_ZOOM)
   const by = zoom / view.zoom
-  const [fromX, fromY] = [x - size.width / 2, y - size.height / 2]
-  return keep({ zoom, x: fromX - (fromX - view.x) * by, y: fromY - (fromY - view.y) * by }, size)
+  const { halfWidth, halfHeight } = frame(size)
+  const [fromX, fromY] = [(x - size.width / 2) / halfWidth, (y - size.height / 2) / halfHeight]
+  return keep({ zoom, x: fromX - (fromX - view.x) * by, y: fromY - (fromY - view.y) * by })
 }
+
+const tickText = (tick: number) => signed(tick).replace('.0', '')
 
 const reach = (values: number[]) => {
   const sorted = values.map(Math.abs).sort((a, b) => a - b)
@@ -76,7 +82,7 @@ export function layout(placed: Placed[], size: Size, view: View) {
   const { halfWidth, halfHeight } = frame(size)
   const reachAcross = reach(placed.map(({ across }) => spread(across, SPREAD.across)))
   const reachUp = reach(placed.map(({ up }) => spread(up, SPREAD.up)))
-  const centre = { x: width / 2 + view.x, y: height / 2 + view.y }
+  const centre = { x: width / 2 + view.x * halfWidth, y: height / 2 + view.y * halfHeight }
   const atX = (share: number) => centre.x + view.zoom * share * halfWidth
   const atY = (share: number) => centre.y - view.zoom * share * halfHeight
 
@@ -91,7 +97,7 @@ export function layout(placed: Placed[], size: Size, view: View) {
       ...subnet,
       x: atX(clamp(across, -1, 1)),
       y: atY(clamp(up, -1, 1)),
-      r: large ? 7 + 13 * Math.sqrt(subnet.pool / maxPool) : PLAIN_R,
+      r: large ? 11 + 9 * Math.sqrt(subnet.pool / maxPool) : PLAIN_R,
       large,
       pin: Math.abs(across) > 1 ? (across > 0 ? 'right' : 'left') : Math.abs(up) > 1 ? (up > 0 ? 'up' : 'down') : undefined,
     }
@@ -99,8 +105,8 @@ export function layout(placed: Placed[], size: Size, view: View) {
 
   // Fixed text claims its space first. A label then takes a free place or is dropped.
   const claimed: Box[] = []
-  const free = (box: Box) =>
-    !claimed.some((c) => c.x < box.x + box.w && box.x < c.x + c.w && c.y < box.y + box.h && box.y < c.y + c.h)
+  const clear = (box: Box, of: Box[]) =>
+    !of.some((o) => o.x < box.x + box.w && box.x < o.x + o.w && o.y < box.y + box.h && box.y < o.y + o.h)
   const inside = (box: Box) => box.x >= 2 && box.x + box.w <= width - 2 && box.y >= 0 && box.y + box.h <= height
 
   const controls = {
@@ -113,21 +119,24 @@ export function layout(placed: Placed[], size: Size, view: View) {
 
   const counts: Partial<Record<Quadrant, number>> = {}
   for (const mark of placed) counts[quadrantOf(mark)] = (counts[quadrantOf(mark)] ?? 0) + 1
-  const name = (quadrant: Quadrant, right: boolean, low: boolean) => {
+  // A name shows only while most of it is inside its own quadrant: zoomed in, a corner can lie in another.
+  const corner = (quadrant: Quadrant, { right = false, low = false }) => {
     const count = `${counts[quadrant] ?? 0}`
     const w = quadrant.length * NAME + 8 + count.length * TEXT
     const max = (right && !low ? controls.x : width) - 12
     const x = right ? clamp(atX(1), 12 + w, max) : clamp(atX(-1), 12, max - w)
     // Above or below the cloud. Zoomed in, that is outside the map, so the name stops at its edge.
     const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, 24, height - 80)
-    claimed.push({ x: right ? x - w : x, y: y - 20, w, h: 26 })
-    return { quadrant, count, x, y, anchor: (right ? 'end' : 'start') as Anchor }
+    const box = { x: right ? x - w : x, y: y - 20, w, h: 26 }
+    if (box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
+    claimed.push(box)
+    return [{ quadrant, count, x, y, anchor: (right ? 'end' : 'start') as Anchor }]
   }
   const names = [
-    name('Turning up', false, false),
-    name('Strong', true, false),
-    name('Turning down', true, true),
-    name('Weak', false, true),
+    ...corner('Turning up', {}),
+    ...corner('Strong', { right: true }),
+    ...corner('Turning down', { right: true, low: true }),
+    ...corner('Weak', { low: true }),
   ]
 
   const tickY = height - 6
@@ -135,12 +144,8 @@ export function layout(placed: Placed[], size: Size, view: View) {
   const titleWidth = TITLE.length * TEXT + 12
   claimed.push({ x: title.x - titleWidth / 2, y: tickY - 12, w: titleWidth, h: 16 })
 
-  for (const { x, y, r, large, pin } of marks) {
-    if (large || pin) claimed.push({ x: x - r - 2, y: y - r - 2, w: 2 * r + 4, h: 2 * r + 4 })
-  }
-
   const claim = (text: Text, box: Box) => {
-    if (!inside(box) || !free(box)) return []
+    if (!inside(box) || !clear(box, claimed)) return []
     claimed.push(box)
     return [text]
   }
@@ -153,22 +158,29 @@ export function layout(placed: Placed[], size: Size, view: View) {
   const horizontals = lines.up.filter(shown).map(({ tick, at }) => ({ tick, y: atY(at) }))
   const ticks = [
     ...verticals.flatMap(({ tick, x }) => {
-      const text = signed(tick).replace('.0', '')
+      const text = tickText(tick)
       const w = text.length * TEXT + 8
       return claim({ x, y: tickY, anchor: 'middle', text }, { x: x - w / 2, y: tickY - 12, w, h: 16 })
     }),
     ...horizontals.flatMap(({ tick, y }) => {
-      const text = signed(tick).replace('.0', '')
+      const text = tickText(tick)
       return claim({ x: 8, y: y - 3, anchor: 'start', text }, { x: 6, y: y - 15, w: text.length * TEXT + 6, h: 16 })
     }),
   ]
+
+  const plain: Box[] = []
+  for (const { x, y, r, large, pin } of marks) {
+    const box = { x: x - r - 2, y: y - r - 2, w: 2 * r + 4, h: 2 * r + 4 }
+    if (large || pin) claimed.push(box)
+    else plain.push(box)
+  }
 
   // Pinned marks come first: their label is the only place that shows their value.
   const labelled = [...marks.filter(({ pin }) => pin), ...marks.filter(({ pin, large }) => large && !pin)]
   const labels = labelled.flatMap((mark) => {
     const value = signed(mark.pin === 'up' || mark.pin === 'down' ? mark.up : mark.across)
     const text = mark.pin ? `${mark.name} ${value}` : mark.name
-    const w = text.length * TEXT + 4
+    const w = labelWidth(text)
     const gap = mark.r + (mark.pin ? 12 : 6)
     const beside = [
       { x: mark.x + gap, y: mark.y + 4, anchor: 'start' as Anchor },
@@ -180,12 +192,16 @@ export function layout(placed: Placed[], size: Size, view: View) {
       { x: mark.x, y: mark.y - gap - 2, anchor: 'middle' as Anchor },
       { x: mark.x, y: mark.y + gap + 10, anchor: 'middle' as Anchor },
     ]
-    for (const place of places) {
-      const left = place.anchor === 'start' ? place.x : place.anchor === 'end' ? place.x - w : place.x - w / 2
-      const label = claim({ ...place, text }, { x: left, y: place.y - 13, w, h: 17 })
-      if (label.length) return [{ ...label[0], netuid: mark.netuid }]
-    }
-    return []
+    const boxed = places.map((spot) => {
+      const left = spot.anchor === 'start' ? spot.x : spot.anchor === 'end' ? spot.x - w : spot.x - w / 2
+      return { spot, box: { x: left, y: spot.y - 13, w, h: 17 } }
+    })
+    const open = boxed.filter(({ box }) => inside(box) && clear(box, claimed))
+    // Best clear of the plain marks too, which a label may cover when there is no other place.
+    const best = open.find(({ box }) => clear(box, plain)) ?? open[0]
+    if (!best) return []
+    claimed.push(best.box)
+    return [{ ...best.spot, text, netuid: mark.netuid }]
   })
 
   return { centre, marks, names, title, ticks, verticals, horizontals, labels }

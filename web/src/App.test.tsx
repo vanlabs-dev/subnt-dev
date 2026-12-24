@@ -292,6 +292,7 @@ test('the up axis is 7d price by default, and a choice moves the marks and stays
   expect((await mark('Bought')).getAttribute('aria-label')).toMatch('Weak')
   fireEvent.click(await axis('Net flow 7d'))
   expect(location.search).toBe('?up=flow')
+  expect(screen.getByRole('link', { name: 'All subnets' }).getAttribute('href')).toBe('/?up=flow&view=all')
   expect((await mark('Bought')).getAttribute('aria-label')).toBe('Bought, SN1, Turning up, 30d −9.0%, Net flow 7d +6.0%')
 
   cleanup()
