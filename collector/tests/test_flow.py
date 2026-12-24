@@ -95,15 +95,16 @@ def test_inputs_of_later_figures_stay_out_of_the_pass_json(collect):
 
 
 def test_recorded_inputs_of_net_flow_are_stored(collect):
-    """The raw little-endian values of netuid 140: its counter, and its three shorts."""
+    """From the raw little-endian values: a counter, and the lifts of the shorts of netuid 140."""
     collect.run()
 
-    stored = rows(
-        collect,
-        "SELECT figure, value FROM figure WHERE netuid = 140"
-        " AND figure IN ('emission_counter', 'short_lift') ORDER BY figure",
-    )
-    assert stored == [("emission_counter", 0), ("short_lift", 27677932037)]
-    assert rows(collect, "SELECT value FROM network_figure WHERE figure = 'pool_tax_bps'") == [
+    def stored(netuid, name):
+        return rows(
+            collect.data, f"SELECT value FROM figure WHERE netuid = {netuid} AND figure = '{name}'"
+        )
+
+    assert stored(64, "emission_counter") == [(2056926146343,)]
+    assert stored(140, "short_lift") == [(10072736118 + 15605195920 + 1999999999,)]
+    assert rows(collect.data, "SELECT value FROM network_figure WHERE figure = 'pool_tax_bps'") == [
         (1800,)
     ]
