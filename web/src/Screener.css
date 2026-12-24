@@ -35,6 +35,23 @@
   font-size: 12px;
 }
 
+.key svg {
+  margin-right: 6px;
+  fill: none;
+}
+
+.key line {
+  stroke-dasharray: 3 3;
+}
+
+.key .longs {
+  stroke: var(--warn);
+}
+
+.key .shorts {
+  stroke: var(--faint);
+}
+
 /* The lists are a sheet over the map. The map keeps the part above it, and does not shrink below half. */
 @media (max-width: 1024px) {
   .screener {
@@ -66,6 +83,14 @@
 
   [data-snap='full'] .rail {
     height: var(--sheet-high);
+  }
+}
+
+/* A narrow map needs the height more than these two notes. */
+@media (max-width: 599px) {
+  .key .note-size,
+  .key .note-arrow {
+    display: none;
   }
 }
 

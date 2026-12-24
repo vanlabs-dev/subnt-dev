@@ -3,6 +3,7 @@ import { AxisChoice } from './AxisChoice.tsx'
 import { useDelayed } from './delay.ts'
 import { LARGEST } from './mapLayout.ts'
 import { MarketMap } from './MarketMap.tsx'
+import type { Held } from './market.ts'
 import type { Subnet } from './pass.ts'
 import { Rail } from './Rail.tsx'
 import { Sheet, type Snap } from './Sheet.tsx'
@@ -34,6 +35,8 @@ export function Screener({ subnets }: { subnets: Subnet[] }) {
     setPointed(undefined, REST.off)
   }
 
+  const drawn = (by: Held['by']) => placed.some(({ held }) => held.some((one) => one.by === by && one.to))
+
   return (
     <main className="screener" data-snap={snap}>
       {/* First, so that the keyboard reaches search before the marks. */}
@@ -52,8 +55,20 @@ export function Screener({ subnets }: { subnets: Subnet[] }) {
         </div>
         <MarketMap placed={placed} axis={axis} pointed={pointed} />
         <p className="key">
-          <span>Size is Pool TAO for the {LARGEST} largest pools</span>
-          <span>An arrow means a change past the edge</span>
+          <span className="note-size">Size is Pool TAO for the {LARGEST} largest pools</span>
+          <span className="note-arrow">An arrow means a change past the edge</span>
+          {drawn('longs') && (
+            <span>
+              <HeldKey by="longs" />
+              {axis === 'price' ? 'Without its longs' : 'With its longs'}
+            </span>
+          )}
+          {drawn('shorts') && (
+            <span>
+              <HeldKey by="shorts" />
+              Without its shorts
+            </span>
+          )}
           {unplaced > 0 && (
             <span>
               {unplaced} {unplaced === 1 ? 'subnet' : 'subnets'} without both changes not placed
@@ -64,3 +79,11 @@ export function Screener({ subnets }: { subnets: Subnet[] }) {
     </main>
   )
 }
+
+/** The line of the map, as its key shows it. */
+const HeldKey = ({ by }: { by: Held['by'] }) => (
+  <svg className={by} width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
+    <line y1="4" x2="15" y2="4" />
+    <circle cx="18" cy="4" r="3" />
+  </svg>
+)

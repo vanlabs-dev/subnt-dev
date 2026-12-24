@@ -8,6 +8,13 @@ test('Screener', async ({ page }) => {
   await expect(page).toHaveScreenshot('screener.png')
 })
 
+test('Screener with the longs out', async ({ page }) => {
+  test.skip(test.info().project.name === '390', 'A phone has no map.')
+  await open(page, '/?up=longsout', 'pass.json')
+  await page.getByRole('link', { name: /^Teutonic, / }).focus()
+  await expect(page).toHaveScreenshot('screener-longs-out.png')
+})
+
 test('Screener on an older pass JSON', async ({ page }) => {
   await open(page, '/', 'pass-older.json')
   await expect(page).toHaveScreenshot('screener-older.png')

@@ -56,6 +56,28 @@
   font-weight: 400;
 }
 
+.map .held {
+  pointer-events: none;
+  fill: var(--map);
+}
+
+.map .held line {
+  stroke-dasharray: 3 3;
+}
+
+/* Lines cross, so the one of the mark under the pointer is solid. */
+.map .held .shown line {
+  stroke-dasharray: none;
+}
+
+.map .longs {
+  stroke: var(--warn);
+}
+
+.map .shorts {
+  stroke: var(--faint);
+}
+
 .map .marks a {
   cursor: pointer;
   outline: none;
@@ -163,8 +185,18 @@
   color: var(--mute);
 }
 
-.tip .change + .change {
-  margin-left: 12px;
+.tip .longs {
+  color: var(--warn);
+}
+
+.tip .shorts {
+  color: var(--mute);
+}
+
+.tip .changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .map .watched .disc {

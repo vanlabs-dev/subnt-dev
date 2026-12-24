@@ -3,7 +3,7 @@ import { useDelayed, type SetLater } from './delay.ts'
 import { direction, signed } from './format.ts'
 import { centredOn, CONTROLS, HOME, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
-import { AXES, quadrantOf, type Placed, type UpAxis } from './market.ts'
+import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
 import { Star } from './Star.tsx'
 import { follow } from './url.ts'
 import { useWatchlist } from './watchlist.ts'
@@ -63,7 +63,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
 
   const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
-  const map = useMemo(() => size && layout(placed, size, view), [placed, size, view])
+  const map = useMemo(() => size && layout(placed, size, view, AXES[axis].title), [placed, size, view, axis])
   const shown = hovered ?? pointed ?? focused
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
@@ -129,13 +129,21 @@ export function MarketMap({ placed, axis, pointed }: Props) {
                 </text>
               ))}
             </g>
+            <g className="held">
+              {map.heldLines.map(({ netuid, by, x1, y1, x2, y2 }) => (
+                <g key={`${netuid}${by}`} className={netuid === shown ? `${by} shown` : by} data-netuid={netuid}>
+                  <line x1={x1} y1={y1} x2={x2} y2={y2} />
+                  <circle cx={x2} cy={y2} r={3} />
+                </g>
+              ))}
+            </g>
             <g className="marks">
               {map.marks.map((mark) => (
                 <g key={mark.netuid} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
                   <a
                     href={`/sn/${mark.netuid}`}
                     className={[mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
-                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, 30d ${signed(mark.across)}, ${AXES[axis].short} ${signed(mark.up)}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
+                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, ${AXES[axis].short.across} ${signed(mark.across)}, ${AXES[axis].short.up} ${signed(mark.up)}${mark.held.map((held) => `, ${heldText(held)}`).join('')}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
                     onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(mark.netuid, tip ? LINGER.cross : 0)}
                     onPointerLeave={() => setHovered(undefined, LINGER.leave)}
                     onPointerDown={() => (pressedOn.current = focused)}
@@ -195,7 +203,7 @@ const ARROWS = {
   down: (at: number) => `M-4,${at}l4,4l4,-4`,
 }
 
-const TIP = { width: 220, height: 84 }
+const TIP = { width: 220, height: 120 }
 
 /** Names a mark. The mark's own label says the same to a screen reader. */
 function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Size; onHold: SetLater<number> }) {
@@ -217,10 +225,10 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
         <span className="netuid">SN{mark.netuid}</span> <strong>{mark.name}</strong>
       </p>
       <p className="quadrant">{quadrantOf(mark)}</p>
-      <p>
+      <p className="changes">
         {[
-          { label: '30d', figure: figures?.[across], value: mark.across },
-          { label: short, figure: figures?.[up], value: mark.up },
+          { label: short.across, figure: figures?.[across], value: mark.across },
+          { label: short.up, figure: figures?.[up], value: mark.up },
         ].map(({ label, figure, value }) => (
           <span className="change" key={label}>
             {label} <b className={direction(value)}>{signed(value)}</b>
@@ -228,6 +236,11 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
           </span>
         ))}
       </p>
+      {mark.held.map((held) => (
+        <p key={held.by} className={held.by}>
+          {heldText(held)}
+        </p>
+      ))}
       <span
         className="tip-star"
         onPointerEnter={(event) => event.pointerType === 'mouse' && onHold(mark.netuid)}
