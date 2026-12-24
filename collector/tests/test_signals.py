@@ -84,6 +84,7 @@ def test_flow_turning_at_20_places(then, fires):
         (0.9, 1.09, {}),
         (0.9, 1.11, {"gate_opening": "Gate multiplier 0.90 to 1.11 in 24h"}),
         (0.9, 0.89, {"gate_fell": "Gate multiplier 0.90 to 0.89 in 24h"}),
+        (0.9, 0.899, {"gate_fell": "Gate multiplier 0.90 to 0.89 in 24h"}),
         (0.9, 0.9, {}),
         (0.91, 0.9, {}),
         (0.89, 0.5, {}),
@@ -128,7 +129,9 @@ def test_the_rules_say_their_thresholds():
     assert RULES["turning_up"].rule == (
         "The Longs-out price fell 20% or more in 30 days and rose 5% or more in 7."
     )
-    assert RULES["emission_burn_high"].rule == ("Over 50% of the emission is burned or recycled.")
+    assert RULES["emission_burn_high"].rule == (
+        "Over 50% of the emission is burned or recycled, miner burn included."
+    )
 
 
 def test_what_fired_is_stored_and_in_the_pass_json(collect):
@@ -139,7 +142,7 @@ def test_what_fired_is_stored_and_in_the_pass_json(collect):
         {
             "name": "emission_burn_high",
             "label": "Emission burn high",
-            "rule": "Over 50% of the emission is burned or recycled.",
+            "rule": "Over 50% of the emission is burned or recycled, miner burn included.",
             "detail": None,
         },
         {

@@ -1,6 +1,6 @@
 import { flagsShown, type Flag } from './flags.ts'
 import { GLYPHS } from './format.ts'
-import type { Subnet } from './pass.ts'
+import type { FlagName, Subnet } from './pass.ts'
 import './FlagTags.css'
 
 /**
@@ -12,17 +12,19 @@ export function FlagTags({ subnet }: { subnet: Subnet }) {
   const flags = flagsShown(subnet)
   const applies = ({ name }: Flag) => Boolean(subnet.flags?.[name]?.value)
   const owner = flags.filter((flag) => flag.kind === 'owner' && applies(flag))
-  const others = flags.filter((flag) => !owner.includes(flag))
-  // The Red signals that are not flags.
-  const reds = (subnet.red_signals ?? []).filter(({ name }) => !flags.some((flag) => flag.name === name))
+  const reds = subnet.red_signals ?? []
+  const others = flags.filter((flag) => !owner.includes(flag) && !reds.some(({ name }) => name === flag.name))
 
-  const mark = ({ name }: Flag) => {
-    const status = subnet.flags?.[name]?.status ?? 'ok'
+  const mark = ({ name }: { name: string }) => {
+    const status = subnet.flags?.[name as FlagName]?.status ?? 'ok'
     return status === 'ok' ? '' : ` ${GLYPHS[status] ?? '?'}`
   }
-  const rules = (shown: Flag[]) =>
+  const rules = (shown: { name: string; label: string; rule: string }[]) =>
     shown
-      .map(({ name, label, rule }) => [`${label}: ${rule}`, subnet.flags?.[name]?.reason].filter(Boolean).join('. '))
+      .map(({ name, label, rule }) => {
+        const reason = subnet.flags?.[name as FlagName]?.reason
+        return `${label}: ${rule}${reason ? ` ${reason}` : ''}`
+      })
       .join('\n')
 
   return (
@@ -34,17 +36,15 @@ export function FlagTags({ subnet }: { subnet: Subnet }) {
         </span>
       )}
       {others.length + reds.length > 0 && (
-        <span
-          className="flag-words"
-          title={[...reds.map(({ label, rule }) => `${label}: ${rule}`), rules(others)].filter(Boolean).join('\n')}
-        >
+        <span className="flag-words" title={rules([...reds, ...others])}>
           {reds.map(({ name, label }) => (
             <span key={name} className="red">
               {label}
+              {mark({ name })}
             </span>
           ))}
           {others.map((flag) => (
-            <span key={flag.name} className={applies(flag) ? flag.kind : undefined}>
+            <span key={flag.name}>
               {flag.short}
               {mark(flag)}
             </span>

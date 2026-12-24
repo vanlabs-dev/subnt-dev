@@ -125,7 +125,7 @@
 .map .marks .reds text {
   fill: var(--map);
   font-size: 8px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .map .pin,

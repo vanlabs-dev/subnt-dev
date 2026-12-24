@@ -5,6 +5,7 @@ threshold is here, and the published words of each rule are made from it. The ru
 are in flags.py.
 """
 
+import math
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -126,7 +127,12 @@ def _turned(month: float, week: float) -> str:
 
 
 def _gate(then: float, now: float) -> str:
-    return f"Gate multiplier {then:.2f} to {now:.2f} in 24h"
+    # Rounded down, so that 0.899 does not read as the 0.90 it fell below.
+    return f"Gate multiplier {_floor(then):.2f} to {_floor(now):.2f} in 24h"
+
+
+def _floor(gate: float) -> float:
+    return math.floor(round(gate * 100, 4)) / 100
 
 
 def _signed(change: float) -> str:
@@ -169,7 +175,8 @@ RULES: dict[str, Rule] = {
     "emission_burn_high": Rule(
         "red",
         "Emission burn high",
-        f"Over {EMISSION_BURN_ABOVE:.0%} of the emission is burned or recycled.",
+        f"Over {EMISSION_BURN_ABOVE:.0%} of the emission is burned or recycled,"
+        " miner burn included.",
         _flag("emission_burn_high"),
     ),
     "emission_off": Rule(

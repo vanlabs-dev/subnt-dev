@@ -45,6 +45,12 @@ test('Subnet view', async ({ page }) => {
   await expect(page).toHaveScreenshot('subnet.png', { fullPage: true })
 })
 
+test('Subnet view with Red signals', async ({ page }) => {
+  await open(page, '/sn/3', 'pass.json')
+  await page.getByRole('heading', { name: 'Why it is listed' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('heading', { name: 'Why it is listed' }).locator('..')).toHaveScreenshot('why-listed.png')
+})
+
 test('a status mark gives its reason on hover and on tap', async ({ page }) => {
   await open(page, '/sn/129', 'pass.json')
   const mark = page.getByRole('button', { name: /^Blank: / }).first()

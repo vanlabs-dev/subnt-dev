@@ -55,7 +55,7 @@ export function Rail({ subnets, axis, onPoint, onLeave, onUse, focusSearch }: Pr
     find('')
   }
 
-  const list = (items: Subnet[], signalsOf?: (subnet: Subnet) => Signal[]) => (
+  const list = (items: Subnet[], signalsOf?: (subnet: Subnet) => Signal[], red = false) => (
     <ul className="items">
       {items.map((subnet) => (
         <Item
@@ -64,7 +64,7 @@ export function Rail({ subnets, axis, onPoint, onLeave, onUse, focusSearch }: Pr
           axis={axis}
           column={CHANGE}
           caption="7d"
-          signals={signalsOf && <Signals signals={signalsOf(subnet)} red={signalsOf === reds} />}
+          signals={signalsOf && <Signals signals={signalsOf(subnet)} red={red} />}
           onPoint={onPoint}
           onLeave={onLeave}
         />
@@ -114,7 +114,7 @@ export function Rail({ subnets, axis, onPoint, onLeave, onUse, focusSearch }: Pr
         ) : tab === 'Turning' ? (
           lists.Turning.length ? list(lists.Turning, turning) : <p>No subnet has a Turning point in this pass.</p>
         ) : tab === 'Red signals' ? (
-          lists[tab].length ? list(lists[tab], reds) : <p>No subnet has a Red signal in this pass.</p>
+          lists[tab].length ? list(lists[tab], reds, true) : <p>No subnet has a Red signal in this pass.</p>
         ) : watched.length ? (
           list(watched)
         ) : (

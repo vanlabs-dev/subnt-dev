@@ -10,6 +10,7 @@ const withFlags = (...on: FlagName[]): Subnet => ({
   name: 'Targon',
   flags: Object.fromEntries(on.map((name) => [name, { value: 1, status: 'ok' }])),
 })
+const CONTESTED = { name: 'contested', label: 'Contested', rule: 'A rule.', detail: null }
 
 afterEach(cleanup)
 
@@ -18,7 +19,7 @@ test.each([
   [['owner_free_alpha_high'], 'Owner free alpha'],
   [['owner_share_high', 'owner_free_alpha_high'], 'Owner ×2'],
 ] as [FlagName[], string][])('%s show as one grey tag, before the red words', (on, tag) => {
-  const { container } = render(<FlagTags subnet={withFlags('contested', ...on)} />)
+  const { container } = render(<FlagTags subnet={{ ...withFlags('contested', ...on), red_signals: [CONTESTED] }} />)
 
   expect(container.textContent).toBe(`${tag}Contested`)
   expect(screen.getByText(tag).title).toContain('Owner ')
@@ -46,7 +47,7 @@ test('a stale flag and one that could not be read are marked', () => {
     owner_share_high: { value: null, status: 'blank', reason: 'No answer.' },
     owner_free_alpha_high: { value: 1, status: 'ok' },
   }
-  render(<FlagTags subnet={{ netuid: 4, flags }} />)
+  render(<FlagTags subnet={{ netuid: 4, flags, red_signals: [CONTESTED] }} />)
 
   expect(screen.getByText('Owner free alpha').className).toBe('owner-tag')
   expect(screen.getByText('Owner share ?').className).toBe('')
@@ -60,6 +61,15 @@ test('the Subnet view gives each flag with its rule, and says which could not be
   render(<SubnetView pass={{ subnets: [{ ...targon, flags }] }} netuid={4} opened={false} now={0} />)
 
   expect(screen.getByText('Contested').closest('li')?.textContent).toContain('is not the owner')
+  expect(screen.getByRole('heading', { name: 'Flags' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Blank: No answer.' }).closest('li')?.textContent).toContain('Emission off')
   expect(screen.queryByText('Transfers off')).toBeNull()
+})
+
+test('a flag that is a Red signal is listed once on the Subnet view', () => {
+  const targon = { ...withFlags('contested', 'new_subnet'), red_signals: [CONTESTED] }
+  render(<SubnetView pass={{ subnets: [targon] }} netuid={4} opened={false} now={0} />)
+
+  expect(screen.getAllByText('Contested')).toHaveLength(1)
+  expect(screen.getByRole('heading', { name: 'Other flags' }).parentElement?.textContent).toContain('New subnet')
 })

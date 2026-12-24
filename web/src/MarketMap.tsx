@@ -204,11 +204,13 @@ const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
 function RedSignals({ mark }: { mark: Mark }) {
   const count = redsOf(mark)
   if (!count) return null
-  const at = (mark.r + 2) * Math.SQRT1_2
+  // At the top right, or across from there when the arrow of a pinned mark is in the way.
+  const side = mark.pin === 'up' || mark.pin === 'right' ? -1 : 1
+  const at = side * ((mark.r + 2) * Math.SQRT1_2 + 2)
   return (
     <g className="reds">
       <circle className="ring" r={mark.r + 2} />
-      <g transform={`translate(${(at + 2).toFixed(1)} ${(-at - 2).toFixed(1)})`}>
+      <g transform={`translate(${at.toFixed(1)} ${(-at).toFixed(1)})`}>
         <circle className="count" r={5.5} />
         <text dy="0.36em">{count}</text>
       </g>
