@@ -1,12 +1,88 @@
+<div align="center">
+
 # subnt-dev
 
-One platform for everything Bittensor. Terms are in `GLOSSARY.md`, decisions in `docs/adr/`, UI rules in `DESIGN.md`.
+**See where to look closer, when to exit and what to avoid on Bittensor.**
 
-- `collector/`: Python. Reads a pass from the chain, stores it in SQLite and writes the pass JSON.
-- `web/`: the static React app that renders the pass JSON.
-- `collector/src/collector/pass.schema.json`: the contract between the two.
-- `edge/`: the container that serves the app on the tailnet and gives `ops` its shell.
-- `compose.yaml`: both containers. `host/README.md` installs them, with the firewall and the tailnet policy in `tailnet/`.
+A subnet screener that reads its figures straight from the chain, and says so when it cannot trust one.
+
+[![CI](https://github.com/vanlabs-dev/subnt-dev/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/vanlabs-dev/subnt-dev/actions/workflows/main.yml)
+[![Status](https://img.shields.io/badge/status-building%20v1-orange?style=flat-square)](https://github.com/vanlabs-dev/subnt-dev/issues/39)
+
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)](collector/.python-version)
+[![Bittensor SDK](https://img.shields.io/badge/Bittensor%20SDK-11.3-111111?style=flat-square)](collector/pyproject.toml)
+[![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)](collector/src/collector/migrations)
+[![React](https://img.shields.io/badge/React-19.3-087EA4?style=flat-square&logo=react&logoColor=white)](web/package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?style=flat-square&logo=typescript&logoColor=white)](web/package.json)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?style=flat-square&logo=vite&logoColor=white)](web/package.json)
+[![Playwright](https://img.shields.io/badge/Playwright-1.66-2EAD33?style=flat-square)](web/screens)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](compose.yaml)
+
+[Glossary](GLOSSARY.md) · [Decisions](docs/adr/) · [Design](DESIGN.md) · [Issues](https://github.com/vanlabs-dev/subnt-dev/issues)
+
+<img src="docs/images/screener.png" width="880" alt="The Network band above a table of subnets, each with 30-day price and pool charts, its price, 7d and 30d changes, drawdown and pool">
+
+*The page today, on a real pass at block 9,787,326.*
+
+</div>
+
+## Why
+
+A subnet's price can mislead. Borrowed TAO can hold it up, and an owner can sell a whole stake in one block. A page of raw prices shows neither.
+
+The chain also moves under the page. Its runtime upgraded **15 times in 32 days**. In 5 of those upgrades, something changed shape. In 7 more, a figure changed meaning while its shape stayed the same, so nothing broke and the number was simply wrong. Keeping figures right is the hard part, and [ADR 0005](docs/adr/0005-upgrades-caught-by-tag-diff-and-reviewed-spec.md) is the plan for it.
+
+| It does | How |
+|---|---|
+| Reads figures from the chain | The Bittensor SDK reads every subnet at one block, every 30 minutes |
+| Never guesses | A failed read leaves its figure blank, with the reason, and touches no other figure |
+| Keeps every pass | One SQLite file, with 90 days of history read back from archive nodes |
+| Says when it is old | A figure turns **Stale** after one hour, and the page **Late** after 90 minutes |
+| Knows a subnet from its netuid | A netuid registered again is a new subnet, and starts a new history |
+
+## Status
+
+> [!NOTE]
+> **Works today:** the collector, its history and gap filling, and a page with the **Network band** and a table of every subnet: price, pool, 7d and 30d change, change against the median, and 90d drawdown. Both containers build. Nothing is deployed from this repo yet.
+>
+> **Next:** the **Market map**, the **Subnet view** and **All subnets**. Then leverage, flow and owner figures, **Red signals** and **Turning points**, the upgrade check, and the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+
+## How it works
+
+The collector takes a **Pass**: one reading of every subnet at one block. It stores the pass, works out the figures and writes one JSON file. The web app is static files that read that JSON, so a visitor never touches the store. Solid lines work today. Dashed lines are planned.
+
+```mermaid
+flowchart LR
+  chain["Bittensor chain"] --> collector["Collector<br/>Python"]
+  archive["Archive nodes"] -->|"history and gaps"| collector
+  collector <--> store[("SQLite<br/>every pass")]
+  collector --> json["Pass JSON<br/>checked against a schema"]
+  json --> web["Web app<br/>React, static files"]
+  taostats["TaoStats"] -.->|"cross-check"| collector
+  json -.-> r2["Cloudflare R2"]
+  r2 -.-> site["Public site<br/>on Vercel"]
+```
+
+| Path | Content |
+|---|---|
+| [`collector/`](collector/) | Reads a pass from the chain, stores it in SQLite and writes the pass JSON |
+| [`web/`](web/) | The static React app that renders the pass JSON |
+| [`pass.schema.json`](collector/src/collector/pass.schema.json) | The contract between the two |
+| [`edge/`](edge/) | The container that serves the app on a private tailnet and gives **Grokbot** its shell |
+| [`host/`](host/), [`tailnet/`](tailnet/), [`compose.yaml`](compose.yaml) | Both containers, the firewall and the tailnet policy, with [install steps](host/README.md) |
+
+## How it is built
+
+In the open, and mostly by agents. The design was argued through before the code, using [Matt Pocock's skills](https://github.com/mattpocock/skills). That gave the [planning map](https://github.com/vanlabs-dev/subnt-dev/issues/1), the [decision records](docs/adr/), the [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) and one issue for each slice of work.
+
+**Grokbot**, a team of Grok Bot agents, will look after the running platform. It is planned, and has no access yet. Its limits do not rely on its good behaviour:
+
+| Grokbot will | Only the owner can |
+|---|---|
+| Report each **Alert** and send a daily sign of life | Merge to `main` ([ADR 0004](docs/adr/0004-public-repo-with-rulesets-for-grokbot.md)) |
+| Read the data and logs through a shell that cannot change them ([ADR 0003](docs/adr/0003-grokbot-limits-enforced-by-subnt-dev.md)) | Create a tag, or a branch outside `grokbot/**` |
+| Send three named **Requests**: restart the collector, rerun a pass, backfill a range | Install a change to the firewall or the deploy script ([ADR 0006](docs/adr/0006-host-builds-from-main.md)) |
+| Open PRs, such as the review of a runtime upgrade | Accept that review, which clears the **Unreviewed** marks ([ADR 0005](docs/adr/0005-upgrades-caught-by-tag-diff-and-reviewed-spec.md)) |
 
 ## Run it
 
@@ -18,7 +94,23 @@ npm --prefix web ci
 npm --prefix web run dev               # serves data/pass.json at /pass.json
 ```
 
-`uv run --project collector run-collector` takes a pass on every :00 and :30 UTC instead. Each pass also reads the events of every block since the one before, and stores the **Gamma** mints. Between passes it reads what is missing from the archive nodes: first history, newest first, hourly for 30 days, then daily to 90, and every hour since the first live pass; then the events of missed blocks, at 2 to 4 blocks a second. On an empty store the history takes about 4 hours. You can stop it at any time, and it goes on where it stopped. In `data/` it also writes:
+To take a pass on every :00 and :30 UTC, and fill the history between them:
+
+```sh
+uv run --project collector run-collector
+```
+
+<details>
+<summary>What the collector reads and writes</summary>
+
+Each pass also reads the events of every block since the one before, and stores the **Gamma** mints. Between passes the collector reads what is missing from the archive nodes, in this order:
+
+1. The history, newest first: hourly for 30 days, then daily to 90, and every hour since the first live pass.
+2. The events of missed blocks, at 2 to 4 blocks a second.
+
+On an empty store the history takes about 4 hours. You can stop it at any time, and it goes on where it stopped.
+
+In `data/` it also writes:
 
 - `health.json`: the running commit, and whether the collector is idle.
 - `heartbeat`: the UTC time it last showed progress. It can be 5 minutes old while an endpoint hangs.
@@ -26,6 +118,10 @@ npm --prefix web run dev               # serves data/pass.json at /pass.json
 - `logs/alerts.log`: one line per **Alert**. The collector raises one for a **Gap** still unfilled 24 hours after it found it.
 
 `VITE_DATA_URL` points a build at another pass JSON.
+
+</details>
+
+[`host/README.md`](host/README.md) installs both containers on a host.
 
 ## Check it
 
@@ -39,27 +135,43 @@ In `web/`:
 
 ```sh
 npm run lint && npm run build && npm test && npm run check:design
+npm run screens                          # needs Docker
 ```
 
-CI runs these on every PR from this repo, plus two checks against `main`. After you commit, in `collector/`:
+`npm run screens` compares the page with its approved screenshots. CI runs all of these on every PR from this repo, builds both images on arm64, and runs two checks against `main`.
+
+<details>
+<summary>Approve a visual change, and run the checks against <code>main</code></summary>
+
+The actual and diff images go to `test-results/`, and CI uploads them when they differ. To approve the change, run this and commit `web/screens/`:
+
+```sh
+npm run screens -- --update-snapshots
+```
+
+After you commit, in `collector/`:
 
 ```sh
 python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed or retyped
 python3 checks/migrations.py main HEAD    # no migration edited, new ones only additive
 ```
 
-CI also builds both images on arm64 with `docker compose build`. It compares the page with its approved screenshots, and uploads the actual and diff images when they differ. Here it needs Docker:
+To build the images, from the repo root: `docker compose build`.
 
-```sh
-npm run screens                          # actual and diff images go to test-results/
-npm run screens -- --update-snapshots    # approve the change, then commit web/screens/
-```
+PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([ADR 0008](docs/adr/0008-pr-checks-run-from-main.md)), so an edit to them takes effect after the merge.
 
-PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts (ADR 0008), so an edit to them takes effect after the merge.
+</details>
 
 ## Add a figure
 
+<details>
+<summary>Four steps, from the chain read to the page</summary>
+
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
-3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`. A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2. A figure of the whole network goes under `network`: name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
+3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`.
+   - A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2.
+   - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
 4. Add it as an optional field in `web/src/pass.ts` and render it.
+
+</details>
