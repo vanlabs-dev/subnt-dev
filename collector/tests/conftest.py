@@ -419,3 +419,13 @@ def screen(past, tmp_path):
         return json.loads((tmp_path / "pass.json").read_text())
 
     return SimpleNamespace(fill=fill, lose=lose, live=live, data=tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """No test looks up a real host. The logo URLs in the fixtures are real."""
+
+    def refuse(host, *_args, **_kwargs):
+        raise OSError(f"a test looked up {host}")
+
+    monkeypatch.setattr("socket.getaddrinfo", refuse)

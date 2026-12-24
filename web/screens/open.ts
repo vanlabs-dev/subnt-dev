@@ -4,6 +4,9 @@ import type { Page } from '@playwright/test'
 export async function open(page: Page, path: string, fixture: string, json?: unknown) {
   await page.clock.setFixedTime('2026-12-23T19:11:24Z')
   await page.route('**/pass.json', (route) => route.fulfill(json ? { json } : { path: `src/fixtures/${fixture}` }))
+  await page.route(/\/logos\/.*\.png$/, (route) => route.fulfill({ path: `src/fixtures/logos/${route.request().url().split('/').pop()}` }))
   await page.goto(path)
   await page.getByRole('main').waitFor()
+  // The logos are in.
+  await page.waitForLoadState('networkidle')
 }

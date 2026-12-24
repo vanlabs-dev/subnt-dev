@@ -92,15 +92,30 @@
   stroke: var(--ring);
 }
 
-.map .large .disc {
+.map .face .disc {
   fill: var(--raised);
 }
 
-.map .marks a:hover .disc {
+.map .face:has(image) .disc {
+  fill: var(--rule);
+}
+
+/* Its edge is under the ring. */
+.map image {
+  clip-path: circle(48%);
+}
+
+/* Over the logo, which would cover the ring of the disc. */
+.map .edge {
+  fill: none;
+  stroke: var(--ring);
+}
+
+.map .marks a:hover :is(.disc, .edge) {
   stroke: var(--ink);
 }
 
-.map .marks a:focus-visible .disc {
+.map .marks a:focus-visible :is(.disc, .edge) {
   stroke: var(--focus);
   stroke-width: 2;
 }
@@ -110,6 +125,10 @@
   font-size: 11px;
   font-weight: 500;
   text-anchor: middle;
+}
+
+.map .marks .face:not(.large) > text {
+  font-size: 8.5px;
 }
 
 .map .reds .ring {

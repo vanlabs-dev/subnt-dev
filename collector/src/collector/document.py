@@ -11,7 +11,17 @@ from jsonschema import Draft202012Validator
 from collector.changes import ChangeList, ParameterChange
 from collector.files import utc_stamp
 from collector.flags import FLAGS
-from collector.model import CHARTED, INPUTS, PRECEDENCE, RAO, Figure, Pass, SignalKind, Subnet
+from collector.model import (
+    CHARTED,
+    INPUTS,
+    PRECEDENCE,
+    RAO,
+    Figure,
+    Identity,
+    Pass,
+    SignalKind,
+    Subnet,
+)
 from collector.windows import History
 
 VERSION = 1
@@ -24,7 +34,11 @@ SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
 
 def build(
-    taken: Pass, history: History, registered: dict[int, int], changed: ChangeList
+    taken: Pass,
+    history: History,
+    registered: dict[int, int],
+    changed: ChangeList,
+    logos: dict[Identity, str],
 ) -> dict[str, Any]:
     """The pass as JSON data. `registered` holds the time in ms of each registration block read.
 
@@ -52,6 +66,7 @@ def build(
                 "registered_at": subnet.registered_at,
                 "registered_time": _stamp(registered.get(subnet.registered_at)),
                 "name": subnet.name,
+                "logo": logos.get(subnet.identity),
                 "figures": _figures(
                     {name: f for name, f in subnet.figures.items() if name not in FLAGS}
                 ),

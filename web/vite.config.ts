@@ -4,26 +4,28 @@ import react from '@vitejs/plugin-react'
 import type { Connect, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-const passFile = fileURLToPath(new URL('../data/pass.json', import.meta.url))
+const data = fileURLToPath(new URL('../data', import.meta.url))
 
 // Serves the collector's last local pass at the app's default data URL, in dev and preview only.
-const servePass: Connect.NextHandleFunction = (_request, response) => {
-  if (!existsSync(passFile)) {
+const serveData: Connect.NextHandleFunction = (request, response, next) => {
+  const path = request.url?.split('?')[0] ?? ''
+  if (path !== '/pass.json' && !/^\/logos\/[0-9a-f]{64}\.png$/.test(path)) return next()
+  if (!existsSync(data + path)) {
     response.statusCode = 404
     response.end()
     return
   }
-  response.setHeader('Content-Type', 'application/json')
-  createReadStream(passFile).pipe(response)
+  response.setHeader('Content-Type', path.endsWith('.png') ? 'image/png' : 'application/json')
+  createReadStream(data + path).pipe(response)
 }
 
-const localPass: Plugin = {
-  name: 'local-pass',
-  configureServer: (server) => void server.middlewares.use('/pass.json', servePass),
-  configurePreviewServer: (server) => void server.middlewares.use('/pass.json', servePass),
+const localData: Plugin = {
+  name: 'local-data',
+  configureServer: (server) => void server.middlewares.use(serveData),
+  configurePreviewServer: (server) => void server.middlewares.use(serveData),
 }
 
 export default defineConfig({
-  plugins: [react(), localPass],
+  plugins: [react(), localData],
   test: { environment: 'jsdom' },
 })

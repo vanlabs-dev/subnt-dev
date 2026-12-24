@@ -18,6 +18,7 @@ from collector import (
     flags,
     flow,
     leverage,
+    logos,
     owner,
     pressure,
     signals,
@@ -74,8 +75,8 @@ def run_pass(
         store.save_signals(db, taken)
         # A pass that does not match the schema raises here, and is not stored.
         history, registered = windows.read_history(db, taken), store.registration_times(db)
-        changed = changes.read(db, taken)
-        text = document.dumps(document.build(taken, history, registered, changed))
+        changed, shown = changes.read(db, taken), logos.current(db, taken)
+        text = document.dumps(document.build(taken, history, registered, changed, shown))
     replace_file(data / "pass.json", text)
     if not store.truncate_wal(db):
         log.warning("a reader kept the WAL from being truncated")
@@ -161,10 +162,12 @@ def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
         Subnet(
             netuid,
             registered_at[netuid],
-            _name(readings, netuid),
+            name,
             _figures(SubnetReadings(readings, netuid), origin),
+            logo_url=logo_url,
         )
         for netuid in netuids
+        for name, logo_url in [_described(readings, netuid)]
     ]
     return Pass(
         readings.block,
@@ -185,12 +188,13 @@ def _required(readings: Readings, name: str) -> Any:
     return result
 
 
-def _name(readings: Readings, netuid: int) -> str | None:
-    """A subnet may have no name, so a missing one is not a fault."""
-    names = readings.results["names"]
-    if isinstance(names, ReadFailure):
-        return None
-    return names.get(netuid, "").strip() or None
+def _described(readings: Readings, netuid: int) -> tuple[str | None, str | None]:
+    """A subnet's name and logo URL. It may have neither, so a missing one is not a fault."""
+    identities = readings.results["identities"]
+    if isinstance(identities, ReadFailure):
+        return None, None
+    name, logo_url = identities.get(netuid, ("", ""))
+    return name.strip() or None, logo_url.strip()
 
 
 def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:

@@ -6,7 +6,9 @@ const widths = { 390: 844, 820: 1180, 1440: 900 }
 
 export default defineConfig({
   // The greys of the page are close together. The default of 0.2 takes black for dark grey.
-  expect: { toHaveScreenshot: { threshold: 0.02 } },
+  // Chrome draws the page in tiles, and smooths a ring that crosses two of them a little differently
+  // from run to run. That is under 50 pixels.
+  expect: { toHaveScreenshot: { threshold: 0.02, maxDiffPixels: 60 } },
   testDir: 'screens',
   testMatch: '*.screen.ts',
   snapshotPathTemplate: '{testDir}/{arg}-{projectName}{ext}',

@@ -16,7 +16,7 @@ async function drag(page: Page, dx: number, dy: number) {
   await page.mouse.up()
 }
 
-/** Every text that breaks a rule: outside the map, or over a large or pinned mark, a control or another text. */
+/** Every text that breaks a rule: outside the map, or over a mark with a logo, a pinned mark, a control or another text. */
 const faults = (page: Page) =>
   page.evaluate(() => {
     const boxes = (selector: string) =>
@@ -28,7 +28,7 @@ const faults = (page: Page) =>
     const fixed = [...boxes('.map .names text'), ...boxes('.map .ticks text')]
     const labels = boxes('.map .labels text')
     const controls = boxes('.map .controls')
-    const discs = [...document.querySelectorAll('.map .large, .map .pinned')].map((mark) => ({
+    const discs = [...document.querySelectorAll('.map .face, .map .pinned')].map((mark) => ({
       name: mark.getAttribute('aria-label')!,
       box: mark.querySelector('.disc')!.getBoundingClientRect(),
     }))
