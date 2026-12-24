@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Choice } from './Choice.tsx'
 import { FigureValue } from './FigureValue.tsx'
 import { signed } from './format.ts'
@@ -17,10 +17,12 @@ type Tab = (typeof TABS)[number]
 // The other tabs have no data yet.
 const FIRST: Tab = 'Watchlist'
 
-type Props = { subnets: Subnet[]; axis: UpAxis; onPoint: (netuid?: number) => void }
+/** The mouse came to an item, or left it. */
+type Pointing = { onPoint: (netuid?: number) => void; onLeave: (netuid?: number) => void }
+type Props = Pointing & { subnets: Subnet[]; axis: UpAxis; onUse: () => void }
 
-/** The lists beside the map: search, or one of the tabs. `onPoint` tells which item the mouse is on. */
-export function Rail({ subnets, axis, onPoint }: Props) {
+/** The lists beside the map: search, or one of the tabs. `onUse` tells that the viewer asked for a list. */
+export function Rail({ subnets, axis, onPoint, onLeave, onUse }: Props) {
   const query = new URLSearchParams(location.search)
   const [tab, setTab] = useState(() => TABS.find((name) => name === query.get('list')) ?? FIRST)
   const [text, setText] = useState(query.get('find') ?? '')
@@ -30,6 +32,7 @@ export function Rail({ subnets, axis, onPoint }: Props) {
   const find = (next: string) => {
     setQuery('find', next || undefined)
     setText(next)
+    onUse()
   }
   const pickTab = (next: Tab) => {
     setQuery('list', next === FIRST ? undefined : next)
@@ -38,9 +41,9 @@ export function Rail({ subnets, axis, onPoint }: Props) {
   }
 
   const list = (items: Subnet[]) => (
-    <ul onPointerLeave={() => onPoint(undefined)}>
+    <ul>
       {items.map((subnet) => (
-        <Item key={`${subnet.netuid}-${subnet.registered_at}`} subnet={subnet} axis={axis} onPoint={onPoint} />
+        <Item key={`${subnet.netuid}-${subnet.registered_at}`} subnet={subnet} axis={axis} onPoint={onPoint} onLeave={onLeave} />
       ))}
     </ul>
   )
@@ -92,11 +95,17 @@ export function Rail({ subnets, axis, onPoint }: Props) {
   )
 }
 
-function Item({ subnet, axis, onPoint }: { subnet: Subnet; axis: UpAxis; onPoint: Props['onPoint'] }) {
+function Item({ subnet, axis, onPoint, onLeave }: Pointing & { subnet: Subnet; axis: UpAxis }) {
   const { netuid, name, figures, series } = subnet
   const [placed] = place([subnet], axis)
+  // The mouse does not leave an item that goes from under it.
+  const gone = useEffectEvent(() => onLeave(netuid))
+  useEffect(() => () => gone(), [])
   return (
-    <li onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint(netuid)}>
+    <li
+      onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint(netuid)}
+      onPointerLeave={() => onLeave(netuid)}
+    >
       <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />
       <div>
         <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>

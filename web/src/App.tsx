@@ -5,7 +5,7 @@ import { loadPass, type Pass, type Subnet } from './pass.ts'
 import { Screener } from './Screener.tsx'
 import { SubnetView } from './SubnetView.tsx'
 import { usePage } from './url.ts'
-import { dropOldStars } from './watchlist.ts'
+import { checkStars } from './watchlist.ts'
 
 // A pass comes every 30 minutes. An open page follows, or it would turn Late while the data is new.
 const RELOAD_MS = 5 * 60_000
@@ -25,7 +25,7 @@ export default function App() {
     return () => clearInterval(timer)
   }, [])
 
-  useEffect(() => dropOldStars(pass?.subnets ?? NONE), [pass])
+  useEffect(() => checkStars(pass?.subnets ?? NONE), [pass])
 
   const [now, setNow] = useState(Date.now)
   useEffect(() => {

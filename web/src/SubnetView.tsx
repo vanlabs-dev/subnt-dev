@@ -7,8 +7,8 @@ import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
 import type { Pass, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
-import './SubnetView.css'
 import { Star } from './Star.tsx'
+import './SubnetView.css'
 import { backUrl, goBack } from './url.ts'
 
 const DAY_MS = 24 * 60 * 60_000

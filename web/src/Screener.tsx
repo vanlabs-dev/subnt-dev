@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Choice } from './Choice.tsx'
+import { useDelayed } from './delay.ts'
 import { LARGEST } from './mapLayout.ts'
 import { AXES, place, type UpAxis } from './market.ts'
 import { MarketMap } from './MarketMap.tsx'
@@ -27,6 +28,9 @@ function useUpAxis() {
   return [axis, pick] as const
 }
 
+/** On a window this low, the sheet starts lowered and covers the map when it opens. Also in Screener.css. */
+const SHORT = 600
+
 /** The front page: the Market map beside the lists. */
 export function Screener({ subnets }: { subnets: Subnet[] }) {
   const [asked, pick] = useUpAxis()
@@ -35,18 +39,33 @@ export function Screener({ subnets }: { subnets: Subnet[] }) {
   const axis = has(asked) ? asked : 'price'
   const placed = useMemo(() => place(subnets, axis), [subnets, axis])
   const unplaced = subnets.length - placed.length
-  const [snap, setSnap] = useState<Snap>('half')
+  const [snap, setSnap] = useState<Snap>(() => (innerHeight < SHORT ? 'low' : 'half'))
 
-  const [pointed, setPointed] = useState<number>()
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const [pointed, setPointed] = useDelayed<number>()
+  const over = useRef<number>(undefined)
   const onPoint = (netuid?: number) => {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setPointed(netuid), netuid === undefined ? REST.off : REST.on)
+    over.current = netuid
+    setPointed(netuid, REST.on)
+  }
+  // An item also ends when it leaves the list. Only the one under the mouse counts.
+  const onLeave = (netuid?: number) => {
+    if (over.current !== netuid) return
+    over.current = undefined
+    setPointed(undefined, REST.off)
   }
 
   return (
     <main className="screener" data-snap={snap}>
+      {/* First, so that the keyboard reaches search before the marks. */}
+      <Sheet snap={snap} onSnap={setSnap}>
+        <Rail
+          subnets={subnets}
+          axis={axis}
+          onPoint={onPoint}
+          onLeave={onLeave}
+          onUse={() => setSnap((from) => (from === 'low' ? 'half' : from))}
+        />
+      </Sheet>
       <div className="market">
         <div className="strip">
           <Choice
@@ -72,9 +91,6 @@ export function Screener({ subnets }: { subnets: Subnet[] }) {
           )}
         </p>
       </div>
-      <Sheet snap={snap} onSnap={setSnap}>
-        <Rail subnets={subnets} axis={axis} onPoint={onPoint} />
-      </Sheet>
     </main>
   )
 }

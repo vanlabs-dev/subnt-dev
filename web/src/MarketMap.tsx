@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useDelayed, type SetLater } from './delay.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, HOME, layout, mixed, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
+import { centredOn, CONTROLS, HOME, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
+import { useDrag, useFlight } from './mapMotion.ts'
 import { AXES, quadrantOf, type Placed, type UpAxis } from './market.ts'
 import { Star } from './Star.tsx'
 import { follow } from './url.ts'
@@ -8,12 +10,11 @@ import { useWatchlist } from './watchlist.ts'
 import './MarketMap.css'
 
 const STEP = 1.6
-/** A pointer that moves less than this many px is a click, not a drag. */
-const SLOP = 6
-/** How close the map flies to a subnet, and for how long in ms. */
-const FLY = { zoom: 1.5, time: 460 }
-/** How long a tip stays after the mouse leaves its mark, so that the mouse can reach the star. In ms. */
-const LINGER = 300
+/** How close the map flies to a subnet. */
+const FLY_ZOOM = 1.5
+/** How long a tip stays after the mouse leaves its mark, and how long the mouse must rest on another mark to
+ * take it over. So the mouse can cross other marks on its way to the star. In ms. */
+const LINGER = { leave: 300, cross: 120 }
 
 type Props = { placed: Placed[]; axis: UpAxis; pointed?: number }
 
@@ -22,7 +23,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
   const [view, setView] = useState<View>(HOME)
-  const [hovered, setHovered] = useLingering()
+  const [hovered, setHovered] = useDelayed<number>()
   const { isWatched } = useWatchlist()
   const [focused, setFocused] = useState<number>()
 
@@ -63,7 +64,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
   const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
   const map = useMemo(() => size && layout(placed, size, view), [placed, size, view])
-  const shown = hovered ?? focused ?? pointed
+  const shown = hovered ?? pointed ?? focused
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
 
@@ -71,10 +72,10 @@ export function MarketMap({ placed, axis, pointed }: Props) {
   const flyTo = useEffectEvent(() => {
     if (target && size) {
       before.current ??= view
-      fly(centredOn(target, view, Math.max(view.zoom, FLY.zoom), size))
+      fly(centredOn(target, view, Math.max(view.zoom, FLY_ZOOM), size))
     } else if (before.current) {
-      fly(before.current)
-      before.current = undefined
+      // It is forgotten on arrival only: a flight that starts on the way back returns there too.
+      fly(before.current, () => (before.current = undefined))
     }
   })
   useEffect(() => flyTo(), [pointed])
@@ -135,8 +136,8 @@ export function MarketMap({ placed, axis, pointed }: Props) {
                     href={`/sn/${mark.netuid}`}
                     className={[mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
                     aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, 30d ${signed(mark.across)}, ${AXES[axis].short} ${signed(mark.up)}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
-                    onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(mark.netuid)}
-                    onPointerLeave={() => setHovered(undefined, LINGER)}
+                    onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(mark.netuid, tip ? LINGER.cross : 0)}
+                    onPointerLeave={() => setHovered(undefined, LINGER.leave)}
                     onPointerDown={() => (pressedOn.current = focused)}
                     onFocus={() => onFocus(mark)}
                     onBlur={() => setFocused(undefined)}
@@ -197,7 +198,7 @@ const ARROWS = {
 const TIP = { width: 220, height: 84 }
 
 /** Names a mark. The mark's own label says the same to a screen reader. */
-function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Size; onHold: Hover }) {
+function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Size; onHold: SetLater<number> }) {
   const { across, up, short } = AXES[axis]
   const { figures } = mark.subnet
   const half = TIP.width / 2
@@ -230,7 +231,7 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
       <span
         className="tip-star"
         onPointerEnter={(event) => event.pointerType === 'mouse' && onHold(mark.netuid)}
-        onPointerLeave={() => onHold(undefined, LINGER)}
+        onPointerLeave={() => onHold(undefined, LINGER.leave)}
         // The mark keeps the focus, which keeps the tip.
         onMouseDown={(event) => event.preventDefault()}
       >
@@ -238,100 +239,4 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
       </span>
     </div>
   )
-}
-
-type Hover = (netuid: number | undefined, after?: number) => void
-
-/** The mark under the mouse. Its end can wait, and a new mark cancels that wait. */
-function useLingering() {
-  const [hovered, setHovered] = useState<number>()
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  const hover: Hover = (netuid, after = 0) => {
-    clearTimeout(timer.current)
-    if (after) timer.current = setTimeout(() => setHovered(netuid), after)
-    else setHovered(netuid)
-  }
-  return [hovered, hover] as const
-}
-
-/** Moves the view over time. A new flight starts from where the last one is. */
-function useFlight(view: View, setView: (view: View) => void) {
-  const frame = useRef(0)
-  const stop = useCallback(() => cancelAnimationFrame(frame.current), [])
-  useEffect(() => stop, [stop])
-  const fly = (to: View) => {
-    stop()
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setView(to)
-    let start: number | undefined
-    const step = (now: number) => {
-      start ??= now
-      const done = Math.min((now - start) / FLY.time, 1)
-      setView(mixed(view, to, done < 0.5 ? 4 * done ** 3 : 1 - (2 - 2 * done) ** 3 / 2))
-      if (done < 1) frame.current = requestAnimationFrame(step)
-    }
-    frame.current = requestAnimationFrame(step)
-  }
-  return { fly, stop }
-}
-
-/** Pans with one pointer, and pans and zooms with two. */
-function useDrag(
-  size: Size | undefined,
-  setView: (change: (from: View) => View) => void,
-  svg: React.RefObject<SVGSVGElement | null>,
-) {
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const travelled = useRef(0)
-  /** True from the start of a drag until the next press, so that its closing click opens nothing. */
-  const moved = useRef(false)
-
-  const middle = () => {
-    const [a, b = a] = [...pointers.current.values()]
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) }
-  }
-
-  const onPointerDown = (event: React.PointerEvent) => {
-    if (event.button !== 0) return
-    if (pointers.current.size === 0) {
-      travelled.current = 0
-      moved.current = false
-    }
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
-  }
-
-  const onPointerMove = (event: React.PointerEvent) => {
-    const last = pointers.current.get(event.pointerId)
-    if (!last || !size) return
-    // The button was let go outside the map, before the drag began.
-    if (event.buttons === 0) return onPointerEnd(event)
-    const before = middle()
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    const after = middle()
-    travelled.current += Math.hypot(event.clientX - last.x, event.clientY - last.y)
-    if (travelled.current < SLOP) return
-    moved.current = true
-    const map = svg.current!
-    // Not on the press: a captured pointer sends its click to the map, not to the mark.
-    if (!map.hasPointerCapture(event.pointerId)) map.setPointerCapture(event.pointerId)
-    const corner = map.getBoundingClientRect()
-    const factor = before.apart && after.apart ? after.apart / before.apart : 1
-    setView((from) =>
-      zoomed(
-        panned(from, after.x - before.x, after.y - before.y, size),
-        factor,
-        after.x - corner.left,
-        after.y - corner.top,
-        size,
-      ),
-    )
-  }
-
-  const onPointerEnd = (event: React.PointerEvent) => void pointers.current.delete(event.pointerId)
-
-  return {
-    moved,
-    isPressed: () => pointers.current.size > 0,
-    handlers: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd },
-  }
 }

@@ -1,10 +1,9 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { SLOP } from './mapMotion.ts'
 
 const SNAPS = ['low', 'half', 'full'] as const
 export type Snap = (typeof SNAPS)[number]
 
-/** A pointer that moves less than this many px is a click, not a drag. */
-const SLOP = 6
 /** A flick carries on for this long, in ms. */
 const CARRY = 150
 
@@ -18,6 +17,7 @@ export function Sheet({ snap, onSnap, children }: Props) {
   const [height, setHeight] = useState<number>()
 
   const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0) return
     const at = { y: event.clientY, time: event.timeStamp }
     drag.current = { y: at.y, height: sheet.current!.offsetHeight, last: at, speed: 0 }
     moved.current = false

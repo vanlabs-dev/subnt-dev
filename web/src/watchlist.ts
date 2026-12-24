@@ -3,13 +3,13 @@ import { useSyncExternalStore } from 'react'
 import type { Subnet } from './pass.ts'
 
 /** The registration block tells a subnet from a later one with the same netuid. */
-type Star = Pick<Subnet, 'netuid' | 'registered_at'>
+type Entry = Pick<Subnet, 'netuid' | 'registered_at'>
 
 const KEY = 'watchlist'
 const listeners = new Set<() => void>()
 let stars = read()
 
-function read(): Star[] {
+function read(): Entry[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
     return Array.isArray(stored) ? stored.filter((star) => Number.isInteger(star?.netuid)) : []
@@ -19,12 +19,12 @@ function read(): Star[] {
   }
 }
 
-function change(next: Star[]) {
+function change(next: Entry[]) {
   stars = next
   listeners.forEach((listener) => listener())
 }
 
-function save(next: Star[]) {
+function save(next: Entry[]) {
   change(next)
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
@@ -41,11 +41,14 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener)
 }
 
-/** False when the netuid was registered again since. An older pass JSON can lack the block, which proves nothing. */
-const isSame = (star: Star, { registered_at }: Subnet) =>
+/** True when the netuid was registered again since. An older pass JSON can lack the block, which proves nothing. */
+const isReplaced = (star: Entry, { registered_at = 0 }: Subnet) => registered_at > (star.registered_at ?? Infinity)
+
+/** False for a later subnet, and for an earlier one, which an old pass can hold. */
+const isSame = (star: Entry, { registered_at }: Subnet) =>
   star.registered_at === undefined || registered_at === undefined || star.registered_at === registered_at
 
-const has = (list: Star[], subnet: Subnet) =>
+const has = (list: Entry[], subnet: Subnet) =>
   list.some((star) => star.netuid === subnet.netuid && isSame(star, subnet))
 
 export function toggleStar(subnet: Subnet) {
@@ -54,10 +57,15 @@ export function toggleStar(subnet: Subnet) {
   save(has(stars, subnet) ? others : [...others, { netuid, registered_at }])
 }
 
-/** Drops each star whose netuid was registered again. */
-export function dropOldStars(subnets: Subnet[]) {
-  const kept = stars.filter((star) => subnets.every((subnet) => subnet.netuid !== star.netuid || isSame(star, subnet)))
-  if (kept.length < stars.length) save(kept)
+/** Drops each star whose netuid was registered again, and completes one that was made with no block. */
+export function checkStars(subnets: Subnet[]) {
+  const next = stars.flatMap((star) => {
+    const subnet = subnets.find(({ netuid }) => netuid === star.netuid)
+    if (!subnet) return [star]
+    if (isReplaced(star, subnet)) return []
+    return [{ ...star, registered_at: star.registered_at ?? subnet.registered_at }]
+  })
+  if (JSON.stringify(next) !== JSON.stringify(stars)) save(next)
 }
 
 export function useWatchlist() {

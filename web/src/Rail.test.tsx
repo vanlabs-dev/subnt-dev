@@ -78,6 +78,17 @@ test('a star drops when its netuid is registered again', async () => {
   expect(stored()).toEqual([{ netuid: 1, registered_at: RENAMED.registered_at }])
 })
 
+test('an older pass does not drop a newer star, and a star with no block gets it', async () => {
+  localStorage.setItem('watchlist', JSON.stringify([{ netuid: 64, registered_at: CHUTES.registered_at + 1 }, { netuid: 1 }]))
+  dispatchEvent(new StorageEvent('storage', { key: null }))
+  await open('/')
+  expect(items()).toEqual([RENAMED.name])
+  expect(stored()).toEqual([
+    { netuid: 64, registered_at: CHUTES.registered_at + 1 },
+    { netuid: 1, registered_at: RENAMED.registered_at },
+  ])
+})
+
 test('a star stays when the pass lacks the subnet or its registration block', async () => {
   await open('/?view=all')
   fireEvent.click(star('Chutes'))

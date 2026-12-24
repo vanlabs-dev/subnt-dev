@@ -116,25 +116,25 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
             {sortBy(subnets, sort).map((subnet) => {
               const { netuid, registered_at, name, figures, series } = subnet
               return (
-              <tr key={`${netuid}-${registered_at}`}>
-                <th className="name" scope="row">
-                  <div>
-                    <Star subnet={subnet} />
-                    <span>
-                      {netuid === undefined ? name : <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>}
-                      {name && netuid !== undefined && <small>SN{netuid}</small>}
-                    </span>
-                  </div>
-                </th>
-                <td>
-                  <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />
-                </td>
-                {columns.map((column) => (
-                  <td key={column.name} className={cellClass(column.name)}>
-                    <FigureValue figure={figures?.[column.name]} format={column.format} />
+                <tr key={`${netuid}-${registered_at}`}>
+                  <th className="name" scope="row">
+                    <div>
+                      <Star subnet={subnet} />
+                      <span>
+                        {netuid === undefined ? name : <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>}
+                        {name && netuid !== undefined && <small>SN{netuid}</small>}
+                      </span>
+                    </div>
+                  </th>
+                  <td>
+                    <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />
                   </td>
-                ))}
-              </tr>
+                  {columns.map((column) => (
+                    <td key={column.name} className={cellClass(column.name)}>
+                      <FigureValue figure={figures?.[column.name]} format={column.format} />
+                    </td>
+                  ))}
+                </tr>
               )
             })}
           </tbody>
