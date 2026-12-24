@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { Choice } from './Choice.tsx'
 import { TABLE_COLUMNS } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
+import { FlagTags } from './FlagTags.tsx'
 import { Link } from './Link.tsx'
 import type { FigureName, Subnet } from './pass.ts'
 import { inOrder, startsDown, type Sort } from './sort.ts'
@@ -108,7 +109,10 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
                       <Star subnet={subnet} />
                       <span>
                         {netuid === undefined ? name : <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>}
-                        {name && netuid !== undefined && <small>SN{netuid}</small>}
+                        <span className="flagged">
+                          {name && netuid !== undefined && <small>SN{netuid}</small>}
+                          <FlagTags subnet={subnet} />
+                        </span>
                       </span>
                     </div>
                   </th>

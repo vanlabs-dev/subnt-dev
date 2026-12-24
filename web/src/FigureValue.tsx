@@ -2,7 +2,7 @@ import './FigureValue.css'
 import { direction, show, signed, type Format } from './format.ts'
 import type { Figure } from './pass.ts'
 
-const GLYPHS: Record<string, string> = { blank: '?', stale: '◷', mismatch: '≠', unreviewed: '!', break: '¦' }
+export const GLYPHS: Record<string, string> = { blank: '?', stale: '◷', mismatch: '≠', unreviewed: '!', break: '¦' }
 
 /** A figure's value, with a mark when its status is not ok. */
 export function FigureValue({ figure, format }: { figure?: Figure; format: Format }) {

@@ -11,7 +11,7 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
-from collector import document, events, flow, leverage, owner, pressure, store, windows
+from collector import document, events, flags, flow, leverage, owner, pressure, store, windows
 from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
 from collector.files import replace_file
 from collector.model import (
@@ -181,6 +181,10 @@ def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:
     formulas = leverage.FORMULAS | flow.FORMULAS | pressure.FORMULAS | owner.FORMULAS
     if origin == "live":
         formulas |= leverage.LIVE_FORMULAS | pressure.LIVE_FORMULAS | owner.LIVE_FORMULAS
+        # A flag is a figure of 1 or 0.
+        formulas |= {
+            name: lambda subnet, rule=rule: int(rule(subnet)) for name, rule in flags.FLAGS.items()
+        }
     return {name: _figure(lambda name=name: subnet[name]) for name in READ_FIGURES} | {
         name: _figure(lambda formula=formula: formula(subnet)) for name, formula in formulas.items()
     }

@@ -11,7 +11,8 @@ from collector import leverage, pressure
 class Read:
     # A `subnet_view` is a view that takes a netuid, so it costs one call for each subnet. An
     # `owner_view` takes the coldkeys of subnet owners and gives what each has on its own subnet.
-    kind: Literal["value", "map", "view", "subnet_view", "owner_view"]
+    # `king_map` is a map too large to read whole, read at the hotkeys that lead in Conviction.
+    kind: Literal["value", "map", "view", "subnet_view", "owner_view", "king_map"]
     # Pallet and storage item, or runtime API and method.
     container: str
     item: str
@@ -127,6 +128,19 @@ READS: dict[str, Read] = {
     "owner_stake": Read("owner_view", "StakeInfoRuntimeApi", "get_stake_availability_for_coldkeys"),
     # By coldkey and netuid.
     "lock_decays": Read("map", "SubtensorModule", "DecayingLock", live_only=True),
+    # The switches of a subnet, for its flags.
+    "emission_on": Read("map", "SubtensorModule", "SubnetEmissionEnabled", live_only=True),
+    "transfers_on": Read("map", "SubtensorModule", "TransferToggle", live_only=True),
+    "consensus": Read("map", "SubtensorModule", "SubnetEpochConsensus", live_only=True),
+    # The hotkey with the most Conviction on each subnet, and the coldkey that owns it. Neither is
+    # ever stored or shown.
+    "king": Read(
+        "subnet_view",
+        "StakeInfoRuntimeApi",
+        "get_most_convicted_hotkey_on_subnet",
+        live_only=True,
+    ),
+    "king_owners": Read("king_map", "SubtensorModule", "Owner", live_only=True),
     "short_params": Read("view", "LendingRuntimeApi", "params", live_only=True),
     "long_params": Read("view", "LendingRuntimeApi", "long_params", live_only=True),
     # How the next short is funded, `Lift` or `Mint`. The view of the short cap depends on it.

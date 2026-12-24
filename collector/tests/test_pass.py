@@ -273,7 +273,7 @@ def test_store_keeps_the_pass_and_every_figure_with_its_status(chain, collect):
         (4531295, "short_rate", 28.99, "ok"),
     ]
     # Three inputs of later figures are stored too.
-    figures = len(subnet(document, 64)["figures"]) + 3
+    figures = len(subnet(document, 64)["figures"]) + len(subnet(document, 64)["flags"]) + 3
     assert rows(collect, "SELECT count(*) FROM figure") == [(142 * figures,)]
     assert rows(
         collect,

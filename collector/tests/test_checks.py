@@ -120,7 +120,9 @@ def test_schema_fails_on_a_changed_type(repo, path, edit):
 def test_schema_passes_when_only_the_layout_of_the_file_changes(repo):
     def inline_figure(schema):
         figure = schema["$defs"].pop("figure")
-        for owner in (figures(schema), schema["properties"]["network"]["properties"]):
+        subnet = schema["$defs"]["subnet"]["properties"]
+        network = schema["properties"]["network"]["properties"]
+        for owner in (figures(schema), subnet["flags"]["properties"], network):
             owner.update(dict.fromkeys(owner, figure))
 
     edit_schema(repo, "pr", inline_figure)
