@@ -87,6 +87,7 @@ flowchart LR
 | [`pass.schema.json`](collector/src/collector/pass.schema.json) | The contract between the two |
 | [`edge/`](edge/) | The container that serves the app on a private tailnet and gives **Grokbot** its shell |
 | [`host/`](host/), [`tailnet/`](tailnet/), [`compose.yaml`](compose.yaml) | Both containers, the firewall and the tailnet policy, with [install steps](host/README.md) |
+| [`grokbot/`](grokbot/) | The three **Routines** of **Grokbot**, and the check that tells it what to report |
 
 ## How it is built
 
@@ -172,7 +173,7 @@ npm run screens                          # needs Docker
 <details>
 <summary>Review an <b>Upgrade</b></summary>
 
-In `collector/`, for an upgrade from spec 602 to 603:
+In `collector/`, on the branch `grokbot/upgrade-603`, for an upgrade from spec 602 to 603:
 
 1. Run `uv run affected-figures 602 603`. It lists each figure whose Subtensor source changed, with the files.
 2. Record a fixture at the new spec, as `tests/fixtures/spec-603.json.gz`. Use `--endpoint wss://test.finney.opentensor.ai:443` while only testnet runs it.

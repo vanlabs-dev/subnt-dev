@@ -133,6 +133,14 @@ ssh ops@subnt-dev request backfill 2026-12-22T00:00:00Z 2026-12-23T19:00:00Z
 
 The collector takes requests in order, one at a time, between the passes. 10 can wait, and it takes 100 a day, with those it refuses. The rest stay in the spool until midnight UTC. `record/requests/` has one file for each, for 90 days, with its arrival, start, end and result. Its status is `waiting`, `running`, `done`, `failed`, `refused` or `interrupted`. A stop of the collector interrupts the one that runs. Those that wait go on after it. A restart of the host drops what the collector has not taken in yet.
 
+## Start Grokbot
+
+1. On Grok's computer, clone the repo to `/workspace/subnt-dev`. It needs `bash`, `ssh`, `curl` and `jq`, and `gh` for its PRs.
+2. Run `/workspace/subnt-dev/grokbot/check`. The first run says `cursor reset`. The second prints nothing when all is well.
+3. Paste [`hourly.md`](../grokbot/hourly.md), [`daily.md`](../grokbot/daily.md) and [`weekly.md`](../grokbot/weekly.md) into Grok, each as a **Routine** with the time that it names.
+
+After a change to one of the texts, paste it again. The check updates itself.
+
 ## Cut off Grokbot
 
 1. Remove the `ssh` rule from the tailnet policy. Open sessions end.

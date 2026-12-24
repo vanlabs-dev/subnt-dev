@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# What Grokbot has to tell the owner, one line each. It prints nothing when nothing is wrong.
+# It needs only bash, ssh, curl and jq. It exits with 1 when it could not check everything.
+set -uo pipefail
+
+STATE=${SUBNT_STATE:-/workspace}
+# The time up to which alerts were reported. alerts.log is trimmed, so a count of lines would drift.
+CURSOR=$STATE/subnt-dev-cursor
+# When this last ran to its end, for the daily message.
+CHECKED=$STATE/subnt-dev-checked
+LATE_MINUTES=90
+REPO=vanlabs-dev/subnt-dev
+STAMP='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+
+failed=0
+fail() {
+  echo "check failed: $*"
+  failed=1
+}
+
+for tool in ssh curl jq; do
+  command -v "$tool" >/dev/null || fail "$tool is not installed"
+done
+[ "$failed" = 0 ] || exit 1
+
+fetch() { curl -fsS --max-time 20 "$@" 2>/dev/null; }
+
+# The whole minutes since a UTC time. Fails on anything else.
+minutes_since() { jq -en --arg time "$1" '(now - ($time | fromdate)) / 60 | floor' 2>/dev/null; }
+
+# Runs in the shell of `ops`. Both clocks and the alerts come from the Pi, so they agree.
+# shellcheck disable=SC2016
+read_pi='
+  web=false; wget -qO /dev/null -T 10 http://127.0.0.1:8080/index.html && web=true
+  # Without a collector that has it open there is no WAL, and SQLite could not make one here.
+  mode=immutable=1; [ ! -e /data/store.sqlite3-wal ] || mode=mode=ro
+  specs=$(sqlite3 "file:/data/store.sqlite3?$mode" \
+    "SELECT json_group_object(chain, spec) FROM (SELECT chain, max(spec) AS spec FROM spec GROUP BY chain)")
+  { [ ! -e /data/logs/alerts.log ] || cat /data/logs/alerts.log; } |
+    jq -Rsc --argjson web "$web" --argjson specs "${specs:-null}" --slurpfile pass /data/pass.json \
+      "{alerts: ., web: \$web, specs: \$specs, pass: \$pass[0].pass.time, now: (now | floor | todate)}"
+'
+pi=$(ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=2 \
+  ops@subnt-dev "$read_pi" 2>/dev/null)
+answered=$?
+
+report_alerts() {
+  local now since lines
+  # A line that is written in this very moment waits for the next run.
+  now=$(jq -r '.now | fromdate - 10 | todate' <<<"$pi")
+  since=$(cat "$CURSOR" 2>/dev/null)
+  if ! [[ $since =~ $STAMP ]] || [[ $since > $now ]]; then
+    since=$(jq -rn --arg now "$now" '$now | fromdate - 24 * 60 * 60 | todate')
+    echo "cursor reset: these are the alerts of the last 24 hours, and some can be repeats"
+  fi
+  # Each line starts with its UTC time, so they compare as text.
+  lines=$(jq -r --arg since "$since" --arg now "$now" \
+    '.alerts | split("\n")[] | select(.[:20] > $since and .[:20] <= $now)' <<<"$pi") || return 1
+  [ -z "$lines" ] || printf '%s\n' "$lines"
+  echo "$now" >"$CURSOR"
+}
+
+report_late() {
+  local minutes
+  minutes=$(minutes_since "$1") || {
+    fail "the newest pass has no time"
+    return
+  }
+  [ "$minutes" -le "$LATE_MINUTES" ] || echo "late: the newest pass is $minutes minutes old, from $1"
+}
+
+report_review() {
+  local reviewed spec open
+  reviewed=$(fetch "https://raw.githubusercontent.com/$REPO/main/collector/src/collector/review.json" |
+    jq -e .reviewed_spec) || {
+    fail "GitHub does not give the reviewed spec"
+    return
+  }
+  # The main chain first: its figures are the ones with marks now.
+  spec=$(jq --argjson reviewed "$reviewed" \
+    '[.specs.main, .specs.testnet] | map(select(. != null and . > $reviewed)) | first // empty' <<<"$pi")
+  [ -n "$spec" ] || return 0
+  # Only a branch of this repo counts, since a stranger can give one in a fork the same name.
+  open=$(fetch "https://api.github.com/repos/$REPO/pulls?state=open&per_page=100" |
+    jq --arg repo "$REPO" '[.[] | select(.head.repo.full_name == $repo)
+      | select(.head.ref | startswith("grokbot/upgrade-"))] | length') || {
+    fail "GitHub does not say if an upgrade PR is open, for spec $spec"
+    return
+  }
+  [ "$open" -gt 0 ] || echo "review needed: spec $spec"
+}
+
+if [ "$answered" = 0 ] && jq -e .now <<<"$pi" >/dev/null 2>&1; then
+  report_alerts || fail "the alerts could not be reported"
+  [ "$(jq .web <<<"$pi")" = true ] || echo "edge fault: the shell works, but the web server does not answer"
+  report_late "$(jq -r .pass <<<"$pi")"
+  if [ "$(jq -c .specs <<<"$pi")" = null ]; then
+    fail "the store cannot be read, so new specs are not known"
+  else
+    report_review
+  fi
+elif [ "$answered" != 0 ] && [ "$answered" != 255 ]; then
+  fail "edge answers, but its data cannot be read"
+else
+  pass=$(fetch https://data.subnt.dev/pass.json | jq -er .pass.time)
+  if ! minutes=$(minutes_since "$pass"); then
+    echo "edge unreachable: data.subnt.dev gives no pass time either, so the fault can be anywhere"
+  elif [ "$minutes" -le "$LATE_MINUTES" ]; then
+    echo "edge unreachable: a tailnet fault. The Pi runs, its newest public pass is $minutes minutes old"
+  else
+    echo "edge unreachable: a Pi fault. Its newest public pass is $minutes minutes old, from $pass"
+  fi
+fi
+
+jq -rn 'now | floor | todate' >"$CHECKED" || fail "$CHECKED cannot be written"
+exit "$failed"
