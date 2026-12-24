@@ -72,7 +72,7 @@ test('the band shows the pass and the network figures', async () => {
   serve(passJson)
   render(<App />)
 
-  expect((await cell('Spec')).textContent).toBe('Spec602')
+  expect((await cell('Spec')).textContent).toBe('Spec602 reviewed')
   expect((await cell('TAO price')).textContent).toBe('TAO price$167.14')
   expect((await cell('Median 7d change')).textContent).toBe('Median 7d change−2.3%')
   expect((await cell('Gates')).textContent).toBe('Gatesprice on flow off ')
@@ -83,6 +83,25 @@ test('the band shows the pass and the network figures', async () => {
   expect((await cell('Subnets')).textContent).toBe('Subnets142 of 160')
   expect(screen.getByText('2026-12-23 18:59 UTC')).toBeTruthy()
   expect(screen.getByText('12 min ago')).toBeTruthy()
+})
+
+test.each([
+  [12, 'Spec603 12 unreviewed'],
+  [0, 'Spec603 not reviewed'],
+])('the band says that a spec is not reviewed, with %i figures in doubt', async (unreviewed, text) => {
+  serve({ pass: { spec: 603, reviewed_spec: 602, unreviewed }, subnets: [] })
+  render(<App />)
+  expect((await cell('Spec')).textContent).toBe(text)
+})
+
+test('an unreviewed figure shows its value, marked with the reason', async () => {
+  const reason = 'Upgrade 603 changed the source of this figure. It is not reviewed yet.'
+  const figures = { pool_tao: { value: 1234, status: 'unreviewed', reason } }
+  serve({ subnets: [{ netuid: 5, registered_at: 1, name: 'Five', figures }] })
+  history.replaceState(null, '', '/sn/5')
+  render(<App />)
+  expect((await screen.findAllByText('1,234')).length).toBeGreaterThan(0)
+  expect(screen.getAllByRole('button', { name: `Unreviewed: ${reason}` }).length).toBeGreaterThan(0)
 })
 
 test('a band cell with no figure stays, blank, and says why when it knows', async () => {
@@ -119,7 +138,7 @@ test('a band figure that is not ok still shows, with its status word', async () 
   render(<App />)
 
   const price = await cell('TAO price')
-  expect([price.textContent, price.title]).toEqual(['TAO pricestale$160.00', reason])
+  expect([price.textContent, price.title]).toEqual(['TAO price◷$160.00', `Stale: ${reason}`])
   const flat = within(await cell('Median 7d change')).getByText('0.0%')
   expect(flat.className).toBe('')
 })

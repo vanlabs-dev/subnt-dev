@@ -1,6 +1,7 @@
 """The change under check: `main`, and `main` with the change merged in.
 
-Files are read as git objects and never executed, so a PR cannot alter its own verdict.
+Files are read as git objects and never executed, so a PR cannot alter its own verdict. The last
+step of upgrade.py is the one exception.
 """
 
 import subprocess

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import './Band.css'
-import { ago, direction, dollars, onOff, plain, show, signed, utcMinute, whole } from './format.ts'
+import { ago, direction, dollars, GLYPHS, onOff, plain, show, signed, statusNote, utcMinute, whole } from './format.ts'
 import { Link } from './Link.tsx'
 import type { Figure, Pass } from './pass.ts'
 import { viewUrl } from './url.ts'
@@ -11,7 +11,7 @@ type Props = { pass: Pass; now: number; phone?: boolean }
 
 /** The Network band. A cell with no value stays, blank. On a phone its title stays in view, with search and the Watchlist. */
 export function Band({ pass, now, phone = false }: Props) {
-  const { block, time, spec } = pass.pass ?? {}
+  const { block, time, spec, reviewed_spec, unreviewed } = pass.pass ?? {}
   const network = pass.network ?? {}
   const { tao_usd, median_change_7d, subnet_limit, long_rate, price_gate_on, flow_gate_on } = network
   const count = pass.subnets?.length
@@ -28,7 +28,14 @@ export function Band({ pass, now, phone = false }: Props) {
   )
   const cells = (
     <>
-      <Cell label="Spec">{spec}</Cell>
+      <Cell label="Spec">
+        {spec}
+        {spec !== undefined && reviewed_spec !== undefined && (
+          <small title={`Reviewed up to spec ${reviewed_spec}. The number counts the figures that an upgrade put in doubt.`}>
+            {spec <= reviewed_spec ? ' reviewed' : unreviewed ? ` ${unreviewed} unreviewed` : ' not reviewed'}
+          </small>
+        )}
+      </Cell>
       <Cell label="TAO price" figure={tao_usd}>
         {show(tao_usd, dollars)}
       </Cell>
@@ -111,11 +118,16 @@ const doubtful = (first?: Figure, second?: Figure) => (first && first.status !==
 
 function Cell({ label, figure, className = '', children }: CellProps) {
   const marked = figure?.status !== 'ok' && figure?.status !== 'blank'
+  const note = marked && figure?.status ? statusNote(figure.status, figure.reason) : figure?.reason
   return (
-    <div className={`cell ${className}`} role="group" aria-label={label} title={figure?.reason}>
+    <div className={`cell ${className}`} role="group" aria-label={label} title={note}>
       <p className="label">
         {label}
-        {marked && figure?.status && <span className="status">{figure.status}</span>}
+        {marked && figure?.status && (
+          <span className="status" role="img" aria-label={figure.status}>
+            {GLYPHS[figure.status] ?? '?'}
+          </span>
+        )}
       </p>
       <p className="value">{children}</p>
     </div>

@@ -1,11 +1,21 @@
 """Every pass, the stored events and the gaps, in one SQLite file."""
 
+import json
 import sqlite3
 from contextlib import closing
 from importlib.resources import files
 from pathlib import Path
 
-from collector.model import BlockEvents, Event, Gap, Identity, LeverageEvent, OwnerEvent, Pass
+from collector.model import (
+    BlockEvents,
+    Event,
+    Gap,
+    Identity,
+    LeverageEvent,
+    Origin,
+    OwnerEvent,
+    Pass,
+)
 
 SLOT_MS = 30 * 60 * 1000
 
@@ -50,6 +60,20 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
         "INSERT INTO subnet_pass (netuid, registered_at, block, name) VALUES (?, ?, ?, ?)",
         [(s.netuid, s.registered_at, taken.block, s.name) for s in taken.subnets],
     )
+    _save_figures(db, taken)
+    if slot_ms is not None:
+        fill_slot(db, slot_ms, taken.block)
+
+
+def replace_figures(db: sqlite3.Connection, taken: Pass) -> None:
+    """Put new figures in a stored pass and drop its signals, in the caller's transaction."""
+    for table in ("figure", "network_figure", "signal"):
+        db.execute(f"DELETE FROM {table} WHERE block = ?", (taken.block,))
+    db.execute("UPDATE pass SET commit_id = ? WHERE block = ?", (taken.commit, taken.block))
+    _save_figures(db, taken)
+
+
+def _save_figures(db: sqlite3.Connection, taken: Pass) -> None:
     db.executemany(
         "INSERT INTO figure (netuid, registered_at, figure, block, value, status, reason)"
         " VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -63,8 +87,53 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
         "INSERT INTO network_figure (figure, block, value, status, reason) VALUES (?, ?, ?, ?, ?)",
         [(name, taken.block, f.value, f.status, f.reason) for name, f in taken.network.items()],
     )
-    if slot_ms is not None:
-        fill_slot(db, slot_ms, taken.block)
+
+
+def keep_readings(db: sqlite3.Connection, block: int, readings: bytes) -> None:
+    """Store what a pass read, in the caller's transaction, until a review covers its Spec."""
+    db.execute("INSERT INTO kept_reading (block, readings) VALUES (?, ?)", (block, readings))
+
+
+def kept_blocks(db: sqlite3.Connection, up_to_spec: int) -> list[int]:
+    """The passes up to a Spec that still have their readings, oldest first."""
+    found = db.execute(
+        "SELECT block FROM kept_reading JOIN pass USING (block) WHERE spec <= ? ORDER BY block",
+        (up_to_spec,),
+    )
+    return [block for (block,) in found]
+
+
+def kept_readings(db: sqlite3.Connection, block: int) -> bytes:
+    return db.execute("SELECT readings FROM kept_reading WHERE block = ?", (block,)).fetchone()[0]
+
+
+def drop_readings(db: sqlite3.Connection, block: int) -> None:
+    db.execute("DELETE FROM kept_reading WHERE block = ?", (block,))
+
+
+def tag_diff(db: sqlite3.Connection, base: int, spec: int) -> list[str] | None:
+    """The pallet files that changed between two Specs. None while that is not known."""
+    found = db.execute("SELECT paths FROM tag_diff WHERE base = ? AND spec = ?", (base, spec))
+    row = found.fetchone()
+    return row and json.loads(row[0])
+
+
+def save_tag_diff(db: sqlite3.Connection, base: int, spec: int, paths: list[str]) -> None:
+    with db:
+        db.execute(
+            "INSERT INTO tag_diff (base, spec, paths) VALUES (?, ?, ?)",
+            (base, spec, json.dumps(paths)),
+        )
+
+
+def specs_without_diff(db: sqlite3.Connection, base: int) -> list[int]:
+    """The Specs past `base`, seen on either chain or in a pass, with no tag diff from it."""
+    found = db.execute(
+        "SELECT spec FROM spec WHERE spec > :base UNION SELECT spec FROM pass WHERE spec > :base"
+        " EXCEPT SELECT spec FROM tag_diff WHERE base = :base ORDER BY spec",
+        {"base": base},
+    )
+    return [spec for (spec,) in found]
 
 
 def save_signals(db: sqlite3.Connection, taken: Pass) -> None:
@@ -216,6 +285,14 @@ def names_in(db: sqlite3.Connection, block: int) -> dict[Identity, str | None]:
     return {(netuid, registered_at): name for netuid, registered_at, name in found}
 
 
+def spec_of(db: sqlite3.Connection, block: int) -> int:
+    return db.execute("SELECT spec FROM pass WHERE block = ?", (block,)).fetchone()[0]
+
+
+def origin_of(db: sqlite3.Connection, block: int) -> Origin:
+    return db.execute("SELECT origin FROM pass WHERE block = ?", (block,)).fetchone()[0]
+
+
 def time_of(db: sqlite3.Connection, block: int) -> int:
     return db.execute("SELECT time_ms FROM pass WHERE block = ?", (block,)).fetchone()[0]
 
@@ -292,8 +369,10 @@ def network_changes(
     ).fetchall()
 
 
-def taxed_pools(db: sqlite3.Connection, first: int) -> dict[Identity, list[tuple[int, int, int]]]:
-    """How the pool tax met each pool, in the passes from block `first` on.
+def taxed_pools(
+    db: sqlite3.Connection, first: int, before: int
+) -> dict[Identity, list[tuple[int, int, int]]]:
+    """How the pool tax met each pool, in the passes from block `first` up to `before`.
 
     A subnet has a row for each tax rate: the rate, the sum of its pool TAO, and the passes.
     """
@@ -301,10 +380,10 @@ def taxed_pools(db: sqlite3.Connection, first: int) -> dict[Identity, list[tuple
     for netuid, registered_at, *row in db.execute(
         "SELECT f.netuid, f.registered_at, n.value, sum(f.value), count(*)"
         " FROM network_figure n CROSS JOIN figure f USING (block)"
-        " WHERE n.figure = 'pool_tax_bps' AND f.figure = 'pool_tao' AND block >= ?"
+        " WHERE n.figure = 'pool_tax_bps' AND f.figure = 'pool_tao' AND block >= ? AND block < ?"
         " AND n.value IS NOT NULL AND f.value IS NOT NULL"
         " GROUP BY f.netuid, f.registered_at, n.value",
-        (first,),
+        (first, before),
     ):
         pools.setdefault((netuid, registered_at), []).append(tuple(row))
     return pools

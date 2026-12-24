@@ -4,12 +4,11 @@ The rules are those of the v1 spec, https://github.com/vanlabs-dev/subnt-dev/iss
 gives no age for a new subnet, so `NEW_DAYS` is that of the prototype.
 """
 
-from collections.abc import Callable
-
 from collector import owner
 from collector.model import BLOCKS_PER_DAY
 from collector.pressure import SHARE_ONE
 from collector.readings import Blank, SubnetReadings
+from collector.versions import FIRST_LIVE, Versions, since
 
 OWNER_SHARE_HIGH = 0.30
 OWNER_FREE_ABOVE = 0.30
@@ -60,15 +59,18 @@ def _contested(subnet: SubnetReadings) -> bool:
 
 
 # A switch with no key in the chain is on: that is the runtime's own default for each.
-FLAGS: dict[str, Callable[[SubnetReadings], bool]] = {
-    "owner_share_high": _owner_share_high,
-    "owner_free_alpha_high": _owner_free_alpha_high,
-    "gamma_diverted": _gamma_diverted,
-    "emission_burn_high": _emission_burn_high,
-    "emission_off": lambda subnet: not subnet.or_absent("emission_on", True),
-    "registration_off": lambda subnet: not subnet.or_absent("registration_on", True),
-    "transfers_off": lambda subnet: not subnet.or_absent("transfers_on", True),
-    "null_consensus": lambda subnet: subnet.or_absent("consensus", "Yuma") == "Null",
-    "new_subnet": _is_new,
-    "contested": _contested,
-}
+FLAGS: dict[str, Versions] = since(
+    FIRST_LIVE,
+    {
+        "owner_share_high": _owner_share_high,
+        "owner_free_alpha_high": _owner_free_alpha_high,
+        "gamma_diverted": _gamma_diverted,
+        "emission_burn_high": _emission_burn_high,
+        "emission_off": lambda subnet: not subnet.or_absent("emission_on", True),
+        "registration_off": lambda subnet: not subnet.or_absent("registration_on", True),
+        "transfers_off": lambda subnet: not subnet.or_absent("transfers_on", True),
+        "null_consensus": lambda subnet: subnet.or_absent("consensus", "Yuma") == "Null",
+        "new_subnet": _is_new,
+        "contested": _contested,
+    },
+)

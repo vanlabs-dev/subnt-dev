@@ -62,6 +62,11 @@ def shape_blanks(document: dict) -> set[str]:
     return {n for g in groups for n, f in g.items() if f.get("reason") == SHAPE_CHANGED}
 
 
+def values(figures: dict) -> dict:
+    """Without the statuses, which a new Spec changes to unreviewed."""
+    return {name: figure["value"] for name, figure in figures.items()}
+
+
 def test_the_committed_fingerprint_is_that_of_the_registry():
     """After a change to the registry, run `write-fingerprint` on the newest fixture."""
     found = shapes.fingerprint(wire.runtime(FIXTURE))
@@ -79,7 +84,7 @@ def test_a_spec_with_the_same_shapes_blanks_nothing(chain, collect, alerts):
     chain.responses = altered(chain.responses, "", "")
     after = collect.run()
     assert after["pass"]["spec"] == SPEC + 1
-    assert after["subnets"][3]["figures"] == before["subnets"][3]["figures"]
+    assert values(after["subnets"][3]["figures"]) == values(before["subnets"][3]["figures"])
     assert alerts() == ["new spec 603 on the main chain: no shape changed"]
 
 
@@ -92,9 +97,9 @@ def test_a_changed_type_blanks_only_what_reads_it(chain, collect, alerts):
     assert blanked
     after = subnet(document, 64)
     for group in ("figures", "flags"):
-        for name, figure in after[group].items():
+        for name, value in values(after[group]).items():
             if name not in blanked:
-                assert figure == before[group][name], name
+                assert value == before[group][name]["value"], name
     assert alerts() == [
         "new spec 603 on the main chain: changed SubnetInfoRuntimeApi.get_all_emission_gate_info",
         f"figures blank on a shape change at spec 603: {', '.join(sorted(blanked))}",
@@ -108,7 +113,7 @@ def test_a_removed_item_blanks_only_what_reads_it(chain, collect, alerts):
     chain.responses = altered(chain.responses, "MinerBurned", "MinerBurnee")
     document = collect.run()
     assert "emission_burn_high" in shape_blanks(document)
-    assert subnet(document, 64)["figures"]["pool_tao"]["status"] == "ok"
+    assert subnet(document, 64)["figures"]["pool_tao"]["value"]
     first, second = alerts()
     assert first == (
         "new spec 603 on the main chain:"

@@ -90,7 +90,15 @@ export type FlagName =
 
 export type Pass = {
   version?: number
-  pass?: { block?: number; time?: string; spec?: number; commit?: string }
+  pass?: {
+    block?: number
+    time?: string
+    spec?: number
+    commit?: string
+    reviewed_spec?: number
+    /** How many figures an upgrade past the Reviewed spec put in doubt. */
+    unreviewed?: number
+  }
   network?: {
     tao_usd?: Figure
     subnet_limit?: Figure

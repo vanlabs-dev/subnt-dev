@@ -11,7 +11,7 @@ from pathlib import Path
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 
-from collector import logs, shapes
+from collector import logs, review, shapes, store, tags
 from collector.model import Pass
 from collector.readings import SHAPE_CHANGED
 
@@ -57,6 +57,22 @@ def note_blanks(db: sqlite3.Connection, data: Path, taken: Pass) -> None:
         logs.alert(data, f"figures blank on a shape change at spec {taken.spec}: {names}")
         with db:
             db.execute("UPDATE spec SET blanks_alerted = 1 WHERE chain = ? AND spec = ?", at)
+
+
+def watch_tags(
+    db: sqlite3.Connection, get: Callable[[int, int], list[str]] = tags.changed_paths
+) -> None:
+    """Run the meaning check on each Spec past the Reviewed spec, once its tag is there."""
+    for spec in store.specs_without_diff(db, review.REVIEWED_SPEC):
+        try:
+            changed = get(review.REVIEWED_SPEC, spec)
+        except Exception as error:
+            # Until then every figure counts as changed. The next pass tries again.
+            log.warning("no tag diff for spec %d: %s: %s", spec, type(error).__name__, error)
+            continue
+        store.save_tag_diff(db, review.REVIEWED_SPEC, spec, changed)
+        names = sorted(review.with_windows({*tags.affected(review.PATHS, changed)}))
+        log.info("spec %d changed the source of: %s", spec, ", ".join(names) or "no figure")
 
 
 def watch_testnet(

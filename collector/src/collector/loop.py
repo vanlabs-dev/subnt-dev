@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import backfill, document, gaps, logos, specs, store
+from collector import backfill, document, gaps, logos, recompute, specs, store, tags
 from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
@@ -30,6 +30,7 @@ def run_loop(
     now: Callable[[], float] = time.time,
     sleep: Callable[[float], None] = time.sleep,
     get_logo: Callable[[str], bytes] = fetch,
+    get_tag_diff: Callable[[int, int], list[str]] = tags.changed_paths,
 ) -> None:
     """Run until the process is stopped."""
 
@@ -72,6 +73,9 @@ def run_loop(
     (data / "health.json").unlink(missing_ok=True)
     with store.open_store(data / "store.sqlite3") as db:
         show_health(idle=True)
+        recompute.run(db, commit, beat)
+        # A review changes what the next diff starts from.
+        specs.watch_tags(db, get_tag_diff)
         while True:
             # Health stays idle: a deploy may cut a backfill short, and nothing is lost.
             fill(db)
@@ -89,6 +93,7 @@ def run_loop(
             show_health(idle=True)
             if taken:
                 specs.watch_testnet(db, data, now, connect_factory)
+                specs.watch_tags(db, get_tag_diff)
                 show_logos(db, taken)
 
 

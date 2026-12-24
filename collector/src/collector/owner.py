@@ -4,12 +4,10 @@ The formulas are from docs/research/owner-conviction.md on branch research/owner
 The owner's coldkey is used here to find its holdings. It is never stored or shown.
 """
 
-from collections.abc import Callable
-from typing import Any
-
 from collector.model import WEIGHT_ONE
 from collector.pressure import SHARE_ONE, freed
 from collector.readings import Blank, SubnetReadings
+from collector.versions import ANY, FIRST_LIVE, Versions, since
 
 
 def exit_drop(pool_alpha: int, tao_weight: float, sold: int) -> float:
@@ -62,29 +60,38 @@ def _holds_long(subnet: SubnetReadings) -> int:
 
 
 # Every pass has these. They are in rao.
-FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "owner_alpha": lambda subnet: subnet["owner_stake"]["total"],
-    # For an Owner outflow at a later pass.
-    "pool_alpha": lambda subnet: subnet["pool_alpha"],
-}
+FORMULAS: dict[str, Versions] = since(
+    ANY,
+    {
+        "owner_alpha": lambda subnet: subnet["owner_stake"]["total"],
+        # For an Owner outflow at a later pass.
+        "pool_alpha": lambda subnet: subnet["pool_alpha"],
+    },
+)
 
 # In percent, and a yes or no is 1 or 0.
-LIVE_FORMULAS: dict[str, Callable[[SubnetReadings], float]] = {
-    "owner_exit_drop": exit_drop_now,
-    "owner_locked_share": _locked_share,
-    "owner_free": lambda subnet: _of_pool(subnet, "available"),
-    "owner_locked": lambda subnet: _of_pool(subnet, "locked"),
-    "owner_lock_perpetual": _lock_is_perpetual,
-    "owner_auto_lock": lambda subnet: int(subnet.or_absent("owner_auto_lock", False)),
-    "owner_unlock_7d": lambda subnet: _unlock(subnet, 7),
-    "owner_unlock_30d": lambda subnet: _unlock(subnet, 30),
-    "owner_holds_long": _holds_long,
-    # For the Change list.
-    "owner_share": lambda subnet: subnet["emission_weights"][2] / SHARE_ONE * 100,
-    "owner_locked_alpha": lambda subnet: subnet["owner_stake"]["locked"],
-}
+LIVE_FORMULAS: dict[str, Versions] = since(
+    FIRST_LIVE,
+    {
+        "owner_exit_drop": exit_drop_now,
+        "owner_locked_share": _locked_share,
+        "owner_free": lambda subnet: _of_pool(subnet, "available"),
+        "owner_locked": lambda subnet: _of_pool(subnet, "locked"),
+        "owner_lock_perpetual": _lock_is_perpetual,
+        "owner_auto_lock": lambda subnet: int(subnet.or_absent("owner_auto_lock", False)),
+        "owner_unlock_7d": lambda subnet: _unlock(subnet, 7),
+        "owner_unlock_30d": lambda subnet: _unlock(subnet, 30),
+        "owner_holds_long": _holds_long,
+        # For the Change list.
+        "owner_share": lambda subnet: subnet["emission_weights"][2] / SHARE_ONE * 100,
+        "owner_locked_alpha": lambda subnet: subnet["owner_stake"]["locked"],
+    },
+)
 
 # For the Change list.
-NETWORK: dict[str, tuple[str, Callable[[Any], float]]] = {
-    "unlock_blocks": ("unlock_blocks", lambda blocks: blocks),
-}
+NETWORK: dict[str, Versions] = since(
+    FIRST_LIVE,
+    {
+        "unlock_blocks": ("unlock_blocks", lambda blocks: blocks),
+    },
+)

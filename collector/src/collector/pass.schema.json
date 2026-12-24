@@ -19,7 +19,7 @@
     "pass": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["block", "time", "spec", "commit"],
+      "required": ["block", "time", "spec", "commit", "reviewed_spec", "unreviewed"],
       "properties": {
         "block": { "type": "integer", "minimum": 1 },
         "time": {
@@ -28,7 +28,17 @@
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
         },
         "spec": { "type": "integer", "minimum": 1 },
-        "commit": { "type": "string", "minLength": 1 }
+        "commit": { "type": "string", "minLength": 1 },
+        "reviewed_spec": {
+          "description": "The newest spec whose changes the owner has accepted.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "unreviewed": {
+          "description": "How many figures, counted by name, an upgrade past the reviewed spec put in doubt.",
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "times": {

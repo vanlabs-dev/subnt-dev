@@ -9,7 +9,7 @@ import statistics
 from dataclasses import dataclass
 from typing import Any
 
-from collector import flow, store
+from collector import flow, review, store
 from collector.model import (
     BLOCKS_PER_DAY,
     CHARTED,
@@ -42,14 +42,16 @@ class History:
 
 
 def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
-    """Add the window figures of each subnet and the network to a live pass not stored yet.
+    """Add the window figures of each subnet and the network to a live pass, before it is stored.
 
     A backfilled pass gets none: the passes before it are read after it.
     """
+    starts: dict[int, int | None] = {}
     for days in WINDOW_DAYS:
         start = store.block_near(db, taken.time_ms - days * DAY_MS, REACH_MS)
+        starts[days] = start
         before = {name: store.values_in(db, name, start) for name in AT_START}
-        taxed = {} if start is None else store.taxed_pools(db, start)
+        taxed = {} if start is None else store.taxed_pools(db, start, taken.block)
         for subnet in taken.subnets:
             change = _change(subnet, before["alpha_price"], days)
             figures = {
@@ -74,11 +76,17 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
             change if change.value is None else Figure(change.value - median, "ok")
         )
 
+    for days, start in starts.items():
+        if start is not None:
+            spec = store.spec_of(db, start)
+            for figures in (taken.network, *(subnet.figures for subnet in taken.subnets)):
+                review.mark_breaks(figures, days, spec, taken.spec)
+
     hours = _slots(taken, HOUR_MS, 24)
     buys = store.values_at_slots(db, "chain_buy", hours)
     for subnet in taken.subnets:
         at_slots = buys.get(subnet.identity, {})
-        # This pass is not stored yet.
+        # The store does not have this pass yet, or has the figures from before its review.
         now = subnet.figures["chain_buy"].value
         if store.nearest_slot(taken) == hours[-1] and now is not None:
             at_slots[hours[-1]] = now

@@ -17,7 +17,7 @@ from bittensor._transport.rpc import _default_connect
 
 from collector import events, store
 from collector.chain import ARCHIVES, paced, read_block
-from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble
+from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble, save
 from collector.model import DAY_MS, HOUR_MS
 from collector.windows import DRAWDOWN_DAYS
 
@@ -160,13 +160,14 @@ async def _fill_slot(connection, db, commit, slot, block) -> None:
             store.fill_slot(db, slot, block.number)
         return
     try:
-        taken = assemble(await read_block(connection, block.hash, live=False), commit, "backfilled")
+        readings = await read_block(connection, block.hash, live=False)
+        taken = assemble(readings, commit, "backfilled")
     except PassFailed as error:
         # Another archive would hold the same state, so the slot waits for the next run.
         log.warning("no pass at block %d: %s", block.number, error)
         return
     with db:
-        store.save(db, taken, slot)
+        save(db, taken, readings, slot)
 
 
 async def _fill_registrations(connection, db, progress) -> bool:

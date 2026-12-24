@@ -26,6 +26,8 @@ def test_pass_json_carries_the_pass_and_every_subnet(collect):
         "time": "2026-12-23T18:59:24Z",
         "spec": 602,
         "commit": "abc1234",
+        "reviewed_spec": 602,
+        "unreviewed": 0,
     }
     assert [s["netuid"] for s in document["subnets"]] == list(range(1, 143))
     chutes = subnet(document, 64)
@@ -292,7 +294,7 @@ def test_store_is_wal_and_tracks_its_migration(collect):
     collect.run()  # A second start must not apply the migration again.
 
     assert rows(collect, "PRAGMA journal_mode") == [("wal",)]
-    assert rows(collect, "PRAGMA user_version") == [(9,)]
+    assert rows(collect, "PRAGMA user_version") == [(10,)]
     assert rows(collect, "SELECT count(*) FROM pass") == [(1,)]
 
 
