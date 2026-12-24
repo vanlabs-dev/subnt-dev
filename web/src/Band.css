@@ -63,14 +63,20 @@
 }
 
 /* The band must fit on desktop. Up to 1024 px it scrolls sideways instead. */
+@media (min-width: 1025px) and (max-width: 1599px) {
+  .band .cell {
+    padding: 0 12px;
+  }
+}
+
 @media (min-width: 1025px) and (max-width: 1279px) {
-  .band .subnets {
+  .band .from-1280 {
     display: none;
   }
 }
 
 @media (min-width: 1025px) and (max-width: 1439px) {
-  .band .terms {
+  .band .from-1440 {
     display: none;
   }
 }

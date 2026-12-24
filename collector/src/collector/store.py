@@ -159,16 +159,42 @@ def has_pass(db: sqlite3.Connection, block: int) -> bool:
     return db.execute("SELECT 1 FROM pass WHERE block = ?", (block,)).fetchone() is not None
 
 
-def values_near(
-    db: sqlite3.Connection, figure: str, time_ms: int, reach_ms: int
-) -> dict[Identity, int | None]:
-    """Each subnet's value in the pass nearest a time. Empty when none is within `reach_ms`."""
+def block_near(db: sqlite3.Connection, time_ms: int, reach_ms: int) -> int | None:
+    """The block of the pass nearest a time. None when none is within `reach_ms`."""
     found = db.execute(
-        "SELECT netuid, registered_at, value FROM figure WHERE figure = ? AND block ="
-        " (SELECT block FROM pass WHERE time_ms BETWEEN ? AND ? ORDER BY abs(time_ms - ?) LIMIT 1)",
-        (figure, time_ms - reach_ms, time_ms + reach_ms, time_ms),
+        "SELECT block FROM pass WHERE time_ms BETWEEN ? AND ? ORDER BY abs(time_ms - ?) LIMIT 1",
+        (time_ms - reach_ms, time_ms + reach_ms, time_ms),
+    ).fetchone()
+    return found and found[0]
+
+
+def values_in(
+    db: sqlite3.Connection, figure: str, block: int | None
+) -> dict[Identity, int | float | None]:
+    """Each subnet's value in the pass at a block."""
+    found = db.execute(
+        "SELECT netuid, registered_at, value FROM figure WHERE figure = ? AND block = ?",
+        (figure, block),
     )
     return {(netuid, registered_at): value for netuid, registered_at, value in found}
+
+
+def taxed_pools(db: sqlite3.Connection, first: int) -> dict[Identity, list[tuple[int, int, int]]]:
+    """How the pool tax met each pool, in the passes from block `first` on.
+
+    A subnet has a row for each tax rate: the rate, the sum of its pool TAO, and the passes.
+    """
+    pools: dict[Identity, list[tuple[int, int, int]]] = {}
+    for netuid, registered_at, *row in db.execute(
+        "SELECT f.netuid, f.registered_at, n.value, sum(f.value), count(*)"
+        " FROM network_figure n CROSS JOIN figure f USING (block)"
+        " WHERE n.figure = 'pool_tax_bps' AND f.figure = 'pool_tao' AND block >= ?"
+        " AND n.value IS NOT NULL AND f.value IS NOT NULL"
+        " GROUP BY f.netuid, f.registered_at, n.value",
+        (first,),
+    ):
+        pools.setdefault((netuid, registered_at), []).append(tuple(row))
+    return pools
 
 
 def values_at_slots(

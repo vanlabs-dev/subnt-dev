@@ -7,11 +7,14 @@ joins two registrations of one netuid.
 import sqlite3
 import statistics
 from dataclasses import dataclass
+from typing import Any
 
-from collector import store
+from collector import flow, store
 from collector.model import DAY_MS, HOUR_MS, READ_FIGURES, Figure, Identity, Pass, Subnet
 
-CHANGE_DAYS = {"change_7d": 7, "change_30d": 30}
+WINDOW_DAYS = (7, 30)
+# What a window needs of the pass at its start.
+AT_START = ("alpha_price", "long_held_premium", "pool_tao", "emission_counter", "short_lift")
 REACH_MS = 6 * HOUR_MS
 
 DRAWDOWN_DAYS = 90
@@ -31,14 +34,22 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
 
     A backfilled pass gets none: the passes before it are read after it.
     """
-    for name, days in CHANGE_DAYS.items():
-        start = taken.time_ms - days * DAY_MS
-        before = store.values_near(db, "alpha_price", start, REACH_MS)
-        premiums = store.values_near(db, "long_held_premium", start, REACH_MS)
+    for days in WINDOW_DAYS:
+        start = store.block_near(db, taken.time_ms - days * DAY_MS, REACH_MS)
+        before = {name: store.values_in(db, name, start) for name in AT_START}
+        taxed = {} if start is None else store.taxed_pools(db, start)
         for subnet in taken.subnets:
-            change = _change(subnet, before, days)
-            subnet.figures[name] = change
-            subnet.figures[f"{name}_longs_out"] = _longs_out(subnet, change, premiums, days)
+            change = _change(subnet, before["alpha_price"], days)
+            figures = {
+                f"change_{days}d": change,
+                f"change_{days}d_longs_out": _longs_out(
+                    subnet, change, before["long_held_premium"], days
+                ),
+                f"net_flow_{days}d": _net_flow(
+                    subnet, before, taxed.get(subnet.identity), taken, start, days
+                ),
+            }
+            subnet.figures.update(figures)
 
     changes = [s.figures["change_7d"] for s in taken.subnets]
     known = [change.value for change in changes if change.value is not None]
@@ -80,14 +91,21 @@ def _slots(taken: Pass, step_ms: int, count: int) -> range:
     return range(newest - (count - 1) * step_ms, newest + 1, step_ms)
 
 
-def _change(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Figure:
-    now = subnet.figures["alpha_price"].value
-    if now is None:
-        return _blank("The alpha price is blank.")
+def _no_start(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Figure | None:
+    """Why a window has no start for this subnet. None when it has one."""
     if not before:
         return _blank(f"No stored pass is within 6 hours of {days} days ago.")
     if subnet.identity not in before:
         return _blank(f"This subnet was not registered {days} days ago.")
+    return None
+
+
+def _change(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Figure:
+    now = subnet.figures["alpha_price"].value
+    if now is None:
+        return _blank("The alpha price is blank.")
+    if missing := _no_start(subnet, before, days):
+        return missing
     then = before[subnet.identity]
     if not then:
         return _blank(f"There is no alpha price from {days} days ago.")
@@ -107,6 +125,31 @@ def _longs_out(
         return _blank(f"There is no Long-held premium from {days} days ago.")
     grown = (1 + change.value / 100) * (100 - now) / (100 - then)
     return Figure((grown - 1) * 100, "ok")
+
+
+def _net_flow(
+    subnet: Subnet,
+    before: dict[str, dict[Identity, Any]],
+    taxed: list[tuple[int, int, int]] | None,
+    taken: Pass,
+    start: int | None,
+    days: int,
+) -> Figure:
+    if taken.time_ms - days * DAY_MS < flow.COUNTER_FROM_MS:
+        return _blank(
+            f"The chain has counted emission for less than {days} days."
+            f" This figure starts on {flow.counted_from(days)}."
+        )
+    if missing := _no_start(subnet, before["pool_tao"], days):
+        return missing
+    end = [subnet.figures[name].value for name in flow.Ends._fields]
+    then = [before[name].get(subnet.identity) for name in flow.Ends._fields]
+    if None in end or None in then or not then[0] or not taxed:
+        return _blank(f"A reading is missing, now or {days} days ago.")
+    # The tax of a block at each pass, on average, for every block of the window.
+    each_block = sum(flow.tax_share(bps) * pools for bps, pools, _ in taxed)
+    pool_tax = each_block / sum(passes for *_, passes in taxed) * (taken.block - start)
+    return Figure(flow.net_flow(flow.Ends(*then), flow.Ends(*end), pool_tax), "ok")
 
 
 def _drawdown(subnet: Subnet, past, complete: bool) -> Figure:

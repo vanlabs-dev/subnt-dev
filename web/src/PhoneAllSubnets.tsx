@@ -4,7 +4,7 @@ import { Item } from './Item.tsx'
 import { Link } from './Link.tsx'
 import type { Subnet } from './pass.ts'
 import { showStart } from './scroll.ts'
-import { inOrder } from './sort.ts'
+import { inOrder, startsDown } from './sort.ts'
 import { viewUrl } from './url.ts'
 import { useGroupAndSort } from './useGroupAndSort.ts'
 import { useUpAxis } from './useUpAxis.ts'
@@ -17,7 +17,7 @@ export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
   const pinned = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const fromStart = () => showStart(list.current!, pinned.current!)
-  const down = figure.name !== sort.by || sort.down
+  const down = figure.name === sort.by ? sort.down : startsDown(figure.name)
   return (
     <main className="phone">
       <div className="phone-strip">
@@ -42,7 +42,7 @@ export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
           legend="Figure"
           value={figure.name}
           onPick={(by) => {
-            pickSort({ by, down: true })
+            pickSort({ by, down: startsDown(by) })
             fromStart()
           }}
           options={own.map(({ name, short }) => ({ value: name, label: short }))}

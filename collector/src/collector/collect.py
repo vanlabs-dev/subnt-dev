@@ -11,7 +11,7 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
-from collector import document, events, leverage, store, windows
+from collector import document, events, flow, leverage, store, windows
 from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
 from collector.files import replace_file
 from collector.model import NETWORK_READS, READ_FIGURES, BlockEvents, Figure, Origin, Pass, Subnet
@@ -116,8 +116,11 @@ async def _new_events(
 def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
     """The pass that one block's readings make. Raises PassFailed when they do not make one."""
     for result in readings.results.values():
-        if isinstance(result, ReadFailure):
-            log.warning("read failed at block %d: %s", readings.block, result.detail)
+        parts = list(result.values()) if isinstance(result, dict) else [result]
+        failed = [part for part in parts if isinstance(part, ReadFailure)]
+        if failed:
+            of = f" ({len(failed)} of {len(parts)} subnets)" if len(parts) > 1 else ""
+            log.warning("read failed at block %d%s: %s", readings.block, of, failed[0].detail)
     added = _required(readings, "added")
     registered_at = _required(readings, "registered_at")
     # A dissolving subnet leaves `added` first and keeps its registration block for a while, so
@@ -166,7 +169,9 @@ def _name(readings: Readings, netuid: int) -> str | None:
 
 def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:
     """The figures that come from this block alone. windows.py adds the others."""
-    formulas = leverage.FORMULAS | (leverage.LIVE_FORMULAS if origin == "live" else {})
+    formulas = (
+        leverage.FORMULAS | flow.FORMULAS | (leverage.LIVE_FORMULAS if origin == "live" else {})
+    )
     return {name: _figure(lambda name=name: subnet[name]) for name in READ_FIGURES} | {
         name: _figure(lambda formula=formula: formula(subnet)) for name, formula in formulas.items()
     }
@@ -175,7 +180,7 @@ def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:
 def _network_figures(readings: Readings, origin: Origin) -> dict[str, Figure]:
     figures = {name: _figure(lambda name=name: readings.whole(name)) for name in NETWORK_READS}
     if origin == "live":
-        for name, (read, value) in leverage.NETWORK.items():
+        for name, (read, value) in (leverage.NETWORK | flow.NETWORK).items():
             figures[name] = _figure(lambda read=read, value=value: value(readings.whole(read)))
     return figures
 

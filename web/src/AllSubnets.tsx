@@ -4,7 +4,7 @@ import { TABLE_COLUMNS } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { Link } from './Link.tsx'
 import type { FigureName, Subnet } from './pass.ts'
-import { inOrder, type Sort } from './sort.ts'
+import { inOrder, startsDown, type Sort } from './sort.ts'
 import { Spark } from './Spark.tsx'
 import { Star } from './Star.tsx'
 import { viewUrl } from './url.ts'
@@ -37,8 +37,7 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
   const kept = KEPT.some((column) => own.includes(column)) ? [] : KEPT
   const columns = [...kept, ...own]
   const sorted = TABLE_COLUMNS.find(({ name }) => name === sort.by)
-  // A name reads best from A, a figure from its largest.
-  const sortBy = (by: Sort['by']) => pickSort({ by, down: sort.by === by ? !sort.down : by !== 'name' })
+  const sortBy = (by: Sort['by']) => pickSort({ by, down: sort.by === by ? !sort.down : startsDown(by) })
   const direction = sort.down ? 'descending' : 'ascending'
   const header = (by: Sort['by']) => ({ 'aria-sort': sort.by === by ? direction : undefined }) as const
   // The first column of the group has a line on its left.

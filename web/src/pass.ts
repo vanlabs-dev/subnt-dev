@@ -35,8 +35,10 @@ export type Subnet = {
     long_cap_used?: Figure
     short_rate?: Figure
     top_long_holder?: Figure
-    // Not in the schema yet (#54). The map offers its axis when a pass holds it.
     net_flow_7d?: Figure
+    net_flow_30d?: Figure
+    flow_rank?: Figure
+    gate_multiplier?: Figure
   }
   series?: { hourly?: Series; daily?: Series }
 }
@@ -55,6 +57,8 @@ export type Pass = {
     buying_longs_on?: Figure
     long_term?: Figure
     long_rate?: Figure
+    price_gate_on?: Figure
+    flow_gate_on?: Figure
   }
   times?: { hourly?: string[]; daily?: string[] }
   subnets?: Subnet[]

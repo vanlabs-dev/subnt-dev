@@ -176,7 +176,7 @@ class PastChain(wire.Replay):
 
     The bytes are the recorded ones, cut to the three subnets. The price view, the pool, the
     registration block, the block time and the Buying longs are encoded here, so each block can have
-    its own. No short is open.
+    its own. So are the emission counter and what one short has lifted.
     """
 
     NETUIDS = (1, 7, 64)
@@ -187,6 +187,9 @@ class PastChain(wire.Replay):
         self.price = lambda netuid, time_ms: netuid * 10**6
         # The part of a pool's TAO that one Buying long has lifted. None has by default.
         self.lifted = lambda netuid, time_ms: 0
+        # The TAO, in rao, that emission has put in a pool, and that one short has lifted from it.
+        self.emitted = lambda netuid, time_ms: 0
+        self.short_lift = lambda netuid, time_ms: 0
         # A block, or a function from the block of the read to one.
         self.registered_at = {1: 1497824, 7: 9568319, 64: 4531295}
         # Block numbers after which the chain stood still, with for how long in ms.
@@ -258,7 +261,10 @@ class PastChain(wire.Replay):
                 at = self.time_ms(block)
                 return [LONG_KEYS[n] for n in self.NETUIDS if self.lifted(n, at)]
             if params[0] == SHORTS:
-                return []
+                at = self.time_ms(block)
+                return [SHORT_KEYS[n] for n in self.NETUIDS if self.short_lift(n, at)]
+            if params[0] == EMITTED:
+                return [EMITTED + n.to_bytes(2, "little").hex() for n in self.NETUIDS]
             return [k for k in self._recorded(method, [*params, RECORDED_HEAD]) if self._ours(k)]
         assert method == "state_queryStorageAt"
         rows = [[key, self._value(key, block)] for key in params[0]]
@@ -271,6 +277,11 @@ class PastChain(wire.Replay):
             return "0x" + (at(block) if callable(at) else at).to_bytes(8, "little").hex()
         if key.startswith(prefix("SubtensorModule", "SubnetTAO")):
             return "0x" + self._pool_tao(netuid, block).to_bytes(8, "little").hex()
+        if key.startswith((SHORTS, EMITTED)):
+            netuid = int.from_bytes(bytes.fromhex(key[66:70]), "little")
+            of = self.short_lift if key.startswith(SHORTS) else self.emitted
+            amount = of(netuid, self.time_ms(block)).to_bytes(8, "little").hex()
+            return "0x" + amount if of == self.emitted else _short[:-34] + amount + _short[-18:]
         if key.startswith(LONGS):
             netuid = int.from_bytes(bytes.fromhex(key[66:70]), "little")
             lifted = self.lifted(netuid, self.time_ms(block))
@@ -336,6 +347,12 @@ SHORTS = prefix("Lending", "Positions")
 _long_key, _long = next((key, row) for key, row in RECORDED_VALUES.items() if key.startswith(LONGS))
 LONG_KEYS = {
     netuid: LONGS + netuid.to_bytes(2, "little").hex() + _long_key[70:]
+    for netuid in PastChain.NETUIDS
+}
+EMITTED = prefix("SubtensorModule", "SubnetCumulativeTaoEmission")
+_short_key, _short = next((k, row) for k, row in RECORDED_VALUES.items() if k.startswith(SHORTS))
+SHORT_KEYS = {
+    netuid: SHORTS + netuid.to_bytes(2, "little").hex() + _short_key[70:]
     for netuid in PastChain.NETUIDS
 }
 LONG_REST = _long[50:]

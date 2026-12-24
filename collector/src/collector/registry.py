@@ -24,8 +24,10 @@ class Read:
     live_only: bool = False
 
 
-# The first spec with the lending pallet.
+# The first specs with the lending pallet, the pool tax and the flow gate.
 LENDING = 506
+POOL_TAX = 508
+FLOW_GATE = 509
 
 READS: dict[str, Read] = {
     "time_ms": Read("value", "Timestamp", "Now"),
@@ -59,6 +61,23 @@ READS: dict[str, Read] = {
         "map", "Lending", "BuyLongPositions", leverage.parse_longs, since=LENDING, before={}
     ),
     "shorts": Read("map", "Lending", "Positions", leverage.parse_shorts, since=LENDING, before={}),
+    # The TAO that emission has put in each pool since the counter began, with lending.
+    "emission_counter": Read(
+        "map", "SubtensorModule", "SubnetCumulativeTaoEmission", since=LENDING, before={}
+    ),
+    # Hundredths of a percent a year. Before it there was no tax.
+    "pool_tax_bps": Read(
+        "value", "SubtensorModule", "PoolLiquidityTaxBps", since=POOL_TAX, before=0
+    ),
+    "emission_gates": Read(
+        "view",
+        "SubnetInfoRuntimeApi",
+        "get_all_emission_gate_info",
+        lambda rows: {row["netuid"]: row for row in rows},
+        since=FLOW_GATE,
+        before={},
+    ),
+    "flow_params": Read("view", "SubnetInfoRuntimeApi", "get_flow_params", live_only=True),
     "short_params": Read("view", "LendingRuntimeApi", "params", live_only=True),
     "long_params": Read("view", "LendingRuntimeApi", "long_params", live_only=True),
     # How the next short is funded, `Lift` or `Mint`. The view of the short cap depends on it.

@@ -54,7 +54,9 @@
         "long_cap",
         "buying_longs_on",
         "long_term",
-        "long_rate"
+        "long_rate",
+        "price_gate_on",
+        "flow_gate_on"
       ],
       "properties": {
         "tao_usd": { "description": "US dollars per TAO.", "$ref": "#/$defs/figure" },
@@ -92,6 +94,14 @@
         },
         "long_rate": {
           "description": "What a long pays, in percent a year. A subnet can charge more, up to the chain's rate cap.",
+          "$ref": "#/$defs/figure"
+        },
+        "price_gate_on": {
+          "description": "1 when the price gate shrinks the emission of low-priced subnets, else 0.",
+          "$ref": "#/$defs/figure"
+        },
+        "flow_gate_on": {
+          "description": "1 when the flow gate shrinks the emission of subnets with a low flow rank, else 0.",
           "$ref": "#/$defs/figure"
         }
       }
@@ -134,6 +144,10 @@
             "long_held_premium",
             "short_held_discount",
             "leverage_out",
+            "net_flow_7d",
+            "net_flow_30d",
+            "flow_rank",
+            "gate_multiplier",
             "open_shorts",
             "short_cap_used",
             "long_cap_used",
@@ -173,6 +187,22 @@
             },
             "short_held_discount": {
               "description": "How far the price would rise if every open short bought back now, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "net_flow_7d": {
+              "description": "The TAO that investors moved into or out of the pool over 7 days, in percent of the pool at the start.",
+              "$ref": "#/$defs/figure"
+            },
+            "net_flow_30d": {
+              "description": "The same over 30 days.",
+              "$ref": "#/$defs/figure"
+            },
+            "flow_rank": {
+              "description": "The place among all subnets by credited flow against pool size. 1 is best.",
+              "$ref": "#/$defs/figure"
+            },
+            "gate_multiplier": {
+              "description": "The share of its price-based emission weight that the subnet keeps after the emission gates, from 0 to 1.",
               "$ref": "#/$defs/figure"
             },
             "leverage_out": {

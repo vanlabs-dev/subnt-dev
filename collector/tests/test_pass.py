@@ -47,6 +47,8 @@ def test_pass_json_carries_the_network_figures(collect):
         "buying_longs_on": {"value": 1, "status": "ok"},
         "long_term": {"value": 365, "status": "ok"},
         "long_rate": {"value": 18, "status": "ok"},
+        "price_gate_on": {"value": 1, "status": "ok"},
+        "flow_gate_on": {"value": 0, "status": "ok"},
         "median_change_7d": {
             "value": None,
             "status": "blank",
@@ -270,7 +272,8 @@ def test_store_keeps_the_pass_and_every_figure_with_its_status(chain, collect):
         (4531295, "pool_tao", None, "blank"),
         (4531295, "short_rate", 28.99, "ok"),
     ]
-    figures = len(subnet(document, 64)["figures"])
+    # Two inputs of Net flow are stored too.
+    figures = len(subnet(document, 64)["figures"]) + 2
     assert rows(collect, "SELECT count(*) FROM figure") == [(142 * figures,)]
     assert rows(
         collect,

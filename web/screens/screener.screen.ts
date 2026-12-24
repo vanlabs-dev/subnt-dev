@@ -15,6 +15,12 @@ test('Screener with the longs out', async ({ page }) => {
   await expect(page).toHaveScreenshot('screener-longs-out.png')
 })
 
+test('Screener by Net flow', async ({ page }) => {
+  test.skip(test.info().project.name === '390', 'A phone has no map.')
+  await open(page, '/?up=flow', 'pass.json')
+  await expect(page).toHaveScreenshot('screener-flow.png')
+})
+
 test('Screener on an older pass JSON', async ({ page }) => {
   await open(page, '/', 'pass-older.json')
   await expect(page).toHaveScreenshot('screener-older.png')
@@ -52,7 +58,7 @@ test('no note runs off the side of the page', async ({ page }) => {
   await open(page, '/sn/64', 'pass.json', pass)
   const marks = page.getByRole('button', { name: /^Stale: / })
   // Every figure in the list, and the price and pool above their charts.
-  await expect(marks).toHaveCount(15 + 2)
+  await expect(marks).toHaveCount(19 + 2)
   const width = page.viewportSize()!.width
   for (const mark of await marks.all()) {
     await mark.hover()
