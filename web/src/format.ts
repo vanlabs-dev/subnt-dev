@@ -11,11 +11,17 @@ export const dollars: Format = (n) => (n === undefined ? '' : `$${n.toFixed(2)}`
 
 export const percent: Format = (n) => (n === undefined ? '' : `${n.toFixed(1)}%`)
 
+/** The way a percentage moved, as its text shows it: a move that rounds to zero has no direction. */
+export const direction = (n?: number | null) => {
+  const rounded = Number((n ?? 0).toFixed(1))
+  return rounded === 0 ? undefined : rounded > 0 ? 'up' : 'down'
+}
+
+const SIGNS = { up: '+', down: '−' }
+
 export const signed: Format = (n) => {
-  const text = percent(n === undefined ? n : Math.abs(n))
-  // The sign follows the rounded figure, so a move that rounds to zero has none.
-  if (!n || text === '0.0%') return text
-  return (n > 0 ? '+' : '−') + text
+  const moved = direction(n)
+  return (moved ? SIGNS[moved] : '') + percent(n === undefined ? n : Math.abs(n))
 }
 
 export const show = (figure: Figure | undefined, format: Format) => format(figure?.value ?? undefined)

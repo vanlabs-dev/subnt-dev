@@ -51,6 +51,10 @@
   line-height: 16px;
 }
 
+.band .status {
+  color: var(--ink);
+}
+
 .band .late {
   padding: 0 4px;
   background: var(--ink);

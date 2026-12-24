@@ -68,6 +68,22 @@ test('a band cell with no figure stays, blank, and says why when it knows', asyn
   expect(screen.queryByText('Late')).toBeNull()
 })
 
+test('a band figure that is not ok still shows, with its status word', async () => {
+  const reason = 'The last pass is over an hour old.'
+  serve({
+    network: {
+      tao_usd: { value: 160, status: 'stale', reason },
+      median_change_7d: { value: -0.04, status: 'ok' },
+    },
+  })
+  render(<App />)
+
+  const price = await cell('TAO price')
+  expect([price.textContent, price.title]).toEqual(['TAO pricestale$160.00', reason])
+  const flat = within(await cell('Median 7d change')).getByText('0.0%')
+  expect(flat.className).toBe('')
+})
+
 test.each([
   ['2026-12-23T20:29:24Z', '1 h ago', false],
   ['2026-12-23T20:29:25Z', '1 h ago', true],

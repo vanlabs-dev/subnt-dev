@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import './Band.css'
-import { ago, dollars, show, signed, utcMinute, whole } from './format.ts'
+import { ago, direction, dollars, show, signed, utcMinute, whole } from './format.ts'
 import type { Figure, Pass } from './pass.ts'
 
 const LATE_MS = 90 * 60_000
@@ -11,7 +11,6 @@ export function Band({ pass, now }: { pass: Pass; now: number }) {
   const { tao_usd, median_change_7d, subnet_limit } = pass.network ?? {}
   const count = pass.subnets?.length
   const limit = subnet_limit?.value
-  const median = median_change_7d?.value
   return (
     <header className="band" aria-label="Network band">
       <div className="cell">
@@ -26,9 +25,7 @@ export function Band({ pass, now }: { pass: Pass; now: number }) {
         {show(tao_usd, dollars)}
       </Cell>
       <Cell label="Median 7d change" figure={median_change_7d}>
-        <span className={median ? (median > 0 ? 'up' : 'down') : undefined}>
-          {show(median_change_7d, signed)}
-        </span>
+        <span className={direction(median_change_7d?.value)}>{show(median_change_7d, signed)}</span>
       </Cell>
       <Cell label="Subnets" figure={subnet_limit} className="subnets">
         {count}
@@ -41,9 +38,13 @@ export function Band({ pass, now }: { pass: Pass; now: number }) {
 type CellProps = { label: string; figure?: Figure; className?: string; children: ReactNode }
 
 function Cell({ label, figure, className = '', children }: CellProps) {
+  const marked = figure?.status !== 'ok' && figure?.status !== 'blank'
   return (
     <div className={`cell ${className}`} role="group" aria-label={label} title={figure?.reason}>
-      <p className="label">{label}</p>
+      <p className="label">
+        {label}
+        {marked && figure?.status && <span className="status">{figure.status}</span>}
+      </p>
       <p className="value">{children}</p>
     </div>
   )

@@ -70,8 +70,8 @@ def mark_stale(document: dict[str, Any], now: float) -> bool:
     figures = [
         figure
         # A pass JSON from before the network figures is not damaged.
-        for owner in (document.get("network", {}), *(s["figures"] for s in document["subnets"]))
-        for figure in owner.values()
+        for group in (document.get("network", {}), *(s["figures"] for s in document["subnets"]))
+        for figure in group.values()
         if figure["status"] in outranked
     ]
     for figure in figures:

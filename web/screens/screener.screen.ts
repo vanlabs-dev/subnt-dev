@@ -21,6 +21,10 @@ test('Screener on an older pass JSON', async ({ page }) => {
 
 test('the band fits on desktop and scrolls sideways on the sheet layout', async ({ page }) => {
   await open(page, '/', 'pass.json')
+  // The Late mark makes the band wider.
+  await page.clock.setFixedTime('2026-12-24T12:00:00Z')
+  await page.reload()
+  await page.getByText('Late', { exact: true }).waitFor()
   const band = page.getByRole('banner')
   const hidden = () => band.evaluate((element) => element.scrollWidth - element.clientWidth)
   for (const width of [1025, 1280, 1600]) {

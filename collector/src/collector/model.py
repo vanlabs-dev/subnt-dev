@@ -7,7 +7,7 @@ Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
 # show these.
 READ_FIGURES = ("pool_tao", "alpha_price")
 
-# The same for the whole network.
+# Figures of the whole network that are one chain reading, under the same name in the registry.
 NETWORK_READS = ("tao_usd", "subnet_limit")
 
 # A Subnet's netuid and registration block.

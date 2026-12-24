@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// The three approved widths (DESIGN.md). Run through scripts/screens.sh: fonts render
+// A phone, a tablet and a desktop. Run through scripts/screens.sh: fonts render
 // differently outside its image.
 const widths = { 390: 844, 820: 1180, 1440: 900 }
 
