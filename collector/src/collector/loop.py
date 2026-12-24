@@ -1,5 +1,5 @@
-"""The collector's loop: a pass on every :00 and :30 UTC, backfill between them, and the files
-that show its state."""
+"""The collector's loop: a pass on every :00 and :30 UTC, backfill and a look for gaps between them,
+and the files that show its state."""
 
 import json
 import logging
@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from collector import backfill, document, store
+from collector import backfill, document, gaps, store
 from collector.collect import run_pass
 from collector.files import replace_file, utc_stamp
 
@@ -37,7 +37,7 @@ def run_loop(
     def show_health(idle: bool) -> None:
         replace_file(data / "health.json", json.dumps({"commit": commit, "idle": idle}))
 
-    def fill_history(db: sqlite3.Connection) -> None:
+    def fill(db: sqlite3.Connection) -> None:
         until = (now() // SLOT_SECONDS + 1) * SLOT_SECONDS - SPARE_SECONDS
         if now() >= until:
             return
@@ -46,6 +46,10 @@ def run_loop(
         except Exception:
             # The next wait tries again.
             log.exception("backfill failed")
+        try:
+            gaps.watch(db, data, now())
+        except Exception:
+            log.exception("the look for gaps failed")
 
     def wait_for_slot() -> None:
         # Read the clock on every tick: the host may correct it while this waits.
@@ -61,7 +65,7 @@ def run_loop(
         show_health(idle=True)
         while True:
             # Health stays idle: a deploy may cut a backfill short, and nothing is lost.
-            fill_history(db)
+            fill(db)
             wait_for_slot()
             show_health(idle=False)
             try:

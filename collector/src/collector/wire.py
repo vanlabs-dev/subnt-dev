@@ -14,13 +14,26 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from bittensor._transport import SubstrateConnection
 from websockets.asyncio.client import connect
 
-from collector.chain import Readings, take_readings
+from collector import events
+from collector.chain import Readings, read_block
 
 
 def _key(method: str, params: list) -> str:
     return json.dumps([method, params])
+
+
+def frames(message: str | bytes) -> list[dict[str, Any]]:
+    """The requests or responses in a message. A batch holds more than one."""
+    sent = json.loads(message)
+    return sent if isinstance(sent, list) else [sent]
+
+
+def reply(message: str, answers: list[dict[str, Any]]) -> str:
+    """The answers in the form of the request: a list only when it was a batch."""
+    return json.dumps(answers if message.startswith("[") else answers[0])
 
 
 class Recorder:
@@ -35,15 +48,15 @@ class Recorder:
         return self
 
     async def send(self, message: str) -> None:
-        frame = json.loads(message)
-        self._asked[frame["id"]] = _key(frame["method"], frame["params"])
+        for frame in frames(message):
+            self._asked[frame["id"]] = _key(frame["method"], frame["params"])
         await self._socket.send(message)
 
     async def recv(self) -> str | bytes:
         message = await self._socket.recv()
-        frame = json.loads(message)
-        answer = {name: frame[name] for name in ("result", "error") if name in frame}
-        self.responses.setdefault(self._asked[frame["id"]], answer)
+        for frame in frames(message):
+            answer = {name: frame[name] for name in ("result", "error") if name in frame}
+            self.responses.setdefault(self._asked[frame["id"]], answer)
         return message
 
     async def close(self) -> None:
@@ -63,12 +76,14 @@ class Replay:
         return self
 
     async def send(self, message: str) -> None:
-        frame = json.loads(message)
+        answers = [self._answer(frame) for frame in frames(message)]
+        await self._queue.put(reply(message, answers))
+
+    def _answer(self, frame: dict[str, Any]) -> dict[str, Any]:
         self.requests.append((frame["method"], frame["params"]))
-        answer = self.responses.get(_key(frame["method"], frame["params"]))
-        if answer is None:
-            answer = {"error": {"code": -32000, "message": f"not recorded: {message[:200]}"}}
-        await self._queue.put(json.dumps({"jsonrpc": "2.0", "id": frame["id"], **answer}))
+        key = _key(frame["method"], frame["params"])
+        missing = {"error": {"code": -32000, "message": f"not recorded: {key[:200]}"}}
+        return {"jsonrpc": "2.0", "id": frame["id"], **self.responses.get(key, missing)}
 
     async def recv(self) -> str:
         return await self._queue.get()
@@ -96,7 +111,7 @@ def _empty_metadata_cache() -> Iterator[None]:
 def record(path: Path, endpoint: str, block: int | None) -> Readings:
     recorder = Recorder()
     with _empty_metadata_cache():
-        readings = asyncio.run(take_readings(endpoint, block, recorder.connect))
+        readings = asyncio.run(_read_all(endpoint, block, recorder.connect))
     # A replay runs a live pass, so the recorded block has to be the finalized head.
     recorder.responses[_key("chain_getFinalizedHead", [])] = {"result": readings.block_hash}
     fixture = {"block": readings.block, "responses": recorder.responses}
@@ -104,6 +119,19 @@ def record(path: Path, endpoint: str, block: int | None) -> Readings:
     # mtime=0 keeps the file identical for identical responses.
     path.write_bytes(gzip.compress(json.dumps(fixture).encode(), mtime=0))
     return readings
+
+
+async def _read_all(endpoint: str, block: int | None, connect_factory) -> Readings:
+    """Make every request that a first live pass makes at a block."""
+    async with SubstrateConnection(endpoint, connect_factory=connect_factory) as connection:
+        if block is None:
+            block_hash = await connection.get_chain_finalised_head()
+        else:
+            block_hash = await connection.get_block_hash(block)
+        readings = await read_block(connection, block_hash)
+        async for _ in events.read(connection, range(readings.block, readings.block + 1)):
+            pass
+        return readings
 
 
 def load(path: Path) -> dict[str, Any]:

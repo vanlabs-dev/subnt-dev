@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal, get_args
+from typing import Literal, NamedTuple, get_args
 
 Status = Literal["blank", "stale", "mismatch", "unreviewed", "break", "ok"]
 
@@ -52,3 +52,26 @@ class Pass:
     commit: str
     origin: Origin
     subnets: list[Subnet]
+
+
+class Event(NamedTuple):
+    # Its place among all the events of its block.
+    position: int
+    name: str
+    netuid: int
+    # The subnet whose Gamma an emission bought. None for a mint by a user.
+    target: int | None
+    tao: int
+
+
+# The stored events of each block that was read. Most blocks have none.
+BlockEvents = dict[int, list[Event]]
+
+
+class Gap(NamedTuple):
+    kind: Literal["passes", "events"]
+    # Slots in ms for passes, block numbers for events. Both ends are missing.
+    first: int
+    last: int
+    found_ms: int
+    alerted: bool

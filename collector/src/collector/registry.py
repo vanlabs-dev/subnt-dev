@@ -1,4 +1,4 @@
-"""Every chain read a pass makes. A pass reads exactly this list and nothing else."""
+"""Every chain read. A pass makes the reads in READS, and reads EVENTS at each new block."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -32,4 +32,12 @@ READS: dict[str, Read] = {
         "current_alpha_price_all",
         lambda rows: {row["netuid"]: row["price"] for row in rows},
     ),
+}
+
+EVENTS = Read("value", "System", "Events")
+
+# The SubtensorModule events that are stored, with the fields that are kept. All others are dropped.
+STORED_EVENTS = {
+    "GammaMinted": ("netuid", "tao"),
+    "GammaEmissionMinted": ("netuid", "target", "tao"),
 }

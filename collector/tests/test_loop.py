@@ -7,15 +7,11 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from conftest import subnet
+from conftest import Stopped, subnet
 from jsonschema import Draft202012Validator
 
 from collector.document import SCHEMA
 from collector.loop import run_loop
-
-
-class Stopped(BaseException):
-    """Ends the loop from outside, as SIGTERM does."""
 
 
 def at(time: str) -> float:

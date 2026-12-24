@@ -1,11 +1,11 @@
-"""Every pass, in one SQLite file."""
+"""Every pass, the stored events and the gaps, in one SQLite file."""
 
 import sqlite3
 from contextlib import closing
 from importlib.resources import files
 from pathlib import Path
 
-from collector.model import Identity, Pass
+from collector.model import BlockEvents, Gap, Identity, Pass
 
 SLOT_MS = 30 * 60 * 1000
 
@@ -61,6 +61,58 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
     )
     if slot_ms is not None:
         fill_slot(db, slot_ms, taken.block)
+
+
+def save_events(db: sqlite3.Connection, events: BlockEvents) -> None:
+    """Store the events of each block read, in the caller's transaction."""
+    db.executemany("INSERT OR IGNORE INTO event_block (block) VALUES (?)", [(b,) for b in events])
+    db.executemany(
+        "INSERT OR REPLACE INTO gamma_event (block, position, event, netuid, target, tao)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        [(block, *event) for block, found in events.items() for event in found],
+    )
+
+
+def newest_live_block(db: sqlite3.Connection) -> int | None:
+    return db.execute("SELECT max(block) FROM pass WHERE origin = 'live'").fetchone()[0]
+
+
+def unread_blocks(db: sqlite3.Connection) -> list[range]:
+    """The runs of blocks, from the first live pass to the newest, whose events were not read."""
+    first, last = db.execute(
+        "SELECT min(block), max(block) FROM pass WHERE origin = 'live'"
+    ).fetchone()
+    if first is None:
+        return []
+    read = db.execute("SELECT count(*) FROM event_block WHERE block BETWEEN ? AND ?", (first, last))
+    if read.fetchone()[0] == last - first + 1:
+        return []  # The usual case. The search below takes seconds on a year of blocks.
+    missed = db.execute(
+        "SELECT block + 1, next FROM ("
+        " SELECT block, lead(block) OVER (ORDER BY block) AS next FROM ("
+        "  SELECT block FROM event_block WHERE block BETWEEN ? AND ?"
+        "  UNION ALL VALUES (?), (?)))"
+        " WHERE next > block + 1 ORDER BY block",
+        (first, last, first - 1, last + 1),
+    )
+    return [range(start, stop) for start, stop in missed]
+
+
+def gaps(db: sqlite3.Connection) -> list[Gap]:
+    found = db.execute("SELECT kind, first, last, found_ms, alerted FROM gap")
+    return [Gap(*row[:4], bool(row[4])) for row in found]
+
+
+def replace_gaps(db: sqlite3.Connection, found: list[Gap]) -> None:
+    """Store the gaps there are now, in the caller's transaction."""
+    db.execute("DELETE FROM gap")
+    db.executemany(
+        "INSERT INTO gap (kind, first, last, found_ms, alerted) VALUES (?, ?, ?, ?, ?)", found
+    )
+
+
+def first_live_time(db: sqlite3.Connection) -> int | None:
+    return db.execute("SELECT min(time_ms) FROM pass WHERE origin = 'live'").fetchone()[0]
 
 
 def nearest_slot(taken: Pass) -> int | None:
