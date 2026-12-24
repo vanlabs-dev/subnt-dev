@@ -59,11 +59,12 @@ export const utcDay = (time: string) => time.slice(0, 10)
 /** `2026-12-23T18:59:24Z` as `2026-12-23 18:59 UTC`. */
 export const utcMinute = (time: string) => `${time.slice(0, 16).replace('T', ' ')} UTC`
 
-/** The mark of each status that is not ok. */
-export const GLYPHS: Record<string, string> = { blank: '?', stale: '◷', mismatch: '≠', unreviewed: '!', break: '¦' }
+/** The mark of each status. An ok figure has one only when it comes with a reason: it is an estimate. */
+export const GLYPHS: Record<string, string> = { ok: '≈', blank: '?', stale: '◷', mismatch: '≠', unreviewed: '!', break: '¦' }
 
 /** What a status mark says: the status word, and why when it is known. */
 export function statusNote(status: string, reason?: string) {
+  if (status === 'ok') return reason ?? ''
   const word = status[0].toUpperCase() + status.slice(1)
   return reason ? `${word}: ${reason}` : word
 }

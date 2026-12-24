@@ -85,6 +85,13 @@ SOURCES: dict[str, tuple[str, ...]] = {
         "pallets/alpha-assets/src/lib.rs",
         *_in(SUBTENSOR, "staking/recycle_alpha"),
     ),
+    "pending_server": COINBASE,
+    "pending_validator": COINBASE,
+    "pending_root": COINBASE,
+    "pending_owner": COINBASE,
+    "pending_gamma": (*COINBASE, *_in(SUBTENSOR, "subnets/gamma")),
+    # Also how the chain ends a subnet, which only the Liquidation ratio follows.
+    "refund_from": (*_in(SUBTENSOR, "staking/remove_stake"), *_in(LENDING, "dissolution")),
     "owners": (*SUBNET, *LOCK, *_in(SUBTENSOR, "swap/swap_coldkey", "subnets/leasing")),
     "owner_stake": (
         *LOCK,

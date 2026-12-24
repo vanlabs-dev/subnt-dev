@@ -52,7 +52,7 @@ test('another group keeps the name, chart, price and 7d, and the sort', () => {
   render(<AllSubnets subnets={subnets} opened />)
 
   fireEvent.click(screen.getByRole('radio', { name: 'Flow' }))
-  expect(headers().join('|')).toBe('Subnet|30 days|Price|Flow|Alpha price, TAOPrice|7d change7d|Net flow 7dNet 7d|Net flow 30dNet 30d|Flow rankRank|Gate multiplierGates')
+  expect(headers().join('|')).toBe('Subnet|30 days|Price|Flow|Alpha price, TAOPrice|7d change7d|Net flow 7dNet 7d|Net flow 30dNet 30d|Flow rankRank|Revenue 30d, TAORevenue|Gate multiplierGates')
   expect(names()).toEqual(['gamma', 'Delta', 'beta', 'Alpha'])
   expect(screen.getByText('Sorted by Pool TAO, in Price')).toBeTruthy()
 })

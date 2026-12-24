@@ -23,6 +23,7 @@ from collector import (
     logos,
     owner,
     pressure,
+    primary,
     review,
     signals,
     specs,
@@ -80,8 +81,10 @@ def run_pass(
     )
     windows.add_figures(db, taken)
     with db:
-        save(db, taken, readings, store.nearest_slot(taken))
+        # First, since Revenue counts them.
         store.save_events(db, found)
+        primary.add_figures(db, taken)
+        save(db, taken, readings, store.nearest_slot(taken))
         signals.add_signals(db, taken)
         store.save_signals(db, taken)
         checked = crosscheck.checked_at(db, taken)
@@ -109,6 +112,7 @@ def replace(db: sqlite3.Connection, taken: Pass, readings: Readings) -> None:
     """Put other figures in a pass that is stored, in the caller's transaction."""
     if taken.origin == "live":
         windows.add_figures(db, taken)
+        primary.add_figures(db, taken)
     review.mark_unreviewed(db, taken)
     crosscheck.mark(db, taken)
     store.replace(db, taken)

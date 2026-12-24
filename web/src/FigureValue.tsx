@@ -2,13 +2,13 @@ import './FigureValue.css'
 import { direction, GLYPHS, show, signed, statusNote, type Format } from './format.ts'
 import type { Figure } from './pass.ts'
 
-/** A figure's value, with a mark when its status is not ok. */
+/** A figure's value, with a mark when its status is not ok or it is an estimate. */
 export function FigureValue({ figure, format }: { figure?: Figure; format: Format }) {
   const { status, reason } = figure ?? {}
   return (
     <span className="figure">
       <span className={format === signed ? direction(figure?.value) : undefined}>{show(figure, format)}</span>
-      {status && status !== 'ok' && <StatusMark status={status} reason={reason} />}
+      {status && (status !== 'ok' || reason) && <StatusMark status={status} reason={reason} />}
     </span>
   )
 }

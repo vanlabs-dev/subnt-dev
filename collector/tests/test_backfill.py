@@ -260,3 +260,26 @@ def test_registration_times_come_before_the_history_and_never_hold_it_up(past, t
     # The SDK asks for block 0, and the backfill for the head, before anything else.
     assert asked[2:5] == sorted(past.registered_at.values(), reverse=True)
     assert rows(tmp_path, "SELECT count(*) FROM slot") == [(25,)]
+
+
+def test_the_first_block_of_a_day_is_found_after_midnight(past, two_days, tmp_path):
+    # The chain stands still over midnight, for 42 seconds.
+    past.halts = {past.block_at(ms("2026-12-24T00:00:00")): 30_000}
+    past.clock.now = ms("2026-12-23T23:29:00") / 1000
+
+    def sleep(seconds: float) -> None:
+        past.clock.now += seconds
+        if past.clock.now >= ms("2026-12-24T00:35:00") / 1000:
+            raise Stopped
+
+    with pytest.raises(Stopped):
+        run_loop(
+            tmp_path,
+            "abc1234",
+            connect_factory=past.connect,
+            now=lambda: past.clock.now,
+            sleep=sleep,
+        )
+    [(start_ms, block)] = rows(tmp_path, "SELECT start_ms, block FROM day")
+    assert start_ms == ms("2026-12-24T00:00:00")
+    assert past.time_ms(block - 1) < start_ms <= past.time_ms(block)

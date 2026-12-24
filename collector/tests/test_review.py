@@ -19,7 +19,7 @@ from collector.collect import (
     subnet_formulas,
     subnet_tables,
 )
-from collector.model import DAY_MS
+from collector.model import CHAIN_BACKUPS, DAY_MS
 from collector.readings import Blank, SubnetReadings
 from collector.registry import READS
 from collector.versions import Version, covering
@@ -317,7 +317,7 @@ def test_window_figures_are_all_known(collect):
     document = collect.run()
     shown = {*document["network"], *document["subnets"][0]["figures"]}
     mapped = {name for names in review.PATHS.values() for name in names}
-    assert shown - mapped == {*review.WINDOWS}
+    assert shown - mapped == {*review.WINDOWS, *CHAIN_BACKUPS}
 
 
 # Breaks

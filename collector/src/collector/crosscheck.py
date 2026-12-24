@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from collector import pressure, review, store
+from collector import pressure, primary, review, store
 from collector.chain import ENDPOINTS, dial, readings_at
 from collector.model import DAY_MS, HOUR_MS, PRECEDENCE, RAO, ROOT_NETUID, Conflict, Pass
 from collector.pressure import SHARE_ONE
@@ -65,6 +65,8 @@ class Input:
     show: Callable[[Any], str] = str
     # The largest difference that is only rounding.
     slack: float = 0
+    # The largest part of our value that it may differ by, where each side has its own way to it.
+    band: float = 0
     # The figures it marks. By default those that use the first read.
     marks: tuple[str, ...] = ()
 
@@ -162,6 +164,18 @@ ENDPOINT_INPUTS: dict[str, dict[str, Input]] = {
             _held("emission_on", True),
             _switch,
         ),
+        "liquidation_ratio": Input(
+            "Liquidation ratio",
+            (
+                *("pool_tao", "pool_alpha", "alpha_price", "buying_longs", "shorts", "alpha_out"),
+                *("alpha_burned", "registered_at", "refund_from", *pressure.PENDING),
+            ),
+            primary.ratio_of,
+            _formula("liquidation_ratio_chain"),
+            lambda ratio: f"{ratio:.1f}%",
+            band=0.05,
+            marks=("liquidation_ratio",),
+        ),
     },
     "subnets/deregistrations": {
         "registered_at": Input(
@@ -255,14 +269,27 @@ ENDPOINT_INPUTS: dict[str, dict[str, Input]] = {
 
 # TaoStats has the price from CoinMarketCap, and the chain from an oracle.
 PRICE = "price"
-PRICE_BAND = 0.01
-# `_compare` compares it by the band, not by `slack`.
 TAO_USD = Input(
-    "the TAO price", ("tao_usd",), lambda r: float(r["price"]) * RAO, _held("tao_usd"), _amount
+    "the TAO price",
+    ("tao_usd",),
+    lambda r: float(r["price"]) * RAO,
+    _held("tao_usd"),
+    _amount,
+    band=0.01,
+)
+
+# The days that both sides have in full. primary.py compares them, with no call to the chain.
+REVENUE = Input(
+    "the TAO paid for Gamma on complete days",
+    (),
+    lambda r: r,
+    lambda r: r,
+    _amount,
+    marks=("revenue_30d",),
 )
 
 BY_NAME = {name: one for inputs in ENDPOINT_INPUTS.values() for name, one in inputs.items()}
-BY_NAME["tao_usd"] = TAO_USD
+BY_NAME |= {"tao_usd": TAO_USD, "revenue_30d": REVENUE}
 
 
 QUERIES = dict.fromkeys(ENDPOINT_INPUTS, "?limit=200") | {PRICE: "?asset=tao"}
@@ -294,10 +321,20 @@ def run(
     connect_factory=None,
 ) -> None:
     """Compare each endpoint with the chain, and store what differs. It ends at `until`."""
-    answers = _ask(db, taostats, until, now, beat)
+    answers: list[Answer] = []
+    try:
+        _ask(db, taostats, until, now, beat, answers)
+        primary.fetch_revenue(db, taostats, until, now, beat)
+    except Wait as wait:
+        log.warning("TaoStats waits for the next hour: %s", wait)
+    time_ms = round(now() * 1000)
+    if compared := primary.compare_revenue(db, time_ms):
+        _save(db, primary.REVENUE, time_ms, *compared)
+    for answer in answers:
+        if answer.endpoint == "subnets/pools":
+            primary.save_ratios(db, answer.rows)
     if not answers:
         return
-    time_ms = round(now() * 1000)
     chain = _read_chain(answers, until, now, connect_factory, beat)
     for answer in answers:
         if answer.endpoint not in chain:
@@ -312,21 +349,30 @@ def run(
                 error,
             )
             continue
-        store.save_cross_check(db, answer.endpoint, time_ms, answer.block, found)
-        log.log(
-            logging.WARNING if found else logging.INFO,
-            "cross-check of %s at block %d: %d conflicts%s",
-            answer.endpoint,
-            answer.block,
-            len(found),
-            "".join(f", {name} of {netuid}" for name, netuid, *_ in found[:5]),
-        )
+        _save(db, answer.endpoint, time_ms, answer.block, found)
+
+
+def _save(db, endpoint: str, time_ms: int, block: int, found: list[Conflict]) -> None:
+    store.save_cross_check(db, endpoint, time_ms, block, found)
+    log.log(
+        logging.WARNING if found else logging.INFO,
+        "cross-check of %s at block %d: %d conflicts%s",
+        endpoint,
+        block,
+        len(found),
+        "".join(f", {name} of {netuid}" for name, netuid, *_ in found[:5]),
+    )
 
 
 def _ask(
-    db: sqlite3.Connection, taostats: TaoStats, until: float, now: Callable[[], float], beat
-) -> list[Answer]:
-    answers: list[Answer] = []
+    db: sqlite3.Connection,
+    taostats: TaoStats,
+    until: float,
+    now: Callable[[], float],
+    beat,
+    answers: list[Answer],
+) -> None:
+    """Add the answer of each endpoint to `answers`. Raises Wait when no more calls are allowed."""
     for endpoint, query in QUERIES.items():
         if now() + CALL_SECONDS > until:
             log.info("no time for TaoStats %s before the next pass", endpoint)
@@ -338,12 +384,10 @@ def _ask(
                 answers.append(_price_answer(rows, answers))
             else:
                 answers.append(_newest(endpoint, rows, now()))
-        except Wait as wait:
-            log.warning("TaoStats waits for the next hour, %s: %s", endpoint, wait)
-            break
+        except Wait:
+            raise
         except (CallFailed, LookupError, ValueError, TypeError) as error:
             log.warning("TaoStats %s failed: %s: %s", endpoint, type(error).__name__, error)
-    return answers
 
 
 def _newest(endpoint: str, rows: list[dict[str, Any]], now: float) -> Answer:
@@ -416,8 +460,9 @@ def _compare(answer: Answer, readings: Readings) -> list[Conflict]:
             raise LookupError(result.detail)
     if answer.endpoint == PRICE:
         ours, theirs = readings.whole("tao_usd"), TAO_USD.theirs(answer.rows[0])
-        differs = abs(theirs - ours) > PRICE_BAND * ours
-        return [Conflict("tao_usd", *NETWORK, ours, theirs)] if differs else []
+        return (
+            [Conflict("tao_usd", *NETWORK, ours, theirs)] if _differ(ours, theirs, TAO_USD) else []
+        )
     registered_at = readings.whole("registered_at")
     netuids = [n for n, on in readings.whole("added").items() if on and n != ROOT_NETUID]
     rows = {row["netuid"]: row for row in answer.rows}
@@ -430,20 +475,22 @@ def _compare(answer: Answer, readings: Readings) -> list[Conflict]:
             try:
                 theirs = one.theirs(rows[netuid])
                 ours = one.ours(SubnetReadings(readings, netuid))
-            except (Blank, KeyError, TypeError, ValueError):
+            except (Blank, KeyError, TypeError, ValueError, ZeroDivisionError):
                 continue  # One side has no value for this subnet.
             if theirs is None:
                 continue
             compared += 1
-            if _differ(ours, theirs, one.slack):
+            if _differ(ours, theirs, one):
                 found.append(Conflict(name, netuid, registered_at[netuid], ours, theirs))
         if not compared:
             raise LookupError(f"no subnet has a value for {one.label}")
     return found
 
 
-def _differ(ours: Any, theirs: Any, slack: float) -> bool:
-    return abs(ours - theirs) > slack if slack else ours != theirs
+def _differ(ours: Any, theirs: Any, one: Input) -> bool:
+    if one.band or one.slack:
+        return abs(ours - theirs) > max(one.band * ours, one.slack)
+    return ours != theirs
 
 
 def mark(db: sqlite3.Connection, taken: Pass) -> None:

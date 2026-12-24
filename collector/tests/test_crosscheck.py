@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import FIXTURE, SCREEN_AT, at, figure, ms, rows
+from taostats_answers import CALLS, CHECK, KEY, REVENUE_CALLS, marked, refuse
 from test_shapes import altered, own_metadata  # noqa: F401
 
 from collector import crosscheck, recompute, review, sources, store, taostats, wire
@@ -18,54 +19,6 @@ from collector.fetch import Refused
 from collector.model import Conflict
 from collector.readings import ReadFailure
 from collector.taostats import API, TaoStats
-
-CHECK = wire.load(FIXTURE.with_name("cross-check.json.gz"))
-KEY = "tao-a-secret:a-signature"
-CALLS = 5
-
-
-class Answers:
-    """TaoStats as recorded. Tests may damage its answers."""
-
-    def __init__(self) -> None:
-        self.bodies = json.loads(json.dumps(CHECK["taostats"]))
-        self.asked: list[str] = []
-        self.on_call = lambda name: None
-
-    def get(self, url: str, headers: dict[str, str]) -> bytes:
-        assert headers["Authorization"] == KEY
-        name = url.removeprefix(API).split("?")[0]
-        self.asked.append(name)
-        self.on_call(name)
-        return json.dumps(self.bodies[url]).encode()
-
-    def row(self, name: str, netuid: int | None = None) -> dict:
-        found = next(b for url, b in self.bodies.items() if url.removeprefix(API).startswith(name))
-        return next(r for r in found["data"] if netuid is None or r["netuid"] == netuid)
-
-
-@pytest.fixture
-def answers(collector, chain):
-    chain.responses |= CHECK["responses"]
-    answers = Answers()
-    collector.stats = TaoStats(KEY, answers.get)
-    return answers
-
-
-def refuse(code: int, only: str = ""):
-    def answer(name: str) -> None:
-        if only in name:
-            raise Refused(f"HTTP {code}", code)
-
-    return answer
-
-
-def marked(document: dict) -> set[tuple[int, str]]:
-    found = {(0, n) for n, one in document["network"].items() if one["status"] == "mismatch"}
-    for one in document["subnets"]:
-        for name, held in (one["figures"] | one["flags"]).items():
-            found |= {(one["netuid"], name)} if held["status"] == "mismatch" else set()
-    return found
 
 
 def test_an_hourly_check_that_agrees_marks_nothing(collector, answers):
@@ -75,7 +28,7 @@ def test_an_hourly_check_that_agrees_marks_nothing(collector, answers):
     assert marked(document) == set()
     # The checks were at 18:05 and after the 19:00 pass.
     assert document["pass"]["cross_checked"] == "2026-12-23T19:00:00Z"
-    assert len(answers.asked) == 2 * CALLS
+    assert len(answers.asked) == 2 * CALLS + REVENUE_CALLS
     assert rows(collector.data, "SELECT count(*) FROM cross_check") == [(10,)]
     assert rows(collector.data, "SELECT count(*) FROM conflict") == [(0,)]
 
@@ -186,14 +139,14 @@ def test_a_429_ends_the_calls_of_the_hour(collector, answers):
 def test_a_failure_is_tried_again_in_the_next_hour_and_leaves_the_others(collector, answers):
     answers.on_call = refuse(500, "metrics")
     collector.run("18:05:00", "18:58:00")
-    assert len(answers.asked) == CALLS
+    assert len(answers.asked) == CALLS + REVENUE_CALLS
     done = {name for (name,) in rows(collector.data, "SELECT endpoint FROM cross_check")}
     assert len(done) == CALLS - 1 and "subnets/metrics" not in done
     assert collector.read("pass.json")["pass"]["cross_checked"] is None
 
     answers.on_call = lambda name: None
     collector.run("18:58:00", "19:31:00")
-    assert len(answers.asked) == 2 * CALLS
+    assert len(answers.asked) == 2 * CALLS + REVENUE_CALLS
     assert collector.read("pass.json")["pass"]["cross_checked"] == "2026-12-23T19:00:00Z"
 
 
@@ -236,7 +189,7 @@ def test_the_check_comes_before_backfill(collector, answers, monkeypatch):
     seen = []
     monkeypatch.setattr("collector.backfill.run", lambda *_: seen.append(len(answers.asked)))
     collector.run("18:05:00", "18:31:00")
-    assert seen[0] == CALLS
+    assert seen[0] == CALLS + REVENUE_CALLS
 
 
 @pytest.mark.parametrize(
@@ -388,7 +341,7 @@ def test_a_call_from_the_future_does_not_stop_the_checks(collector, answers):
     with store.open_store(collector.data / "store.sqlite3") as db:
         store.save_taostats_call(db, ms("2030-01-01T00:00:00"))
     collector.run("18:05:00", "18:31:00")
-    assert len(answers.asked) == CALLS
+    assert len(answers.asked) == CALLS + REVENUE_CALLS
 
 
 def test_a_missing_or_empty_key_means_no_check(tmp_path):

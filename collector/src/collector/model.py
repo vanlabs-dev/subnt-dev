@@ -12,8 +12,15 @@ CHARTED = (*READ_FIGURES, "owner_alpha")
 # Figures of the whole network that are one chain reading, under the same name in the registry.
 NETWORK_READS = ("tao_usd", "subnet_limit", "pool_tax_bps")
 
+# The figures that TaoStats is first for, each with what every pass works out from the chain.
+CHAIN_BACKUPS = {
+    "liquidation_ratio": "liquidation_ratio_chain",
+    "revenue_30d": "revenue_30d_chain",
+}
+
 # Stored for what later passes work out from them. The pass JSON leaves these out.
 INPUTS = (
+    *CHAIN_BACKUPS.values(),
     "emission_counter",
     "short_lift",
     "chain_buy",

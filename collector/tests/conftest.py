@@ -18,6 +18,7 @@ from collector.registry import EVENTS as EVENTS_READ
 from collector.registry import READS
 from collector.specs import TESTNET
 from collector.store import open_store
+from collector.taostats import TaoStats
 
 FIXTURE = Path(__file__).parent / "fixtures" / "spec-602.json.gz"
 RECORDED = wire.load(FIXTURE)["responses"]
@@ -495,3 +496,14 @@ def collector(tmp_path, chain, monkeypatch):
 
     this.run, this.read = run, read
     return this
+
+
+@pytest.fixture
+def answers(collector, chain):
+    """The recorded answers of TaoStats, for the collector to get. Tests may damage them."""
+    from taostats_answers import CHECK, KEY, Answers  # It uses the helpers above.
+
+    chain.responses |= CHECK["responses"]
+    answers = Answers()
+    collector.stats = TaoStats(KEY, answers.get)
+    return answers

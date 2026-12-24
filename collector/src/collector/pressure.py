@@ -135,6 +135,42 @@ def _unlock_30d(subnet: SubnetReadings) -> float:
     return _decaying(subnet) * part / _circulating(subnet) * 100
 
 
+# Alpha that is minted and that no one holds yet: it becomes stake at the end of the epoch.
+PENDING = (
+    "pending_server",
+    "pending_validator",
+    "pending_root",
+    "pending_owner",
+    "pending_gamma",
+)
+
+
+def _liquidation_ratio(subnet: SubnetReadings) -> float:
+    """What the chain would pay for an alpha if it ended the subnet now, in percent of the price.
+
+    It splits the pool, what the longs lifted and what the shorts owe over the alpha that is held.
+    """
+    longs, shorts = subnet.rows("buying_longs"), subnet.rows("shorts")
+    price, pool_alpha = subnet["alpha_price"] / RAO, subnet["pool_alpha"]
+    pot = _pool_tao(subnet) + sum(long.lifted_tao for long in longs)
+    for short in shorts:
+        if short.alpha_owed >= pool_alpha:
+            raise Blank("A short owes more alpha than the pool has.")
+        moved = pool_alpha / (pool_alpha - short.alpha_owed)
+        pot += short.lifted_tao + short.alpha_owed * price * moved
+    held = subnet["alpha_out"] - subnet.or_absent("alpha_burned", 0)
+    held -= sum(subnet.or_absent(name, 0) for name in PENDING)
+    if subnet["registered_at"] > subnet.readings.whole("refund_from"):
+        # In a newer subnet the alpha of the pool has a share too, with what the longs took of it.
+        held += pool_alpha
+    else:
+        # The chain counts this alpha as out of the pool, but it is no one's stake.
+        held -= sum(long.lifted_alpha for long in longs)
+    if held <= 0 or not price:
+        raise Blank("No alpha has a share of the pool.")
+    return pot / held / price * 100
+
+
 # Every pass has this: the TAO the chain spent on the subnet's alpha in the pass's block.
 FORMULAS: dict[str, Versions] = since(
     ANY,
@@ -154,5 +190,6 @@ LIVE_FORMULAS: dict[str, Versions] = since(
         "immune": lambda subnet: int(_is_immune(subnet.readings, subnet.netuid)),
         "locked": _locked,
         "unlock_30d": _unlock_30d,
+        "liquidation_ratio_chain": _liquidation_ratio,
     },
 )

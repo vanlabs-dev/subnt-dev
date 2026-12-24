@@ -126,6 +126,14 @@ READS: dict[str, Read] = {
     "alpha_out": Read("map", "SubtensorModule", "SubnetAlphaOut", live_only=True),
     "protocol_alpha": Read("map", "SubtensorModule", "SubnetProtocolAlpha", live_only=True),
     "alpha_burned": Read("map", "AlphaAssets", "AlphaBurned", live_only=True),
+    # Liquidation ratio. Alpha that is minted and not stake yet, by who it is for.
+    "pending_server": Read("map", "SubtensorModule", "PendingServerEmission", live_only=True),
+    "pending_validator": Read("map", "SubtensorModule", "PendingValidatorEmission", live_only=True),
+    "pending_root": Read("map", "SubtensorModule", "PendingRootAlphaDivs", live_only=True),
+    "pending_owner": Read("map", "SubtensorModule", "PendingOwnerCut", live_only=True),
+    "pending_gamma": Read("map", "SubtensorModule", "PendingGammaEmission", live_only=True),
+    # The pool's alpha has a share in a subnet that was registered after this block.
+    "refund_from": Read("value", "SubtensorModule", "TaoInRefundDeploymentBlock", live_only=True),
     # The owners' coldkeys are used to read the two below, and are never stored or shown.
     "owners": Read("map", "SubtensorModule", "SubnetOwner"),
     "owner_stake": Read("owner_view", "StakeInfoRuntimeApi", "get_stake_availability_for_coldkeys"),
