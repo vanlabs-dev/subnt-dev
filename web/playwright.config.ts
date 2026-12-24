@@ -5,6 +5,8 @@ import { defineConfig } from '@playwright/test'
 const widths = { 390: 844, 820: 1180, 1440: 900 }
 
 export default defineConfig({
+  // The greys of the page are close together. The default of 0.2 takes black for dark grey.
+  expect: { toHaveScreenshot: { threshold: 0.02 } },
   testDir: 'screens',
   testMatch: '*.screen.ts',
   snapshotPathTemplate: '{testDir}/{arg}-{projectName}{ext}',
