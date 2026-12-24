@@ -136,8 +136,8 @@ In `data/` it also writes:
 - `health.json`: the running commit, and whether the collector is idle.
 - `heartbeat`: the UTC time it last showed progress. It can be 5 minutes old while an endpoint hangs.
 - `logs/collector.log`: today's log. Earlier days carry their date, for 30 days.
-- `spool/` and `requests/`: the **Requests** that come in, and an entry for each. A container keeps them outside `data/`.
 - `logs/alerts.log`: one line per **Alert**. The collector raises one for a **Gap** still unfilled 24 hours after it found it, for a new **Spec** on testnet or the main chain, and for figures that a **Shape change** left blank.
+- `spool/` and `requests/`: the **Requests** that come in, and an entry for each. A container keeps them outside `data/`.
 
 `VITE_DATA_URL` points a build at another pass JSON.
 

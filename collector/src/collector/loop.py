@@ -67,13 +67,13 @@ def run_loop(
 
     def fill(db: sqlite3.Connection) -> None:
         until = spare_until()
-        if now() >= until:
-            return
-        try:
-            backfill.run(db, commit, until, beat, now, connect_factory)
-        except Exception:
-            # The next wait tries again.
-            log.exception("backfill failed")
+        if now() < until:
+            try:
+                backfill.run(db, commit, until, beat, now, connect_factory)
+            except Exception:
+                # The next wait tries again.
+                log.exception("backfill failed")
+        # Also when a request took all the time, since it can go on for hours.
         try:
             gaps.watch(db, data, now())
         except Exception:
@@ -103,10 +103,10 @@ def run_loop(
         # A review changes what the next diff starts from.
         specs.watch_tags(db, get_tag_diff)
         while True:
-            # Health stays idle: a deploy may cut a backfill short, and nothing is lost.
             requests.tidy()
             beat()
             carry_out(db)
+            # Health stays idle: a deploy may cut this backfill short, and nothing is lost.
             fill(db)
             wait_for_slot(db)
             show_health(idle=False)

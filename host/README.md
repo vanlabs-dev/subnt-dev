@@ -77,9 +77,9 @@ ssh ops@subnt-dev request rerun 9787326
 ssh ops@subnt-dev request backfill 2026-12-22T00:00:00Z 2026-12-23T19:00:00Z
 ```
 
-`rerun` reads a stored pass again. `backfill` reads each hour of the range that has no pass, up to 90 days back.
+`rerun` reads a stored pass again. Later passes keep the figures they worked out from it, and the page changes with the next pass. `backfill` reads each hour of the range that has no pass, up to 90 days back, and every block whose events were missed. It fails until the first history is read.
 
-The collector takes requests in order, one at a time, between the passes. 10 can wait, and it takes 100 a day. `record/requests/` has one file for each, for 90 days, with its arrival, start, end and result. Its status is `waiting`, `running`, `done`, `failed`, `refused` or `interrupted`. A stop of the collector interrupts the one that runs. Those that wait go on after it. A restart of the host drops what the collector has not taken in yet.
+The collector takes requests in order, one at a time, between the passes. 10 can wait, and it takes 100 a day, with those it refuses. The rest stay in the spool until midnight UTC. `record/requests/` has one file for each, for 90 days, with its arrival, start, end and result. Its status is `waiting`, `running`, `done`, `failed`, `refused` or `interrupted`. A stop of the collector interrupts the one that runs. Those that wait go on after it. A restart of the host drops what the collector has not taken in yet.
 
 ## Cut off Grokbot
 

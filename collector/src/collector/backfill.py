@@ -65,14 +65,15 @@ def run(
         slots = missing_slots(db, round(now() * 1000))
     if not slots and not store.undated_registrations(db) and not store.unread_blocks(db):
         return True
-    _log_missing(db, now, "to read")
+    wanted = tuple(slots)
+    _log_missing(db, wanted, "to read")
     try:
         work = _try_archives(db, commit, slots, until, beat, now, connect_factory)
         asyncio.run(asyncio.wait_for(work, until - now()))
     except TimeoutError:
         return False  # The next live pass is due.
     finally:
-        _log_missing(db, now, "left")
+        _log_missing(db, wanted, "left")
     return now() < until
 
 
@@ -125,8 +126,8 @@ async def _try_rerun(db, block, commit, beat, now, connect_factory) -> None:
     raise PassFailed(f"no archive read block {block}, last fault: {fault}") from fault
 
 
-def _log_missing(db: sqlite3.Connection, now: Callable[[], float], state: str) -> None:
-    passes = len(missing_slots(db, round(now() * 1000)))
+def _log_missing(db: sqlite3.Connection, wanted: tuple[int, ...], state: str) -> None:
+    passes = len({*wanted} - store.filled_slots(db))
     blocks = sum(len(missed) for missed in store.unread_blocks(db))
     log.info("backfill: %d passes and the events of %d blocks %s", passes, blocks, state)
 

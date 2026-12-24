@@ -82,24 +82,35 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
             for figures in (taken.network, *(subnet.figures for subnet in taken.subnets)):
                 review.mark_breaks(figures, days, spec, taken.spec)
 
+    own_slot = store.nearest_slot(taken)
     hours = _slots(taken, HOUR_MS, 24)
     buys = store.values_at_slots(db, "chain_buy", hours)
     for subnet in taken.subnets:
         at_slots = buys.get(subnet.identity, {})
-        # The store does not have this pass yet, or has the figures from before its review.
+        # The store does not have this pass yet, or has the figures that these replace.
         now = subnet.figures["chain_buy"].value
-        if store.nearest_slot(taken) == hours[-1] and now is not None:
-            at_slots[hours[-1]] = now
+        if own_slot == hours[-1]:
+            at_slots.pop(own_slot, None)
+            if now is not None:
+                at_slots[own_slot] = now
         subnet.figures["chain_buys"] = _chain_buys(subnet, list(at_slots.values()))
 
     daily = _slots(taken, DAY_MS, DRAWDOWN_DAYS)
-    oldest = store.oldest_slot(db)
-    # Backfill reads the oldest day last. Until then the highest price may not be read yet.
-    complete = oldest is not None and oldest <= daily[0]
+    complete = has_history(db, daily[0])
     prices = store.values_at_slots(db, "alpha_price", daily)
     for subnet in taken.subnets:
-        past = prices.get(subnet.identity, {}).values()
+        at_slots = prices.get(subnet.identity, {})
+        past = [price for slot, price in at_slots.items() if slot != own_slot]
         subnet.figures["drawdown_90d"] = _drawdown(subnet, past, complete)
+
+
+def has_history(db: sqlite3.Connection, first_slot: int) -> bool:
+    """Whether the first history is read. Until then the highest price may not be read yet.
+
+    Backfill reads the oldest day last, and takes no request before that.
+    """
+    oldest = store.oldest_slot(db)
+    return oldest is not None and oldest <= first_slot
 
 
 def read_history(db: sqlite3.Connection, taken: Pass) -> History:

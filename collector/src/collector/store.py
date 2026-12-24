@@ -233,6 +233,17 @@ def unread_blocks(db: sqlite3.Connection) -> list[range]:
     return [range(start, stop) for start, stop in missed]
 
 
+def blocks_around(db: sqlite3.Connection, first_ms: int, last_ms: int) -> range:
+    """The blocks from the last pass before a stretch of time to the first pass after it."""
+    first, last = db.execute(
+        "SELECT (SELECT max(block) FROM pass WHERE time_ms <= ?),"
+        " (SELECT min(block) FROM pass WHERE time_ms >= ?)",
+        (first_ms, last_ms),
+    ).fetchone()
+    newest = db.execute("SELECT max(block) FROM pass").fetchone()[0]
+    return range(first or 0, (last or newest or 0) + 1)
+
+
 def gaps(db: sqlite3.Connection) -> list[Gap]:
     found = db.execute("SELECT kind, first, last, found_ms, alerted FROM gap")
     return [Gap(*row[:4], bool(row[4])) for row in found]

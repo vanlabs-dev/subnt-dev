@@ -70,8 +70,8 @@ volumes:
     driver_opts:
       type: tmpfs
       device: tmpfs
-      # `ops` owns it, and the collector's group may take files out.
-      o: size=1m,nr_inodes=256,uid=10002,gid=10001,mode=2770,nosuid,nodev,noexec
+      # The collector owns it. `ops` writes through its group, so it cannot lock the collector out.
+      o: size=1m,nr_inodes=256,uid=10001,gid=10002,mode=0770,nosuid,nodev,noexec
 
 secrets:
   taostats_key:

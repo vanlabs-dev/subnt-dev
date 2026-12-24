@@ -11,6 +11,7 @@ case "${1:-} $#" in
   ;;
 esac
 name=$(date -u +%Y%m%dT%H%M%S)-$$
+trap 'rm -f "/spool/.$name"' EXIT
 # The collector leaves names with a dot alone, so it never sees half a file.
 printf '%s\n' "$*" >"/spool/.$name"
 chmod 644 "/spool/.$name"

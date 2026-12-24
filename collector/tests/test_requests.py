@@ -10,8 +10,10 @@ import pytest
 from conftest import HANG, Stopped, ms, rows
 
 from collector.chain import ARCHIVES
+from collector.collect import run_pass
 from collector.loop import run_loop
 from collector.model import HOUR_MS
+from collector.store import open_store
 
 
 @pytest.fixture
@@ -59,7 +61,8 @@ def platform(past, tmp_path, monkeypatch):
 
 @pytest.fixture
 def no_history(monkeypatch):
-    monkeypatch.setattr("collector.backfill.HOURLY_DAYS", 0)
+    """Nothing but the requests reads the past. The first history counts as read."""
+    monkeypatch.setattr("collector.windows.has_history", lambda db, first_slot: True)
     monkeypatch.setattr("collector.backfill.missing_slots", lambda db, now_ms: [])
 
 
@@ -145,7 +148,7 @@ def test_backfill_reads_each_missing_hour_of_the_range(platform, no_history):
     [entry] = platform.entries()
     assert (entry["status"], entry["result"]) == (
         "done",
-        "Every hour of the range has a pass. 0 blocks still have events to read.",
+        "All 4 hours of the range have a pass, and no event is missed.",
     )
     assert set(platform.chain.dials) <= set(ARCHIVES)
 
@@ -162,7 +165,7 @@ def test_a_backfill_that_the_archives_fail_ends_as_failed(platform, no_history):
     [entry] = platform.entries()
     assert (entry["status"], entry["result"]) == (
         "failed",
-        "4 hours of the range still have no pass.",
+        "4 hours still have no pass, and 0 blocks have unread events.",
     )
 
 
@@ -238,6 +241,8 @@ def test_a_request_cut_short_is_interrupted_and_the_next_one_runs(platform, no_h
         "backfill 2026-13-01T00:00:00Z 2026-12-02T00:00:00Z",
         "backfill 2026-12-02T00:00:00Z 2026-12-01T00:00:00Z",
         "backfill 2026-12-02T00:00:00Z 2027-12-01T00:00:00Z",
+        # The live pass of 19:00 may still run.
+        "backfill 2026-12-23T19:00:00Z 2026-12-23T19:03:00Z",
         # 90 days before the run and one minute.
         "backfill 2026-09-24T19:11:00Z 2026-12-01T00:00:00Z",
     ],
@@ -293,6 +298,130 @@ def test_the_queue_holds_ten_and_a_day_a_hundred(platform, no_history):
         platform.run("2026-12-24T00:01:00", "2026-12-24T00:01:30")
         assert len(platform.entries()) == 112
         assert list(platform.spool.iterdir()) == []
+
+
+def test_folders_that_stay_do_not_hold_up_the_rest(platform, no_history):
+    for number in range(110):
+        (platform.spool / f"folder-{number}").mkdir()
+        (platform.spool / f"folder-{number}" / "file").write_text("")
+    platform.send("restart")
+    os.utime(platform.spool / "file-0")
+    platform.run("2026-12-23T19:12:00", "2026-12-23T19:13:00")
+    assert platform.exited
+
+
+def test_a_request_whose_entry_cannot_be_written_waits_in_the_spool(
+    platform, no_history, monkeypatch
+):
+    def full(*_):
+        raise OSError("disk full")
+
+    platform.send("rerun 5")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("collector.requests.replace_file", full)
+        platform.run("2026-12-23T19:12:00", "2026-12-23T19:13:00")
+    assert platform.entries() == []
+    platform.run("2026-12-23T19:13:00", "2026-12-23T19:14:00")
+    assert statuses(platform) == ["failed"]
+
+
+def test_a_damaged_entry_does_not_stop_the_collector(platform, no_history, caplog):
+    platform.record.mkdir()
+    damaged = platform.record / "20261223T010000-000.json"
+    damaged.write_text("")
+    platform.send("restart")
+    platform.run("2026-12-23T19:12:00", "2026-12-23T19:13:00")
+    assert platform.exited
+    assert "20261223T010000-000.json is damaged" in caplog.text
+
+
+def test_a_backfill_is_not_done_while_events_of_its_range_are_missed(platform, no_history):
+    past = platform.chain
+    platform.run("2026-12-23T16:59:50", "2026-12-23T17:01:00")
+    # The passes of 17:30 to 18:30 are missed, so most blocks up to 19:00 have no events.
+    past.on_request = lambda url, *_: (
+        {"error": {"code": 1, "message": "busy"}} if url in ARCHIVES else None
+    )
+    platform.run("2026-12-23T18:59:50", "2026-12-23T19:10:00")
+    platform.send("backfill 2026-12-23T18:00:00Z 2026-12-23T18:00:00Z")
+    platform.send("backfill 2026-12-20T18:00:00Z 2026-12-20T18:00:00Z")
+    platform.run("2026-12-23T19:12:00", "2026-12-23T19:13:00")
+    first, second = platform.entries()
+    assert first["status"] == "failed"
+    assert " 0 blocks" not in first["result"]
+    # Its hour is from before the first live pass.
+    assert "0 blocks" in second["result"]
+
+    past.on_request = lambda *_: None
+    platform.send("backfill 2026-12-23T18:00:00Z 2026-12-23T18:00:00Z")
+    platform.run("2026-12-23T19:14:00", "2026-12-23T19:15:00")
+    assert statuses(platform)[-1] == "done"
+
+
+def test_a_backfill_waits_for_the_first_history(platform):
+    """An old hour alone would make the 90 days of the drawdown look complete."""
+    platform.send("backfill 2026-10-01T01:00:00Z 2026-10-01T01:00:00Z")
+    platform.run("2026-12-23T19:12:00", "2026-12-23T19:12:10")
+    [entry] = platform.entries()
+    assert (entry["status"], entry["result"]) == (
+        "failed",
+        "The collector is still reading its first history.",
+    )
+
+
+def test_a_stop_during_a_rerun_keeps_the_pass_as_it_was(platform, screen, no_history):
+    screen.live()
+    before = rows(platform.data, "SELECT * FROM figure ORDER BY 1, 2, 3, 4")
+    block = rows(platform.data, "SELECT block FROM pass")[0][0]
+
+    def stop(url, method, params):
+        if method == "state_call":
+            raise Stopped
+
+    platform.chain.on_request = stop
+    platform.send(f"rerun {block}")
+    platform.run("2026-12-23T19:12:00", "2026-12-23T19:13:00")
+    assert statuses(platform) == ["running"]
+    platform.chain.on_request = lambda *_: None
+    platform.run("2026-12-23T19:13:00", "2026-12-23T19:14:00")
+    assert statuses(platform) == ["interrupted"]
+    assert rows(platform.data, "SELECT * FROM figure ORDER BY 1, 2, 3, 4") == before
+
+
+def test_a_rerun_does_not_count_the_reading_it_replaces(platform, screen):
+    """The pass is at midnight, so its own price is one of the daily prices."""
+    screen.fill()
+    past = platform.chain
+    past.clock.now = ms("2026-12-24T00:00:00") / 1000
+    right = past.price
+    past.price = lambda netuid, time_ms: right(netuid, time_ms) * 5
+    with open_store(platform.data / "store.sqlite3") as db:
+        taken = run_pass(
+            db, platform.data, "abc", connect_factory=past.connect, now=lambda: past.clock.now
+        )
+    past.price = right
+    drawdown = (
+        "SELECT value, status FROM figure WHERE figure = 'drawdown_90d' AND netuid = 64"
+        f" AND block = {taken.block}"
+    )
+    platform.send(f"rerun {taken.block}")
+    platform.run("2026-12-24T00:12:00", "2026-12-24T00:13:00")
+    assert statuses(platform) == ["done"]
+    assert rows(platform.data, drawdown) == [(0, "ok")]
+
+
+def test_gaps_are_watched_while_a_request_takes_all_the_time(platform, no_history, monkeypatch):
+    watched = []
+    monkeypatch.setattr("collector.gaps.watch", lambda db, data, now: watched.append(now))
+
+    def slow(url, method, params):
+        if url in ARCHIVES and method == "chain_getHeader":
+            platform.chain.clock.now += 1700
+
+    platform.chain.on_request = slow
+    platform.send("backfill 2026-11-01T01:00:00Z 2026-11-01T04:00:00Z")
+    platform.run("2026-12-23T19:01:00", "2026-12-23T19:31:00")
+    assert watched
 
 
 def test_entries_are_kept_for_90_days(platform, no_history):

@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
-from collector import backfill, store
+from collector import backfill, store, windows
 from collector.files import replace_file, utc_stamp
 from collector.model import DAY_MS, HOUR_MS
 
@@ -58,7 +58,7 @@ class Backfill(NamedTuple):
     last_ms: int
 
 
-Job = Restart | Rerun | Backfill
+Request = Restart | Rerun | Backfill
 
 
 class Work(NamedTuple):
@@ -79,13 +79,17 @@ class Requests:
         for folder in (spool, record):
             folder.mkdir(parents=True, exist_ok=True)
             os.listdir(folder)
-        self._queue: deque[tuple[Path, Job]] = deque()
+        self._queue: deque[tuple[Path, Request]] = deque()
         for path in sorted(record.glob("*.json")):
-            entry = json.loads(path.read_text())
-            if entry["status"] == "running":
-                self._end(path, "interrupted", "The collector stopped. It does not try again.")
-            elif entry["status"] == "waiting":
-                self._queue.append((path, parse(entry["request"], _ms(entry["arrived"]))))
+            try:
+                entry = json.loads(path.read_text())
+                if entry["status"] == "running":
+                    self._end(path, "interrupted", "The collector stopped. It does not try again.")
+                elif entry["status"] == "waiting":
+                    self._queue.append((path, parse(entry["request"], _ms(entry["arrived"]))))
+            except (ValueError, LookupError, TypeError, Refused):
+                # A power cut can leave half an entry.
+                log.exception("the entry %s is damaged and left out", path.name)
 
     @property
     def waiting(self) -> bool:
@@ -99,13 +103,19 @@ class Requests:
         found.sort(key=lambda entry: (entry.stat(follow_symlinks=False).st_mtime_ns, entry.name))
         day = datetime.fromtimestamp(self._now(), UTC).strftime("%Y%m%d")
         today = len(list(self._record.glob(f"{day}*.json")))
-        for file in found[: max(MOST_A_DAY - today, 0)]:
-            text = _read(file.path)
-            try:
-                _remove(file.path)
-            except OSError:
-                continue  # A folder with something in it. It takes room in the spool only.
-            self._arrive(today, file.name, text)
+        for file in found:
+            if today >= MOST_A_DAY:
+                return
+            if file.is_dir(follow_symlinks=False):
+                try:
+                    os.rmdir(file.path)
+                except OSError:
+                    continue  # It holds something. It takes room in the spool only.
+                self._arrive(today, file.name, None)
+            else:
+                # The entry comes first, so a stop between the two loses no request.
+                self._arrive(today, file.name, _read(file.path))
+                os.unlink(file.path)
             today += 1
 
     def tidy(self) -> None:
@@ -118,15 +128,15 @@ class Requests:
     def run(self, work: Work) -> None:
         """Carry out the queue in order. One that runs out of time goes on at the next call."""
         while self._queue and self._now() < work.until:
-            path, job = self._queue[0]
+            path, request = self._queue[0]
             if json.loads(path.read_text())["status"] == "waiting":
                 self._write(path, status="running", started=utc_stamp(self._now()))
-            if isinstance(job, Restart):
+            if isinstance(request, Restart):
                 self._end(path, "done", "The collector stopped, for Docker to start it again.")
                 raise SystemExit(0)
             try:
-                carry_out = _rerun if isinstance(job, Rerun) else _backfill
-                ended = carry_out(job, work, self._now)
+                carry_out = _rerun if isinstance(request, Rerun) else _backfill
+                ended = carry_out(request, work, self._now)
             except Exception as error:
                 ended = "failed", f"{type(error).__name__}: {error}"
             if ended is None:
@@ -140,14 +150,15 @@ class Requests:
         path = self._record / f"{stamp}-{number:03}.json"
         entry = {"file": file, "request": text, "status": "waiting", "arrived": utc_stamp(now)}
         try:
-            job = parse(text, round(now * 1000))
+            request = parse(text, round(now * 1000))
             if len(self._queue) >= MOST_WAITING:
                 raise Refused(f"{MOST_WAITING} requests are waiting already.")
         except Refused as refused:
             entry |= {"status": "refused", "ended": utc_stamp(now), "result": str(refused)}
-        else:
-            self._queue.append((path, job))
+            request = None
         replace_file(path, json.dumps(entry, indent=1) + "\n")
+        if request is not None:
+            self._queue.append((path, request))
         log.info("request %s: %s", path.stem, entry["status"])
 
     def _end(self, path: Path, status: str, result: str) -> None:
@@ -158,7 +169,7 @@ class Requests:
         replace_file(path, json.dumps(json.loads(path.read_text()) | changes, indent=1) + "\n")
 
 
-def parse(text: str | None, now_ms: int) -> Job:
+def parse(text: str | None, now_ms: int) -> Request:
     if text is None:
         raise Refused("This is not a readable text file of one short line.")
     if text == "restart":
@@ -171,41 +182,52 @@ def parse(text: str | None, now_ms: int) -> Job:
         first, last = _ms(found[1]), _ms(found[2])
     except ValueError:
         raise Refused("A time has the form 2026-12-23T19:00:00Z.") from None
-    if not first <= last <= now_ms:
-        raise Refused("The first time must come before the last, and neither can be to come.")
+    if not first <= last <= now_ms - backfill.SETTLED_MS:
+        raise Refused("The first time must come before the last, and that one 10 minutes ago.")
     if first < now_ms - backfill.DAILY_DAYS * DAY_MS:
         raise Refused(f"Backfill reaches {backfill.DAILY_DAYS} days back.")
     return Backfill(first, last)
 
 
-def _rerun(job: Rerun, work: Work, now: Callable[[], float]) -> tuple[str, str] | None:
-    if not store.has_pass(work.db, job.block):
-        return "failed", f"There is no stored pass at block {job.block}."
-    before = store.blanks_in(work.db, job.block)
+def _rerun(request: Rerun, work: Work, now: Callable[[], float]) -> tuple[str, str] | None:
+    if not store.has_pass(work.db, request.block):
+        return "failed", f"There is no stored pass at block {request.block}."
+    before = store.blanks_in(work.db, request.block)
     if not backfill.rerun(
-        work.db, job.block, work.commit, work.until, work.beat, now, work.connect_factory
+        work.db, request.block, work.commit, work.until, work.beat, now, work.connect_factory
     ):
         return None
-    after = store.blanks_in(work.db, job.block)
-    return "done", f"Read block {job.block} again. It had {before} blank figures, and has {after}."
+    after = store.blanks_in(work.db, request.block)
+    return (
+        "done",
+        f"Read block {request.block} again. It had {before} blank figures, and has {after}.",
+    )
 
 
-def _backfill(job: Backfill, work: Work, now: Callable[[], float]) -> tuple[str, str] | None:
+def _backfill(request: Backfill, work: Work, now: Callable[[], float]) -> tuple[str, str] | None:
+    db, (first_ms, last_ms) = work.db, request
+    midnight = round(now() * 1000) // DAY_MS * DAY_MS
+    if not windows.has_history(db, midnight - (backfill.DAILY_DAYS - 1) * DAY_MS):
+        return "failed", "The collector is still reading its first history."
+    hours = range(last_ms // HOUR_MS * HOUR_MS, first_ms - 1, -HOUR_MS)
+
     def missing() -> list[int]:
-        newest = min(job.last_ms, round(now() * 1000) - backfill.SETTLED_MS) // HOUR_MS * HOUR_MS
-        filled = store.filled_slots(work.db)
-        return [slot for slot in range(newest, job.first_ms - 1, -HOUR_MS) if slot not in filled]
+        filled = store.filled_slots(db)
+        return [slot for slot in hours if slot not in filled]
 
     in_time = backfill.run(
-        work.db, work.commit, work.until, work.beat, now, work.connect_factory, missing()
+        db, work.commit, work.until, work.beat, now, work.connect_factory, missing()
     )
-    left = len(missing())
-    if left and not in_time:
+    around = store.blocks_around(db, first_ms, last_ms)
+    unread = sum(
+        max(0, min(blocks.stop, around.stop) - max(blocks.start, around.start))
+        for blocks in store.unread_blocks(db)
+    )
+    if not (left := len(missing())) and not unread:
+        return "done", f"All {len(hours)} hours of the range have a pass, and no event is missed."
+    if not in_time:
         return None
-    if left:
-        return "failed", f"{left} hours of the range still have no pass."
-    events = sum(len(blocks) for blocks in store.unread_blocks(work.db))
-    return "done", f"Every hour of the range has a pass. {events} blocks still have events to read."
+    return "failed", f"{left} hours still have no pass, and {unread} blocks have unread events."
 
 
 def _read(path: str) -> str | None:
@@ -225,13 +247,6 @@ def _read(path: str) -> str | None:
         return None
     finally:
         os.close(file)
-
-
-def _remove(path: str) -> None:
-    if os.path.isdir(path) and not os.path.islink(path):
-        os.rmdir(path)
-    else:
-        os.unlink(path)
 
 
 def _ms(stamp: str) -> int:
