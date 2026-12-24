@@ -1,0 +1,60 @@
+.screener {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 420px;
+}
+
+.market {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.strip {
+  padding: 8px 12px;
+}
+
+.strip .choice {
+  width: fit-content;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* The lists are a sheet over the map. The map keeps the part above it, but does not shrink below half. */
+@media (max-width: 1024px) {
+  .screener {
+    flex-direction: column;
+  }
+
+  .market {
+    flex: none;
+    height: 50%;
+  }
+
+  .rail {
+    height: 50%;
+  }
+
+  [data-snap='low'] .market {
+    height: calc(100% - 118px);
+  }
+
+  [data-snap='low'] .rail {
+    height: 118px;
+  }
+
+  [data-snap='full'] .rail {
+    height: calc(100% - 8px);
+  }
+}

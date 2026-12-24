@@ -1,78 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Choice } from './Choice.tsx'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { direction, signed } from './format.ts'
-import { Link } from './Link.tsx'
-import { CONTROLS, HOME, LARGEST, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
-import { AXES, place, quadrantOf, type UpAxis } from './market.ts'
-import type { Subnet } from './pass.ts'
-import { follow, setQuery, viewUrl } from './url.ts'
+import { centredOn, CONTROLS, HOME, layout, mixed, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
+import { AXES, quadrantOf, type Placed, type UpAxis } from './market.ts'
+import { Star } from './Star.tsx'
+import { follow } from './url.ts'
+import { useWatchlist } from './watchlist.ts'
 import './MarketMap.css'
 
 const STEP = 1.6
 /** A pointer that moves less than this many px is a click, not a drag. */
 const SLOP = 6
+/** How close the map flies to a subnet, and for how long in ms. */
+const FLY = { zoom: 1.5, time: 460 }
+/** How long a tip stays after the mouse leaves its mark, so that the mouse can reach the star. In ms. */
+const LINGER = 300
 
-const isAxis = (up: string | null): up is UpAxis => up !== null && Object.hasOwn(AXES, up)
+type Props = { placed: Placed[]; axis: UpAxis; pointed?: number }
 
-/** The up axis, kept in `?up=`. The default leaves the query clean. */
-function useUpAxis() {
-  const [axis, setAxis] = useState<UpAxis>(() => {
-    const up = new URLSearchParams(location.search).get('up')
-    return isAxis(up) ? up : 'price'
-  })
-  const pick = (next: UpAxis) => {
-    setQuery('up', next === 'price' ? undefined : next)
-    setAxis(next)
-  }
-  return [axis, pick] as const
-}
-
-/** The Market map: every subnet by its 30d change across and the chosen change up. */
-export function MarketMap({ subnets }: { subnets: Subnet[] }) {
-  const [asked, pick] = useUpAxis()
-  const has = (axis: UpAxis) => place(subnets, axis).length > 0
-  // A shared link can ask for an axis that this pass has no figures for.
-  const axis = has(asked) ? asked : 'price'
-  const placed = useMemo(() => place(subnets, axis), [subnets, axis])
-  const unplaced = subnets.length - placed.length
-
-  return (
-    <main className="screener">
-      <div className="strip">
-        <Choice
-          name="up"
-          legend="Up axis"
-          mark="Up ↑"
-          value={axis}
-          onPick={pick}
-          options={(Object.keys(AXES) as UpAxis[]).map((value) => {
-            const disabled = value !== 'price' && !has(value)
-            return { value, label: AXES[value].label, disabled, title: disabled ? 'This pass has no figures for this axis.' : undefined }
-          })}
-        />
-        <Link className="quiet" href={viewUrl('all')}>
-          All subnets
-        </Link>
-      </div>
-      <Plot placed={placed} axis={axis} />
-      <p className="key">
-        <span>Size is Pool TAO for the {LARGEST} largest pools</span>
-        <span>An arrow means a change past the edge</span>
-        {unplaced > 0 && (
-          <span>
-            {unplaced} {unplaced === 1 ? 'subnet' : 'subnets'} without both changes not placed
-          </span>
-        )}
-      </p>
-    </main>
-  )
-}
-
-function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis }) {
+/** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
+export function MarketMap({ placed, axis, pointed }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
   const [view, setView] = useState<View>(HOME)
-  const [hovered, setHovered] = useState<number>()
+  const [hovered, setHovered] = useLingering()
+  const { isWatched } = useWatchlist()
   const [focused, setFocused] = useState<number>()
 
   useEffect(() => {
@@ -83,27 +34,52 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
     return () => observer.disconnect()
   }, [])
 
+  // The view to return to after a flight. The viewer's own move ends the flight, and there is no return.
+  const before = useRef<View>(undefined)
+  const { fly, stop } = useFlight(view, setView)
+  const takeOver = useCallback(() => {
+    stop()
+    before.current = undefined
+  }, [stop])
+  const takeView = (change: View | ((from: View) => View)) => {
+    takeOver()
+    setView(change)
+  }
+
   // React listens to the wheel passively, which cannot stop the page from zooming on a pinch.
   useEffect(() => {
     const element = svg.current!
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       if (!size) return
+      takeOver()
       const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.012 : 0.0016))
       setView((from) => zoomed(from, factor, event.offsetX, event.offsetY, size))
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)
-  }, [size])
+  }, [size, takeOver])
 
-  const drag = useDrag(size, setView, svg)
+  const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
   const map = useMemo(() => size && layout(placed, size, view), [placed, size, view])
-  const shown = hovered ?? focused
+  const shown = hovered ?? focused ?? pointed
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
 
-  const zoomBy = (factor: number) => size && setView(zoomed(view, factor, size.width / 2, size.height / 2, size))
+  const target = map?.marks.find((mark) => mark.netuid === pointed)
+  const flyTo = useEffectEvent(() => {
+    if (target && size) {
+      before.current ??= view
+      fly(centredOn(target, view, Math.max(view.zoom, FLY.zoom), size))
+    } else if (before.current) {
+      fly(before.current)
+      before.current = undefined
+    }
+  })
+  useEffect(() => flyTo(), [pointed])
+
+  const zoomBy = (factor: number) => size && takeView(zoomed(view, factor, size.width / 2, size.height / 2, size))
 
   /** Brings a mark into the map when the keyboard reaches one outside it. */
   const onFocus = (mark: Mark) => {
@@ -111,7 +87,7 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
     setHovered(undefined)
     // Moved under a press, the mark would miss its own click.
     if (!size || isInside(mark) || drag.isPressed()) return
-    setView(panned(view, size.width / 2 - mark.x, size.height / 2 - mark.y, size))
+    takeView(panned(view, size.width / 2 - mark.x, size.height / 2 - mark.y, size))
   }
 
   return (
@@ -157,10 +133,10 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
                 <g key={mark.netuid} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
                   <a
                     href={`/sn/${mark.netuid}`}
-                    className={mark.large ? 'large' : mark.pin && 'pinned'}
-                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, 30d ${signed(mark.across)}, ${AXES[axis].short} ${signed(mark.up)}`}
+                    className={[mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
+                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, 30d ${signed(mark.across)}, ${AXES[axis].short} ${signed(mark.up)}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
                     onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(mark.netuid)}
-                    onPointerLeave={() => setHovered(undefined)}
+                    onPointerLeave={() => setHovered(undefined, LINGER)}
                     onPointerDown={() => (pressedOn.current = focused)}
                     onFocus={() => onFocus(mark)}
                     onBlur={() => setFocused(undefined)}
@@ -193,7 +169,7 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
           </>
         )}
       </svg>
-      {tip && size && <Tip mark={tip} axis={axis} size={size} />}
+      {tip && size && <Tip mark={tip} axis={axis} size={size} onHold={setHovered} />}
       <div className="controls" style={{ top: CONTROLS.inset, right: CONTROLS.inset }}>
         <button type="button" aria-label="Zoom in" onClick={() => zoomBy(STEP)}>
           +
@@ -201,7 +177,7 @@ function Plot({ placed, axis }: { placed: ReturnType<typeof place>; axis: UpAxis
         <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / STEP)}>
           −
         </button>
-        <button type="button" aria-label="Reset the map" onClick={() => setView(HOME)}>
+        <button type="button" aria-label="Reset the map" onClick={() => takeView(HOME)}>
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
             <path d="M4 8V4h4M16 12v4h-4M4 4l4.5 4.5M16 16l-4.5-4.5" />
           </svg>
@@ -221,7 +197,7 @@ const ARROWS = {
 const TIP = { width: 220, height: 84 }
 
 /** Names a mark. The mark's own label says the same to a screen reader. */
-function Tip({ mark, axis, size }: { mark: Mark; axis: UpAxis; size: Size }) {
+function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Size; onHold: Hover }) {
   const { across, up, short } = AXES[axis]
   const { figures } = mark.subnet
   const half = TIP.width / 2
@@ -251,8 +227,52 @@ function Tip({ mark, axis, size }: { mark: Mark; axis: UpAxis; size: Size }) {
           </span>
         ))}
       </p>
+      <span
+        className="tip-star"
+        onPointerEnter={(event) => event.pointerType === 'mouse' && onHold(mark.netuid)}
+        onPointerLeave={() => onHold(undefined, LINGER)}
+        // The mark keeps the focus, which keeps the tip.
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        <Star subnet={mark.subnet} tabIndex={-1} />
+      </span>
     </div>
   )
+}
+
+type Hover = (netuid: number | undefined, after?: number) => void
+
+/** The mark under the mouse. Its end can wait, and a new mark cancels that wait. */
+function useLingering() {
+  const [hovered, setHovered] = useState<number>()
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const hover: Hover = (netuid, after = 0) => {
+    clearTimeout(timer.current)
+    if (after) timer.current = setTimeout(() => setHovered(netuid), after)
+    else setHovered(netuid)
+  }
+  return [hovered, hover] as const
+}
+
+/** Moves the view over time. A new flight starts from where the last one is. */
+function useFlight(view: View, setView: (view: View) => void) {
+  const frame = useRef(0)
+  const stop = useCallback(() => cancelAnimationFrame(frame.current), [])
+  useEffect(() => stop, [stop])
+  const fly = (to: View) => {
+    stop()
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setView(to)
+    let start: number | undefined
+    const step = (now: number) => {
+      start ??= now
+      const done = Math.min((now - start) / FLY.time, 1)
+      setView(mixed(view, to, done < 0.5 ? 4 * done ** 3 : 1 - (2 - 2 * done) ** 3 / 2))
+      if (done < 1) frame.current = requestAnimationFrame(step)
+    }
+    frame.current = requestAnimationFrame(step)
+  }
+  return { fly, stop }
 }
 
 /** Pans with one pointer, and pans and zooms with two. */

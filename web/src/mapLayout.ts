@@ -70,6 +70,22 @@ export function zoomed(view: View, factor: number, x: number, y: number, size: S
   return keep({ zoom, x: fromX - (fromX - view.x) * by, y: fromY - (fromY - view.y) * by })
 }
 
+/** The view with a mark in the middle of the map. */
+export function centredOn(mark: { x: number; y: number }, view: View, zoom: number, size: Size) {
+  const { halfWidth, halfHeight } = frame(size)
+  // Where the mark is in the cloud, whatever the view.
+  const x = ((mark.x - size.width / 2) / halfWidth - view.x) / view.zoom
+  const y = ((mark.y - size.height / 2) / halfHeight - view.y) / view.zoom
+  return keep({ zoom, x: -zoom * x, y: -zoom * y })
+}
+
+/** The view that is `share` of the way from one to another. */
+export const mixed = (from: View, to: View, share: number): View => ({
+  zoom: from.zoom + (to.zoom - from.zoom) * share,
+  x: from.x + (to.x - from.x) * share,
+  y: from.y + (to.y - from.y) * share,
+})
+
 const tickText = (tick: number) => signed(tick).replace('.0', '')
 
 const reach = (values: number[]) => {

@@ -130,6 +130,17 @@
   transform: none;
 }
 
+.name div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.name div span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .name a {
   color: var(--ink);
   font-weight: 500;

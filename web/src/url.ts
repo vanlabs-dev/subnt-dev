@@ -50,13 +50,18 @@ export const backUrl = (): string => history.state?.from ?? '/'
 const isPlain = ({ defaultPrevented, button, metaKey, ctrlKey, shiftKey, altKey }: MouseEvent) =>
   !(defaultPrevented || button !== 0 || metaKey || ctrlKey || shiftKey || altKey)
 
+/** Opens a page of the app. */
+export function go(href: string) {
+  history.pushState({ from: location.pathname + location.search }, '', href)
+  dispatchEvent(new Event(FOLLOWED))
+  scrollTo(0, 0)
+}
+
 /** Opens a link in the app, unless the click asks for a new tab or was refused. */
 export function follow(event: MouseEvent<HTMLAnchorElement>) {
   if (!isPlain(event)) return
   event.preventDefault()
-  history.pushState({ from: location.pathname + location.search }, '', event.currentTarget.getAttribute('href'))
-  dispatchEvent(new Event(FOLLOWED))
-  scrollTo(0, 0)
+  go(event.currentTarget.getAttribute('href')!)
 }
 
 /** Steps back to the page the viewer came from, as it was. After a cold load it opens the Screener. */

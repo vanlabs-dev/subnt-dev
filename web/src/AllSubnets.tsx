@@ -6,6 +6,7 @@ import { Link } from './Link.tsx'
 import type { FigureName, Subnet } from './pass.ts'
 import { defaultSort, readSort, sortBy, sortText, type Sort } from './sort.ts'
 import { Spark } from './Spark.tsx'
+import { Star } from './Star.tsx'
 import { setQuery, viewUrl } from './url.ts'
 import './AllSubnets.css'
 
@@ -112,11 +113,18 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
             </tr>
           </thead>
           <tbody>
-            {sortBy(subnets, sort).map(({ netuid, registered_at, name, figures, series }) => (
+            {sortBy(subnets, sort).map((subnet) => {
+              const { netuid, registered_at, name, figures, series } = subnet
+              return (
               <tr key={`${netuid}-${registered_at}`}>
                 <th className="name" scope="row">
-                  {netuid === undefined ? name : <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>}
-                  {name && netuid !== undefined && <small>SN{netuid}</small>}
+                  <div>
+                    <Star subnet={subnet} />
+                    <span>
+                      {netuid === undefined ? name : <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>}
+                      {name && netuid !== undefined && <small>SN{netuid}</small>}
+                    </span>
+                  </div>
                 </th>
                 <td>
                   <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />
@@ -127,7 +135,8 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
                   </td>
                 ))}
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>

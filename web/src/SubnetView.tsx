@@ -8,6 +8,7 @@ import { place, quadrantOf } from './market.ts'
 import type { Pass, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
 import './SubnetView.css'
+import { Star } from './Star.tsx'
 import { backUrl, goBack } from './url.ts'
 
 const DAY_MS = 24 * 60 * 60_000
@@ -66,9 +67,12 @@ function Details({ subnet, pass }: { subnet: Subnet; pass: Pass }) {
 
   return (
     <>
-      <h2>
-        <span className="netuid">SN{netuid}</span> {name}
-      </h2>
+      <div className="title">
+        <h2>
+          <span className="netuid">SN{netuid}</span> {name}
+        </h2>
+        <Star subnet={subnet} />
+      </div>
       <div className="lead">
         <p>
           <span className="value">
