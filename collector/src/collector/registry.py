@@ -25,6 +25,9 @@ READS: dict[str, Read] = {
         "SubnetIdentitiesV3",
         lambda rows: {netuid: identity["subnet_name"] for netuid, identity in rows.items()},
     ),
+    # The state also holds `accepted`, which rises toward the feed by a small step each block.
+    "tao_usd": Read("value", "SubtensorModule", "TaoUsdPrice", lambda state: state["feed"]),
+    "subnet_limit": Read("value", "SubtensorModule", "SubnetLimit"),
     "pool_tao": Read("map", "SubtensorModule", "SubnetTAO"),
     "alpha_price": Read(
         "view",

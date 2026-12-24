@@ -179,6 +179,20 @@ def test_figures_turn_stale_once_the_pass_is_over_an_hour_old(collector):
     Draft202012Validator(SCHEMA).validate(collector.read("pass.json"))
 
 
+def test_network_figures_turn_stale_and_an_older_pass_json_has_none(collector):
+    collector.run("18:59:55", "19:00:05")
+    collector.on_connect = refuse
+    collector.run("19:59:20", "19:59:45")
+    document = collector.read("pass.json")
+    assert document["network"]["tao_usd"]["status"] == "stale"
+
+    del document["network"]
+    document["subnets"][0]["figures"]["pool_tao"]["status"] = "ok"
+    (collector.data / "pass.json").write_text(json.dumps(document))
+    collector.run("20:01:00", "20:01:20")
+    assert collector.read("pass.json")["subnets"][0]["figures"]["pool_tao"]["status"] == "stale"
+
+
 def test_stale_outranks_every_status_but_blank(collector):
     collector.run("18:59:55", "19:00:05")
     document = collector.read("pass.json")

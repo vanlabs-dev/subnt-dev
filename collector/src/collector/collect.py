@@ -13,7 +13,7 @@ from bittensor._transport import SubstrateConnection
 from collector import document, events, store, windows
 from collector.chain import ENDPOINTS, ReadFailure, Readings, read_block
 from collector.files import replace_file
-from collector.model import READ_FIGURES, BlockEvents, Figure, Origin, Pass, Subnet
+from collector.model import NETWORK_READS, READ_FIGURES, BlockEvents, Figure, Origin, Pass, Subnet
 
 log = logging.getLogger(__name__)
 
@@ -136,6 +136,7 @@ def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
         readings.spec,
         commit,
         origin,
+        {figure: _network_figure(readings, figure) for figure in NETWORK_READS},
         subnets,
     )
 
@@ -153,6 +154,13 @@ def _name(readings: Readings, netuid: int) -> str | None:
     if isinstance(names, ReadFailure):
         return None
     return names.get(netuid, "").strip() or None
+
+
+def _network_figure(readings: Readings, name: str) -> Figure:
+    result = readings.results[name]
+    if isinstance(result, ReadFailure):
+        return Figure(None, "blank", "The chain read failed.")
+    return Figure(result, "ok")
 
 
 def _read_figure(readings: Readings, name: str, netuid: int) -> Figure:

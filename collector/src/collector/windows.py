@@ -27,7 +27,7 @@ class History:
 
 
 def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
-    """Add each subnet's window figures to a live pass that is not stored yet.
+    """Add the window figures of each subnet and the network to a live pass not stored yet.
 
     A backfilled pass gets none: the passes before it are read after it.
     """
@@ -40,6 +40,9 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
     changes = [s.figures["change_7d"] for s in taken.subnets]
     known = [change.value for change in changes if change.value is not None]
     median = statistics.median(known) if known else None
+    taken.network["median_change_7d"] = (
+        _blank("No subnet has a 7d change.") if median is None else Figure(median, "ok")
+    )
     for subnet, change in zip(taken.subnets, changes, strict=True):
         subnet.figures["against_median_7d"] = (
             change if change.value is None else Figure(change.value - median, "ok")

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "test": "vitest run",
+    "screens": "scripts/screens.sh",
     "check:design": "scripts/check-design.sh"
   },
   "dependencies": {
@@ -17,6 +18,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",

@@ -65,6 +65,35 @@ jobs:
       - run: npm test
       - run: npm run check:design
 
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Skip fork PRs
+        if: github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository
+        working-directory: ${{ github.workspace }}
+        run: echo "::error::Fork PRs get no checks (ADR 0008)" && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      # In the Playwright image of the locked version, where the approved screenshots were made.
+      - run: npm run screens
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screens
+          path: web/test-results/
+          if-no-files-found: ignore
+
   # The two jobs below check out main and read the PR as git objects, so they run no PR code.
   # MAIN tests the event name because a PR event also has a `before`: the PR's own last commit.
   schema:

@@ -46,11 +46,18 @@ python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed 
 python3 checks/migrations.py main HEAD    # no migration edited, new ones only additive
 ```
 
+CI also compares the page with its approved screenshots, and uploads the actual and diff images when they differ. Here it needs Docker:
+
+```sh
+npm run screens                          # actual and diff images go to test-results/
+npm run screens -- --update-snapshots    # approve the change, then commit web/screens/
+```
+
 PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts (ADR 0008), so an edit to them takes effect after the merge.
 
 ## Add a figure
 
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
-3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`. A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2.
+3. Compute it in `collector/src/collector/collect.py` and add it to `pass.schema.json`. A figure that looks back over stored passes goes in `windows.py` and needs no steps 1 and 2. A figure of the whole network goes under `network`: name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
 4. Add it as an optional field in `web/src/pass.ts` and render it.

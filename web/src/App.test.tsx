@@ -1,6 +1,6 @@
 // A pass JSON goes in, the rendered page comes out. The figures expected here were decoded by
 // hand from the chain bytes in collector/tests/fixtures/spec-602.json.gz.
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import Ajv from 'ajv/dist/2020'
 import { afterEach, expect, test, vi } from 'vitest'
 import schema from '../../collector/src/collector/pass.schema.json'
@@ -9,12 +9,16 @@ import passJson from './fixtures/pass.json'
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
 function serve(body: unknown, status = 200) {
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }))
 }
+
+/** Fixes the page's clock, and leaves its timers running. */
+const at = (time: string) => vi.useFakeTimers({ now: Date.parse(time), toFake: ['Date'] })
 
 const row = async (name: string) => within((await screen.findByText(name)).closest('tr')!)
 
@@ -34,7 +38,80 @@ test('lists every subnet of the pass with its figures', async () => {
   expect(chutes.getByText('179,119')).toBeTruthy()
   expect(screen.getAllByRole('row')).toHaveLength(1 + 142)
   expect(screen.getByText(/9,787,326/)).toBeTruthy()
-  expect(screen.getByText(/2026-12-23 18:59 UTC/)).toBeTruthy()
+})
+
+const cell = (label: string) => screen.findByRole('group', { name: label })
+
+test('the band shows the pass and the network figures', async () => {
+  at('2026-12-23T19:11:30Z')
+  serve(passJson)
+  render(<App />)
+
+  expect((await cell('Spec')).textContent).toBe('Spec602')
+  expect((await cell('TAO price')).textContent).toBe('TAO price$167.14')
+  expect((await cell('Median 7d change')).textContent).toBe('Median 7d change−2.3%')
+  expect((await cell('Subnets')).textContent).toBe('Subnets142 of 160')
+  expect(screen.getByText('2026-12-23 18:59 UTC')).toBeTruthy()
+  expect(screen.getByText('12 min ago')).toBeTruthy()
+})
+
+test('a band cell with no figure stays, blank, and says why when it knows', async () => {
+  const reason = 'The chain read failed.'
+  serve({ network: { tao_usd: { value: null, status: 'blank', reason } }, subnets: [] })
+  render(<App />)
+
+  const price = await cell('TAO price')
+  expect([price.textContent, price.title]).toEqual(['TAO price', reason])
+  expect((await cell('Median 7d change')).textContent).toBe('Median 7d change')
+  expect((await cell('Spec')).textContent).toBe('Spec')
+  expect((await cell('Subnets')).textContent).toBe('Subnets0')
+  expect(screen.queryByText('Late')).toBeNull()
+})
+
+test('a band figure that is not ok still shows, with its status word', async () => {
+  const reason = 'The last pass is over an hour old.'
+  serve({
+    network: {
+      tao_usd: { value: 160, status: 'stale', reason },
+      median_change_7d: { value: -0.04, status: 'ok' },
+    },
+  })
+  render(<App />)
+
+  const price = await cell('TAO price')
+  expect([price.textContent, price.title]).toEqual(['TAO pricestale$160.00', reason])
+  const flat = within(await cell('Median 7d change')).getByText('0.0%')
+  expect(flat.className).toBe('')
+})
+
+test.each([
+  ['2026-12-23T20:29:24Z', '1 h ago', false],
+  ['2026-12-23T20:29:25Z', '1 h ago', true],
+  ['2026-12-26T18:59:24Z', '3 d ago', true],
+])('at %s the pass is %s, Late: %s', async (time, age, late) => {
+  at(time)
+  serve(passJson)
+  render(<App />)
+
+  expect(await screen.findByText(age)).toBeTruthy()
+  expect(screen.queryByText('Late') !== null).toBe(late)
+})
+
+test('an open page turns Late by itself, then follows a new pass', async () => {
+  vi.useFakeTimers({ now: Date.parse('2026-12-23T20:27:00Z') })
+  serve(passJson)
+  render(<App />)
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+  expect(screen.queryByText('Late')).toBeNull()
+
+  serve({}, 503)
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
+  expect(screen.getByText('Late')).toBeTruthy()
+  expect(screen.getByText('Chutes')).toBeTruthy()
+
+  serve({ ...passJson, pass: { ...passJson.pass, time: '2026-12-23T20:29:30Z' } })
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
+  expect(screen.queryByText('Late')).toBeNull()
 })
 
 test('a missing field renders blank, not an error', async () => {

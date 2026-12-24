@@ -4,7 +4,7 @@
   "description": "One pass, as the app reads it. Changes are additive only (ADR 0007).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "pass", "times", "subnets"],
+  "required": ["version", "pass", "times", "network", "subnets"],
   "properties": {
     "version": { "const": 1 },
     "pass": {
@@ -37,6 +37,23 @@
           "description": "The last 90 days, at midnight UTC.",
           "type": "array",
           "items": { "type": "string" }
+        }
+      }
+    },
+    "network": {
+      "description": "The figures of the whole network, for the Network band.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tao_usd", "subnet_limit", "median_change_7d"],
+      "properties": {
+        "tao_usd": { "description": "US dollars per TAO.", "$ref": "#/$defs/figure" },
+        "subnet_limit": {
+          "description": "The most subnets the chain allows.",
+          "$ref": "#/$defs/figure"
+        },
+        "median_change_7d": {
+          "description": "The median change_7d of all subnets, in percent.",
+          "$ref": "#/$defs/figure"
         }
       }
     },

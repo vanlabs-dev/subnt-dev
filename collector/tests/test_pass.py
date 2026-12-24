@@ -36,6 +36,18 @@ def test_pass_json_carries_the_pass_and_every_subnet(collect):
     }
 
 
+def test_pass_json_carries_the_network_figures(collect):
+    assert collect.run()["network"] == {
+        "tao_usd": {"value": 167.135366083, "status": "ok"},
+        "subnet_limit": {"value": 160, "status": "ok"},
+        "median_change_7d": {
+            "value": None,
+            "status": "blank",
+            "reason": "No subnet has a 7d change.",
+        },
+    }
+
+
 def readings(subnet: dict) -> dict:
     """The figures that are chain readings. test_windows.py covers the others."""
     return {name: subnet["figures"][name] for name in ("pool_tao", "alpha_price")}
@@ -114,6 +126,22 @@ def test_decode_error_blanks_the_figure(chain, collect):
         "reason": "The chain read failed.",
     }
     assert figures["alpha_price"]["status"] == "ok"
+
+
+def test_missing_tao_price_blanks_it_and_no_other(chain, collect):
+    key = prefix("SubtensorModule", "TaoUsdPrice")
+    answer_to(chain, "state_getStorageHash", key)["result"] = None
+    answer_to(chain, "state_getStorageAt", key)["result"] = None
+
+    document = collect.run()
+
+    assert document["network"]["tao_usd"] == {
+        "value": None,
+        "status": "blank",
+        "reason": "The chain read failed.",
+    }
+    assert document["network"]["subnet_limit"]["value"] == 160
+    assert subnet(document, 64)["figures"]["pool_tao"]["status"] == "ok"
 
 
 def test_failed_view_call_blanks_the_figure(chain, collect):
@@ -231,7 +259,7 @@ def test_undeclared_reads_are_caught(chain):
         async with SubstrateConnection("ws://replay", connect_factory=chain.connect) as connection:
             head = await connection.get_chain_finalised_head()
             for read in (
-                connection.query("SubtensorModule", "SubnetLimit", [], head),
+                connection.query("SubtensorModule", "TotalNetworks", [], head),
                 connection.query_map("SubtensorModule", "SubnetAlphaIn", [], head),
                 connection.query_batch("SubtensorModule", "SubnetOwner", [[1]], head),
                 connection.runtime_call("SwapRuntimeApi", "current_alpha_price", [1], head),
@@ -244,7 +272,7 @@ def test_undeclared_reads_are_caught(chain):
     caught = undeclared(chain.requests)
     chain.requests.clear()
     assert [read[:66] for read in caught] == [
-        prefix("SubtensorModule", "SubnetLimit"),
+        prefix("SubtensorModule", "TotalNetworks"),
         prefix("SubtensorModule", "SubnetAlphaIn"),
         prefix("SubtensorModule", "SubnetOwner"),
         "SwapRuntimeApi_current_alpha_price",
@@ -275,6 +303,11 @@ def test_store_keeps_the_pass_and_every_figure_with_its_status(chain, collect):
         (4531295, "pool_tao", None, "blank"),
     ]
     assert rows(collect, "SELECT count(*) FROM figure") == [(142 * 6,)]
+    assert rows(collect, "SELECT figure, value, status FROM network_figure ORDER BY figure") == [
+        ("median_change_7d", None, "blank"),
+        ("subnet_limit", 160, "ok"),
+        ("tao_usd", 167135366083, "ok"),
+    ]
 
 
 def test_store_is_wal_and_tracks_its_migration(collect):
@@ -282,7 +315,7 @@ def test_store_is_wal_and_tracks_its_migration(collect):
     collect.run()  # A second start must not apply the migration again.
 
     assert rows(collect, "PRAGMA journal_mode") == [("wal",)]
-    assert rows(collect, "PRAGMA user_version") == [(3,)]
+    assert rows(collect, "PRAGMA user_version") == [(4,)]
     assert rows(collect, "SELECT count(*) FROM pass") == [(1,)]
 
 

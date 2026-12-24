@@ -23,18 +23,17 @@ main {
   color: var(--mute);
 }
 
-header p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 4px 0 16px;
-  color: var(--mute);
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
-h1 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
+.up {
+  color: var(--up);
+}
+
+.down {
+  color: var(--down);
 }
 
 table {
