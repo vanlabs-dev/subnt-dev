@@ -13,6 +13,7 @@ from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
 from collector.model import Pass
+from collector.publish import Site
 from collector.requests import Requests, Work
 
 log = logging.getLogger(__name__)
@@ -34,11 +35,12 @@ def run_loop(
     get_tag_diff: Callable[[int, int], list[str]] = tags.changed_paths,
     spool: Path | None = None,
     record: Path | None = None,
+    site: Site | None = None,
 ) -> None:
     """Run until the process is stopped, by a signal or a request.
 
     `spool` is where requests come in, and `record` is where they are recorded. By default both
-    are in `data`.
+    are in `data`. Each pass goes to `site`, when there is one.
     """
 
     def beat() -> None:
@@ -78,6 +80,14 @@ def run_loop(
             gaps.watch(db, data, now())
         except Exception:
             log.exception("the look for gaps failed")
+
+    def publish() -> None:
+        if not site:
+            return
+        try:
+            site.publish(data, beat)
+        except Exception:
+            log.exception("the upload failed")
 
     def show_logos(db: sqlite3.Connection, taken: Pass) -> None:
         try:
@@ -125,6 +135,7 @@ def run_loop(
                 taken = None
             show_health(idle=True)
             if taken:
+                publish()
                 specs.watch_testnet(db, data, now, connect_factory)
                 specs.watch_tags(db, get_tag_diff, beat)
                 show_logos(db, taken)

@@ -4,11 +4,9 @@ import io
 import json
 import sqlite3
 from contextlib import closing
-from datetime import UTC, datetime
-from types import SimpleNamespace
 
 import pytest
-from conftest import Stopped, rows, subnet
+from conftest import at, rows, subnet
 from jsonschema import Draft202012Validator
 from PIL import Image
 from test_shapes import altered, own_metadata  # noqa: F401
@@ -16,68 +14,6 @@ from test_shapes import altered, own_metadata  # noqa: F401
 from collector.chain import ENDPOINTS
 from collector.document import SCHEMA
 from collector.loop import run_loop
-from collector.specs import TESTNET
-from collector.wire import Replay
-
-
-def at(time: str) -> float:
-    """A time on the day of the recorded block, which is from 18:59:24."""
-    return datetime.fromisoformat(f"2026-12-23T{time}+00:00").timestamp()
-
-
-@pytest.fixture
-def collector(tmp_path, chain, monkeypatch):
-    """Run the collector over a stretch of time. `on_connect` sees every dial.
-
-    No history is wanted here: test_backfill.py covers the backfill.
-    """
-    monkeypatch.setattr("collector.backfill.HOURLY_DAYS", 0)
-    monkeypatch.setattr("collector.backfill.DAILY_DAYS", 0)
-    monkeypatch.setattr("collector.store.undated_registrations", lambda db: [])
-    clock = SimpleNamespace(now=0.0)
-    this = SimpleNamespace(
-        clock=clock,
-        data=tmp_path,
-        dials=[],
-        on_connect=lambda: None,
-        on_wait=lambda: None,
-        get_logo=lambda url: b"",
-        testnet=Replay({}),
-    )
-    replay_connect = chain.connect
-
-    async def connect(url):
-        if url == TESTNET:
-            return await this.testnet.connect(url)
-        this.dials.append(datetime.fromtimestamp(clock.now, UTC).strftime("%H:%M:%S"))
-        this.on_connect()
-        return await replay_connect(url)
-
-    def run(start: str, stop: str | None, commit: str = "abc1234") -> None:
-        clock.now = at(start)
-
-        def sleep(seconds: float) -> None:
-            this.on_wait()
-            clock.now += seconds
-            # Without a stop time, end after the first pass.
-            if clock.now >= at(stop) if stop else this.dials:
-                raise Stopped
-
-        with pytest.raises(Stopped):
-            run_loop(
-                tmp_path,
-                commit,
-                connect_factory=connect,
-                now=lambda: clock.now,
-                sleep=sleep,
-                get_logo=this.get_logo,
-            )
-
-    def read(name: str) -> dict:
-        return json.loads((tmp_path / name).read_text())
-
-    this.run, this.read = run, read
-    return this
 
 
 def refuse():

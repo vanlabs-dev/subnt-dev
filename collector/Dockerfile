@@ -21,4 +21,5 @@ ARG COMMIT
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 HOME=/tmp COMMIT=$COMMIT
 # host/README.md gives this user the data folders.
 USER 10001:10001
-CMD ["run-collector", "--data", "/data", "--spool", "/spool", "--record", "/record/requests"]
+CMD ["run-collector", "--data", "/data", "--spool", "/spool", "--record", "/record/requests", \
+    "--r2", "/run/secrets/r2"]
