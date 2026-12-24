@@ -30,6 +30,9 @@ def start(data: Path) -> None:
 def alert(data: Path, event: str) -> None:
     """Append one line to `logs/alerts.log`. Every alert the collector raises goes through here."""
     line = f"{utc_stamp(time.time())} {' '.join(event.split())}\n"
+    folder = data / "logs"
+    # `run-pass` keeps no log, so nothing has made the folder.
+    folder.mkdir(exist_ok=True)
     # The host scripts append to this file too. One short append never splits another's line.
-    with (data / "logs" / "alerts.log").open("a") as file:
+    with (folder / "alerts.log").open("a") as file:
         file.write(line)

@@ -11,31 +11,23 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 
+from collector import shapes
 from collector.chain import BATCH, read_at
 from collector.model import BlockEvents, Event, LeverageEvent, OwnerEvent
-from collector.registry import EVENTS, READS, STORED_EVENTS
+from collector.registry import (
+    EVENTS,
+    LEVERAGE_EVENTS,
+    READS,
+    SHORT_LIFTS,
+    SIZED_BY,
+    STORED_EVENTS,
+    USED_EVENTS,
+)
 
 log = logging.getLogger(__name__)
 
 # Blocks whose hashes are asked for in one call.
 CHUNK = 100
-
-# The Lending events that open or close a Buying long or a short, each with the field that holds the
-# TAO it moved. For a short that is only a part: see SHORT_LIFTS.
-LEVERAGE_EVENTS = {
-    "BuyLongOpened": ("long_opened", "lifted_tao"),
-    "BuyLongClosed": ("long_closed", "lifted_tao"),
-    "BuyLongDefaulted": ("long_closed", "lifted_tao"),
-    "BuyLongExpired": ("long_closed", "lifted_tao"),
-    "PositionOpened": ("short_opened", "proceeds"),
-    "PositionClosed": ("short_closed", "cost"),
-    "ShortDefaulted": ("short_closed", "tao_spent"),
-    "ShortExpired": ("short_closed", "tao_spent"),
-}
-
-# The TAO that a short lifts out of the pool is in an event of its own, beside the one above. The
-# size of a short is the two together, as in Open shorts.
-SHORT_LIFTS = {"ShortLifted": "short_opened", "ShortLiftReturned": "short_closed"}
 
 # The coldkey that owns each subnet, by netuid. It is used here and never stored.
 Owners = dict[int, str]
@@ -46,8 +38,8 @@ async def read(
 ) -> AsyncIterator[BlockEvents]:
     """The stored events of each block, a batch of blocks at a time.
 
-    A block whose events do not decode is left out, so it stays unread. Without the owners, nothing
-    is known of what they did.
+    A block whose events do not decode, or changed shape, is left out, so it stays unread. Without
+    the owners, nothing is known of what they did.
     """
     for start in range(0, len(blocks), CHUNK):
         chunk = blocks[start : start + CHUNK]
@@ -57,14 +49,23 @@ async def read(
         codecs = await _codecs(connection, hashes)
         for at in range(0, len(chunk), BATCH):
             part = slice(at, at + BATCH)
+            # The others stay unread, until the fingerprint covers their Spec.
+            asked = [
+                one
+                for one in zip(chunk[part], codecs[part], hashes[part], strict=True)
+                if shapes.can_store_events(one[1])
+            ]
+            if not asked:
+                yield {}
+                continue
             raws = await connection._session.request_batch(
                 [
                     ("state_getStorageAt", [_key(codec), block_hash])
-                    for codec, block_hash in zip(codecs[part], hashes[part], strict=True)
+                    for _, codec, block_hash in asked
                 ]
             )
             found = {}
-            for block, codec, raw in zip(chunk[part], codecs[part], raws, strict=True):
+            for (block, codec, _), raw in zip(asked, raws, strict=True):
                 try:
                     records = decode(codec, raw)
                     found[block] = [
@@ -102,7 +103,14 @@ def decode(codec: RuntimeCodec, raw: str | None) -> list[dict[str, Any]]:
     if raw is None:
         raise LookupError("no value in storage")
     entry = codec.storage_entry(EVENTS.container, EVENTS.item)
-    return codec.decode(entry.value_type, bytes.fromhex(raw[2:]))
+    records = codec.decode(entry.value_type, bytes.fromhex(raw[2:]))
+    # An undeclared event has no shape check, so nothing gets to use its fields.
+    return [
+        record
+        if record["event_id"] in USED_EVENTS.get(record["module_id"], ())
+        else {**record, "attributes": None}
+        for record in records
+    ]
 
 
 def _gamma(records: list[dict[str, Any]]) -> list[Event]:
@@ -191,7 +199,7 @@ async def _leverage_events(
     moves = leverage_moves(records)
     if not moves:
         return []
-    names = {name: READS[name] for name in ("alpha_price", "pool_tao")}
+    names = {name: READS[name] for name in SIZED_BY}
     before = await read_at(connection, block - 1, names)
     after = await read_at(connection, block, {"alpha_price": READS["alpha_price"]})
     return [

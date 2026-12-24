@@ -1,4 +1,5 @@
 import argparse
+import json
 import logging
 import os
 import signal
@@ -6,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from collector import collect, logs, loop, store, wire
+from collector import collect, logs, loop, shapes, store, wire
 from collector.chain import ENDPOINTS, PUBLIC_RPC
 
 
@@ -56,6 +57,18 @@ def record_fixture() -> None:
 
     readings = wire.record(args.path, args.endpoint, args.block)
     print(f"recorded block {readings.block}, spec {readings.spec}, to {args.path}")
+
+
+def write_fingerprint() -> None:
+    parser = argparse.ArgumentParser(
+        description="Write the shape of every declared read, from the metadata in a fixture."
+    )
+    parser.add_argument("path", type=Path, help="for example tests/fixtures/spec-602.json.gz")
+    args = parser.parse_args()
+
+    found = shapes.fingerprint(wire.runtime(args.path))
+    shapes.FILE.write_text(json.dumps(found, indent=1) + "\n")
+    print(f"wrote {len(found['shapes'])} shapes at spec {found['spec']} to {shapes.FILE}")
 
 
 def _commit() -> str:

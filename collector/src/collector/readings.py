@@ -3,10 +3,15 @@
 from dataclasses import dataclass
 from typing import Any
 
+# The reasons that a viewer sees for a figure whose read gave nothing.
+READ_FAILED = "The chain read failed."
+SHAPE_CHANGED = "An upgrade changed the form of what this figure reads."
+
 
 @dataclass(frozen=True)
 class ReadFailure:
     detail: str
+    reason: str = READ_FAILED
 
 
 class Blank(Exception):
@@ -15,7 +20,7 @@ class Blank(Exception):
 
 def _read(result: Any | ReadFailure) -> Any:
     if isinstance(result, ReadFailure):
-        raise Blank("The chain read failed.")
+        raise Blank(result.reason)
     return result
 
 

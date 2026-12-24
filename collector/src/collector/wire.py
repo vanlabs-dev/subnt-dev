@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from bittensor._transport import SubstrateConnection
+from bittensor._transport.codec import RuntimeCodec
 from websockets.asyncio.client import connect
 
 from collector import events
@@ -137,3 +138,17 @@ async def _read_all(endpoint: str, block: int | None, connect_factory) -> Readin
 
 def load(path: Path) -> dict[str, Any]:
     return json.loads(gzip.decompress(path.read_bytes()))
+
+
+def runtime(path: Path) -> RuntimeCodec:
+    """The runtime that a fixture was recorded from."""
+
+    async def read() -> RuntimeCodec:
+        replay = Replay(load(path)["responses"])
+        async with SubstrateConnection(
+            "wss://fixture", connect_factory=replay.connect
+        ) as connection:
+            return await connection._runtimes.codec_at(await connection.get_chain_finalised_head())
+
+    with _empty_metadata_cache():
+        return asyncio.run(read())

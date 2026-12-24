@@ -252,11 +252,11 @@ def owner_events(db: sqlite3.Connection, after: int) -> dict[int, list[OwnerEven
     return found
 
 
-def owner_changes(db: sqlite3.Connection) -> dict[int, list[int]]:
+def owner_changes(db: sqlite3.Connection) -> dict[int, list[range]]:
     """The blocks where each netuid got another owner."""
-    found: dict[int, list[int]] = {}
+    found: dict[int, list[range]] = {}
     for netuid, block in db.execute("SELECT netuid, block FROM owner_event WHERE kind = 'changed'"):
-        found.setdefault(netuid, []).append(block)
+        found.setdefault(netuid, []).append(range(block, block + 1))
     return found
 
 

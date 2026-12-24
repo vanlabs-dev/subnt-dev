@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from bittensor._transport import SubstrateConnection
+from bittensor._transport.codec import RuntimeCodec
 from bittensor._transport.rpc import _default_connect
 
 from collector import (
@@ -22,6 +23,7 @@ from collector import (
     owner,
     pressure,
     signals,
+    specs,
     store,
     windows,
 )
@@ -66,7 +68,11 @@ def run_pass(
 ) -> Pass:
     """Take one pass. `beat` is called before each endpoint is tried, and before the events."""
     previous = store.newest_live_block(db)
-    taken, found = _read_pass(commit, previous, endpoints, connect_factory, beat, now)
+
+    def note_spec(codec: RuntimeCodec) -> None:
+        specs.note(db, data, "main", codec, now())
+
+    taken, found = _read_pass(commit, previous, endpoints, connect_factory, beat, now, note_spec)
     windows.add_figures(db, taken)
     with db:
         store.save(db, taken, store.nearest_slot(taken))
@@ -78,13 +84,20 @@ def run_pass(
         changed, shown = changes.read(db, taken), logos.current(db, taken)
         text = document.dumps(document.build(taken, history, registered, changed, shown))
     replace_file(data / "pass.json", text)
+    specs.note_blanks(db, data, taken)
     if not store.truncate_wal(db):
         log.warning("a reader kept the WAL from being truncated")
     return taken
 
 
 def _read_pass(
-    commit: str, previous: int | None, endpoints: Sequence[str], connect_factory, beat, now
+    commit: str,
+    previous: int | None,
+    endpoints: Sequence[str],
+    connect_factory,
+    beat,
+    now,
+    note_spec,
 ) -> tuple[Pass, BlockEvents]:
     """The pass from the first endpoint that completes it. Endpoints never share a pass."""
     fault: Exception | None = None
@@ -92,7 +105,7 @@ def _read_pass(
         beat()
         try:
             return asyncio.run(
-                _try_endpoint(endpoint, commit, previous, connect_factory, beat, now)
+                _try_endpoint(endpoint, commit, previous, connect_factory, beat, now, note_spec)
             )
         except Exception as error:
             log.warning("endpoint failed: %s: %s: %s", endpoint, type(error).__name__, error)
@@ -101,7 +114,7 @@ def _read_pass(
 
 
 async def _try_endpoint(
-    endpoint: str, commit: str, previous: int | None, connect_factory, beat, now
+    endpoint: str, commit: str, previous: int | None, connect_factory, beat, now, note_spec
 ) -> tuple[Pass, BlockEvents]:
     connect = connect_factory or _default_connect
     async with (
@@ -113,6 +126,8 @@ async def _try_endpoint(
         readings = await read_block(
             connection, await connection.get_chain_finalised_head(), live=True
         )
+        # Before the pass is made: one whose own reads changed shape does not count.
+        note_spec(await connection._runtimes.codec_at(readings.block_hash))
         taken = assemble(readings, commit, "live")
         if document.is_old(taken.time_ms / 1000, now()):
             raise PassFailed(f"its finalized head, block {taken.block}, is over an hour old")
