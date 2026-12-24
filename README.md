@@ -141,7 +141,7 @@ In `data/` it also writes:
 - `logs/alerts.log`: one line per **Alert**, for 30 days. The collector raises one for a **Gap** still unfilled 24 hours after it found it, for a new **Spec** on testnet or the main chain, and for figures that a **Shape change** left blank.
 - `spool/` and `requests/`: the **Requests** that come in, and an entry for each. A container keeps them outside `data/`.
 
-With `--r2 <key file>` it uploads each pass JSON, and the logos it names, to the public bucket. Nothing else leaves the host.
+With `--r2 <key file>` it uploads each pass JSON, and the logos it names, to the public bucket. Nothing else goes there.
 
 `VITE_DATA_URL` points a build at another pass JSON. On Vercel it is `https://data.subnt.dev/pass.json`, set in `web/vercel.json`.
 
