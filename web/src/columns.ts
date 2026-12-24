@@ -1,6 +1,6 @@
 // Every figure of a subnet, declared once: All subnets and the Subnet view both read this list.
 import { percent, price, signed, whole, type Format } from './format.ts'
-import type { FigureName } from './pass.ts'
+import type { FigureName, Subnet } from './pass.ts'
 
 /** `short` is the table's header on a narrow window. */
 export type Column = { name: FigureName; label: string; short: string; group: string; format: Format; help: string }
@@ -28,4 +28,9 @@ export const COLUMNS: Column[] = [
   { name: 'pool_tao', label: 'Pool TAO', short: 'Pool', group: 'Price', format: whole, help: 'TAO in the pool' },
 ]
 
-export const GROUPS = [...new Set(COLUMNS.map(({ group }) => group))]
+/** The column groups that have a figure in this pass. An older pass JSON can lack a whole group. */
+export const groupsIn = (subnets: Subnet[]) => [
+  ...new Set(
+    COLUMNS.filter(({ name }) => subnets.some(({ figures }) => figures?.[name])).map(({ group }) => group),
+  ),
+]

@@ -34,6 +34,41 @@ test('the header and the names stay in view, with no sideways scroll from 820 px
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(800)
 })
 
+test('the table fits at 820 px with every figure marked and a wide scrollbar', async ({ page }) => {
+  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
+  for (const { figures } of pass.subnets) for (const name in figures) figures[name].status = 'stale'
+  await open(page, '/?view=all', 'pass.json', pass)
+  // Headless Chromium hides scrollbars, so the window gives up their 15 px.
+  await page.setViewportSize({ width: 820 - 15, height: 800 })
+  expect(await page.locator('.table').evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0)
+})
+
+test('Back returns to the same row, and a focused name is never under the header', async ({ page }) => {
+  await open(page, '/?view=all', 'pass.json')
+  const table = page.locator('.table')
+  const top = () => table.evaluate((box) => box.scrollTop)
+  const name = page.locator('tbody a').nth(60)
+  await name.scrollIntoViewIfNeeded()
+  const left = await top()
+  expect(left).toBeGreaterThan(1000)
+  await name.click()
+  await page.getByRole('link', { name: 'Back' }).click()
+  expect(await top()).toBe(left)
+  await name.click()
+  await page.goBack()
+  expect(await top()).toBe(left)
+
+  await name.focus()
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('Shift+Tab')
+    const covered = await page.evaluate(() => {
+      const { left: x, top: y } = document.activeElement!.getBoundingClientRect()
+      return !document.activeElement!.contains(document.elementFromPoint(x + 2, y + 2))
+    })
+    expect(covered).toBe(false)
+  }
+})
+
 test('a note in the first row of the table is not cut off', async ({ page }) => {
   const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
   const reason = 'This subnet was not registered 30 days ago, so this figure cannot be read.'

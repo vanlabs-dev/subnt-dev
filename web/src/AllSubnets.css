@@ -20,6 +20,8 @@
   flex: 1 1 0;
   min-height: 0;
   overflow: auto;
+  /* A focused name or mark is never under the pinned header. */
+  scroll-padding-top: 60px;
   border-top: 1px solid var(--edge);
 }
 
@@ -107,6 +109,7 @@
   overflow: hidden;
   border-right: 1px solid var(--edge);
   background: var(--map);
+  line-height: 18px;
   text-overflow: ellipsis;
 }
 
@@ -120,6 +123,13 @@
   z-index: 4;
 }
 
+/* Nothing shows below the last row. */
+.table tbody tr:last-child .note {
+  top: auto;
+  bottom: 0;
+  transform: none;
+}
+
 .name a {
   color: var(--ink);
   font-weight: 500;
@@ -131,9 +141,10 @@
 }
 
 .name small {
-  margin-left: 6px;
+  display: block;
   color: var(--faint);
   font-size: 11px;
+  line-height: 14px;
 }
 
 .table .spark {
@@ -147,7 +158,7 @@
 @media (max-width: 1199px) {
   .table th,
   .table td {
-    padding: 0 8px;
+    padding: 0 6px;
   }
 
   .table .name {

@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Choice } from './Choice.tsx'
-import { COLUMNS, GROUPS } from './columns.ts'
+import { COLUMNS, groupsIn } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { Link } from './Link.tsx'
-import type { Subnet } from './pass.ts'
+import type { FigureName, Subnet } from './pass.ts'
 import { defaultSort, readSort, sortBy, sortText, type Sort } from './sort.ts'
 import { Spark } from './Spark.tsx'
 import { setQuery, viewUrl } from './url.ts'
@@ -12,23 +12,37 @@ import './AllSubnets.css'
 // These stay in every group.
 const KEPT = COLUMNS.filter(({ name }) => name === 'alpha_price' || name === 'change_7d')
 
+// How far the table was scrolled when the viewer left it.
+let leftAt = 0
+
+/** Returns the table to where it was, unless the viewer `opened` it anew by a link. */
+function useScrollKept(opened: boolean) {
+  const table = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = table.current!
+    box.scrollTop = opened ? 0 : leftAt
+    return () => {
+      leftAt = box.scrollTop
+    }
+  }, [opened])
+  return table
+}
+
 /** All subnets: the table for checking figures, one column group at a time. */
-export function AllSubnets({ subnets }: { subnets: Subnet[] }) {
+export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boolean }) {
+  const table = useScrollKept(opened)
   const query = new URLSearchParams(location.search)
   const [picked, setPicked] = useState(query.get('group'))
   const [sort, setSort] = useState(() => readSort(query.get('sort')))
-  // An older pass JSON can lack a whole group.
-  const groups = GROUPS.filter((group) =>
-    COLUMNS.some((column) => column.group === group && subnets.some(({ figures }) => figures?.[column.name])),
-  )
-  const group = groups.find((name) => name === picked) ?? GROUPS[0]
+  const groups = groupsIn(subnets)
+  const group = groups.find((name) => name === picked) ?? COLUMNS[0].group
   const own = COLUMNS.filter((column) => column.group === group)
   const kept = KEPT.some((column) => own.includes(column)) ? [] : KEPT
   const columns = [...kept, ...own]
   const sorted = COLUMNS.find(({ name }) => name === sort.by)
 
   const pickGroup = (next: string) => {
-    setQuery('group', next === GROUPS[0] ? undefined : next)
+    setQuery('group', next === COLUMNS[0].group ? undefined : next)
     setPicked(next)
   }
   const pickSort = (by: Sort['by']) => {
@@ -37,9 +51,10 @@ export function AllSubnets({ subnets }: { subnets: Subnet[] }) {
     setQuery('sort', sortText(next) === sortText(defaultSort) ? undefined : sortText(next))
     setSort(next)
   }
-  const header = (by: Sort['by']) => ({
-    'aria-sort': sort.by === by ? (sort.down ? ('descending' as const) : ('ascending' as const)) : undefined,
-  })
+  const direction = sort.down ? 'descending' : 'ascending'
+  const header = (by: Sort['by']) => ({ 'aria-sort': sort.by === by ? direction : undefined }) as const
+  // The first column of the group has a line on its left.
+  const cellClass = (name: FigureName) => (name === own[0].name ? 'number first' : 'number')
   const arrow = (by: Sort['by']) => (
     <span className="arrow" aria-hidden="true">
       {sort.by === by ? (sort.down ? '↓' : '↑') : ''}
@@ -65,7 +80,7 @@ export function AllSubnets({ subnets }: { subnets: Subnet[] }) {
           </span>
         )}
       </div>
-      <div className="table">
+      <div ref={table} className="table">
         <table>
           <thead>
             <tr>
@@ -86,7 +101,7 @@ export function AllSubnets({ subnets }: { subnets: Subnet[] }) {
             </tr>
             <tr>
               {columns.map(({ name, label, short, help }) => (
-                <th key={name} className={name === own[0].name ? 'number first' : 'number'} title={help} {...header(name)}>
+                <th key={name} className={cellClass(name)} title={help} {...header(name)}>
                   <button type="button" aria-label={label} onClick={() => pickSort(name)}>
                     {arrow(name)}
                     <span className="long">{label}</span>
@@ -107,7 +122,7 @@ export function AllSubnets({ subnets }: { subnets: Subnet[] }) {
                   <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />
                 </td>
                 {columns.map((column) => (
-                  <td key={column.name} className={column.name === own[0].name ? 'number first' : 'number'}>
+                  <td key={column.name} className={cellClass(column.name)}>
                     <FigureValue figure={figures?.[column.name]} format={column.format} />
                   </td>
                 ))}

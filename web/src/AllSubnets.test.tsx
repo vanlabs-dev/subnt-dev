@@ -6,10 +6,12 @@ import type { Subnet } from './pass.ts'
 import { SubnetView } from './SubnetView.tsx'
 
 vi.mock(import('./columns.ts'), async (load) => {
-  const { COLUMNS } = await load()
+  const { COLUMNS, groupsIn } = await load()
   const { signed } = await import('./format.ts')
   const flow = { name: 'net_flow_7d', label: 'Net flow 7d', short: 'Flow 7d', group: 'Flow', format: signed, help: '' } as const
-  return { COLUMNS: [...COLUMNS, flow], GROUPS: ['Price', 'Flow'] }
+  // The list itself grows, since `groupsIn` reads it.
+  COLUMNS.push(flow)
+  return { COLUMNS, groupsIn }
 })
 
 const ok = (value: number | null) => ({ value, status: value === null ? 'blank' : 'ok' })
@@ -28,7 +30,7 @@ const sortBy = (label: string) => fireEvent.click(screen.getByRole('button', { n
 const headers = () => screen.getAllByRole('columnheader').map((cell) => cell.textContent)
 
 test('starts with the largest pool, and a blank is last in both directions', () => {
-  render(<AllSubnets subnets={subnets} />)
+  render(<AllSubnets subnets={subnets} opened />)
 
   expect(names()).toEqual(['gamma', 'Delta', 'beta', 'Alpha'])
   sortBy('Pool TAO')
@@ -37,14 +39,14 @@ test('starts with the largest pool, and a blank is last in both directions', () 
 })
 
 test('a name sorts from A, in any case', () => {
-  render(<AllSubnets subnets={subnets} />)
+  render(<AllSubnets subnets={subnets} opened />)
 
   sortBy('Subnet')
   expect(names()).toEqual(['Alpha', 'beta', 'Delta', 'gamma'])
 })
 
 test('every figure of every group sorts', () => {
-  render(<AllSubnets subnets={subnets} />)
+  render(<AllSubnets subnets={subnets} opened />)
 
   for (const group of ['Price', 'Flow']) {
     fireEvent.click(screen.getByRole('radio', { name: group }))
@@ -56,7 +58,7 @@ test('every figure of every group sorts', () => {
 })
 
 test('another group keeps the name, chart, price and 7d, and the sort', () => {
-  render(<AllSubnets subnets={subnets} />)
+  render(<AllSubnets subnets={subnets} opened />)
 
   fireEvent.click(screen.getByRole('radio', { name: 'Flow' }))
   expect(headers().join('|')).toBe('Subnet|30 days|Price|Flow|Alpha price, TAOPrice|7d change7d|Net flow 7dFlow 7d')
@@ -65,23 +67,27 @@ test('another group keeps the name, chart, price and 7d, and the sort', () => {
 })
 
 test('the group and the sort are in the address, so Back returns to them', () => {
-  const { unmount } = render(<AllSubnets subnets={subnets} />)
+  const { unmount } = render(<AllSubnets subnets={subnets} opened />)
   fireEvent.click(screen.getByRole('radio', { name: 'Flow' }))
   sortBy('Net flow 7d')
   expect(location.search).toBe('?view=all&group=Flow&sort=-net_flow_7d')
 
   unmount()
-  render(<AllSubnets subnets={subnets} />)
+  render(<AllSubnets subnets={subnets} opened />)
   expect(names()).toEqual(['beta', 'Delta', 'Alpha', 'gamma'])
 })
 
 test('a group with no figures in the pass is not shown', () => {
   history.replaceState(null, '', '/?view=all&group=Flow&sort=nonsense')
   const older = subnets.map(({ figures, ...rest }) => ({ ...rest, figures: { ...figures, net_flow_7d: undefined } }))
-  render(<AllSubnets subnets={older} />)
+  render(<AllSubnets subnets={older} opened />)
 
   expect(screen.queryByRole('radio', { name: 'Flow' })).toBeNull()
   expect(names()).toEqual(['gamma', 'Delta', 'beta', 'Alpha'])
+
+  cleanup()
+  render(<SubnetView pass={{ subnets: older }} netuid={1} opened={false} />)
+  expect(screen.queryByRole('heading', { name: 'Flow' })).toBeNull()
 })
 
 test('a declared figure shows in the Subnet view too', () => {

@@ -39,7 +39,7 @@ export default function App() {
     <>
       <Band pass={pass} now={now} />
       {page.view === 'screener' && <MarketMap subnets={subnets} />}
-      {page.view === 'all' && <AllSubnets subnets={subnets} />}
+      {page.view === 'all' && <AllSubnets subnets={subnets} opened={opened} />}
       {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} />}
     </>
   )

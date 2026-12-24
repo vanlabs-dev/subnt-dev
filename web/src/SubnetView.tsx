@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Choice } from './Choice.tsx'
-import { COLUMNS, GROUPS } from './columns.ts'
+import { COLUMNS, groupsIn } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { price, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
-import { Link } from './Link.tsx'
 import { place, quadrantOf } from './market.ts'
 import type { Pass, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
 import './SubnetView.css'
-import { backUrl } from './url.ts'
+import { backUrl, goBack } from './url.ts'
 
 const DAY_MS = 24 * 60 * 60_000
 const PERIODS = {
@@ -30,9 +29,9 @@ export function SubnetView({ pass, netuid, opened }: Props) {
   const subnet = pass.subnets?.find((candidate) => candidate.netuid === netuid)
   return (
     <main className="subnet">
-      <Link ref={back} className="quiet" href={backUrl()}>
+      <a ref={back} className="quiet" href={backUrl()} onClick={goBack}>
         ← Back
-      </Link>
+      </a>
       {subnet ? (
         <Details key={`${netuid}-${subnet.registered_at}`} subnet={subnet} pass={pass} />
       ) : (
@@ -108,7 +107,7 @@ function Details({ subnet, pass }: { subnet: Subnet; pass: Pass }) {
           </dd>
         </div>
       </dl>
-      {GROUPS.map((group) => (
+      {groupsIn(pass.subnets ?? []).map((group) => (
         <section key={group}>
           <h3>{group}</h3>
           <dl>

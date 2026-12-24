@@ -45,7 +45,9 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > [!NOTE]
 > **Works today:** the collector, its history and gap filling, and a page with the **Network band** and a table of every subnet: price, pool, 7d and 30d change, change against the median, and 90d drawdown. Both containers build. Nothing is deployed from this repo yet.
 >
-> **Next:** the **Market map**, the **Subnet view** and **All subnets**. Then leverage, flow and owner figures, **Red signals** and **Turning points**, the upgrade check, and the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> **Also built:** the **Market map**, the **Subnet view** and **All subnets**.
+>
+> **Next:** leverage, flow and owner figures, **Red signals** and **Turning points**, the upgrade check, and the public site. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 

@@ -1,6 +1,6 @@
 // A pass JSON goes in, the rendered page comes out. The figures expected here were decoded by
 // hand from the chain bytes in collector/tests/fixtures/spec-602.json.gz.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import Ajv from 'ajv/dist/2020'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import schema from '../../collector/src/collector/pass.schema.json'
@@ -341,7 +341,7 @@ test('opening a mark moves the focus to Back, which leads to where the viewer wa
   const back = screen.getByRole('link', { name: /Back/ })
   expect(document.activeElement).toBe(back)
   fireEvent.click(back)
-  expect(location.pathname + location.search).toBe('/?up=price')
+  await waitFor(() => expect(location.pathname + location.search).toBe('/?up=price'))
   expect(await mark('Chutes')).toBeTruthy()
 
   // The browser's own back is not a link in the app.
