@@ -52,10 +52,11 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.
 > - **Net flow** over 7 and 30 days, **Flow rank** and **Gate multiplier**. Net flow 30d starts on 2027-01-14.
 > - What could push a price down or end a subnet: **Sell supply**, **Chain buys**, locked alpha and its 30d unlock, **Prune rank** and **Immune**. The Subnet view also has buy and sell **Depth**.
+> - The owner's hold on its subnet: **Owner exit drop** and **Owner locked share**, with its free and locked alpha, its **Lock** and its total over time on the Subnet view.
 >
 > Both containers build. Nothing is deployed from this repo yet.
 >
-> **Next:** owner figures, **Red signals**, **Turning points** and the **Change list**, the upgrade check, and the public site. The app already has empty tabs for the signals and the changes. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> **Next:** flags, **Red signals**, **Turning points** and the **Change list**, the upgrade check, and the public site. The app already has empty tabs for the signals and the changes. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 
@@ -181,7 +182,7 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of both scripts ([AD
 1. Declare its chain reads in `collector/src/collector/registry.py`.
 2. Record a new fixture from `collector/`: `uv run record-fixture tests/fixtures/spec-<spec>.json.gz`. For a block older than about 256 blocks, add `--block <n> --endpoint wss://archive.chain.opentensor.ai:443`.
    - Set `since` when an older spec lacks the item, `live_only` when a stored pass from the past has no use for it, and `can_be_unset` when the chain has no key for a value until someone sets it.
-3. Write its formula in `leverage.py`, `flow.py` or `pressure.py`, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`.
+3. Write its formula in `leverage.py`, `flow.py`, `pressure.py` or `owner.py`, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`. One with a chart goes in `CHARTED` too, in `series` in the schema, and in `SubnetView.tsx`.
    - A figure that looks back over stored passes goes in `windows.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
 4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.

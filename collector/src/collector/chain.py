@@ -34,8 +34,13 @@ CALL_SECONDS = 1.0
 # large batches after a few.
 BATCH = 4
 
+# Owners in one call of an `owner_view`.
+OWNERS = 40
+
 # Keys in one page of a map.
 PAGE = 1000
+
+NOTHING_HELD = {"total": 0, "locked": 0, "available": 0}
 
 Request = tuple[str, list]
 
@@ -57,13 +62,22 @@ async def read_block(connection: SubstrateConnection, block_hash: str, live: boo
         {
             name: (read, _fetch(codec, read, block_hash))
             for name, read in left.items()
-            if read.kind != "subnet_view"
+            if read.kind not in ("subnet_view", "owner_view")
         },
     )
     # The netuids are known now. A pass with no list of them fails, whatever these hold.
     added = results["added"]
     netuids = (
         [] if isinstance(added, ReadFailure) else [n for n, is_added in added.items() if is_added]
+    )
+    owners = results["owners"]
+    results |= await _read_all(
+        connection,
+        {
+            name: (read, _fetch_owned(codec, read, block_hash, owners))
+            for name, read in left.items()
+            if read.kind == "owner_view"
+        },
     )
     by_subnet = {name: read for name, read in left.items() if read.kind == "subnet_view"}
     # Each subnet is a read of its own, so one that fails leaves the others alone.
@@ -107,6 +121,38 @@ def _fetch(codec: RuntimeCodec, read: Read, block_hash: str, *params: int) -> Fe
         if len(keys) < PAGE:
             return read.parse(rows)
         start = keys[-1]
+
+
+def _fetch_owned(
+    codec: RuntimeCodec, read: Read, block_hash: str, owners: dict[int, str] | ReadFailure
+) -> Fetch:
+    """What each owner has on its own subnet, by netuid. The chain leaves out one with nothing."""
+    if isinstance(owners, ReadFailure):
+        raise LookupError("the owners were not read")
+    name = f"{read.container}_{read.item}"
+    netuids = sorted(owners)
+    parts = [netuids[at : at + OWNERS] for at in range(0, len(netuids), OWNERS)]
+    asked = [[list(dict.fromkeys(owners[n] for n in part)), part] for part in parts]
+    answers = yield [
+        (
+            "state_call",
+            [
+                name,
+                encode_runtime_api_params(codec, read.container, read.item, params),
+                block_hash,
+            ],
+        )
+        for params in asked
+    ]
+    held = {}
+    for part, answer in zip(parts, answers, strict=True):
+        raw = bytes.fromhex(answer.removeprefix("0x"))
+        by_owner = decode_runtime_api_result(codec, read.container, read.item, raw)
+        # The text of a KeyError would be a coldkey, and it would reach the log.
+        if any(owners[n] not in by_owner for n in part):
+            raise LookupError("the answer lacks an owner")
+        held |= {n: by_owner[owners[n]].get(n, NOTHING_HELD) for n in part}
+    return read.parse(held)
 
 
 async def _read_all(

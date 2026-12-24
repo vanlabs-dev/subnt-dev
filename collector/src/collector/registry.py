@@ -9,8 +9,9 @@ from collector import leverage, pressure
 
 @dataclass(frozen=True)
 class Read:
-    # A `subnet_view` is a view that takes a netuid, so it costs one call for each subnet.
-    kind: Literal["value", "map", "view", "subnet_view"]
+    # A `subnet_view` is a view that takes a netuid, so it costs one call for each subnet. An
+    # `owner_view` takes the coldkeys of subnet owners and gives what each has on its own subnet.
+    kind: Literal["value", "map", "view", "subnet_view", "owner_view"]
     # Pallet and storage item, or runtime API and method.
     container: str
     item: str
@@ -121,6 +122,11 @@ READS: dict[str, Read] = {
     "alpha_out": Read("map", "SubtensorModule", "SubnetAlphaOut", live_only=True),
     "protocol_alpha": Read("map", "SubtensorModule", "SubnetProtocolAlpha", live_only=True),
     "alpha_burned": Read("map", "AlphaAssets", "AlphaBurned", live_only=True),
+    # The owners' coldkeys are used to read the two below, and are never stored or shown.
+    "owners": Read("map", "SubtensorModule", "SubnetOwner"),
+    "owner_stake": Read("owner_view", "StakeInfoRuntimeApi", "get_stake_availability_for_coldkeys"),
+    # By coldkey and netuid.
+    "lock_decays": Read("map", "SubtensorModule", "DecayingLock", live_only=True),
     "short_params": Read("view", "LendingRuntimeApi", "params", live_only=True),
     "long_params": Read("view", "LendingRuntimeApi", "long_params", live_only=True),
     # How the next short is funded, `Lift` or `Mint`. The view of the short cap depends on it.

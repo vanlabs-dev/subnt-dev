@@ -8,14 +8,14 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from collector.files import utc_stamp
-from collector.model import INPUTS, PRECEDENCE, RAO, READ_FIGURES, Figure, Pass, Subnet
+from collector.model import CHARTED, INPUTS, PRECEDENCE, RAO, Figure, Pass, Subnet
 from collector.windows import History
 
 VERSION = 1
 FRESH_SECONDS = 60 * 60
 
 # The chain holds these as integers, times 10^9.
-SCALED = (*READ_FIGURES, "tao_usd")
+SCALED = (*CHARTED, "tao_usd")
 
 SCHEMA = json.loads(files("collector").joinpath("pass.schema.json").read_text())
 
@@ -46,7 +46,7 @@ def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str
                 "name": subnet.name,
                 "figures": _figures(subnet.figures),
                 "series": {
-                    step: {name: _series(history, step, name, subnet) for name in READ_FIGURES}
+                    step: {name: _series(history, step, name, subnet) for name in CHARTED}
                     for step in history.slots
                 },
             }

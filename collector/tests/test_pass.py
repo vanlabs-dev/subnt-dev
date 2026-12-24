@@ -232,7 +232,7 @@ def test_undeclared_reads_are_caught(chain):
             for read in (
                 connection.query("SubtensorModule", "TotalNetworks", [], head),
                 connection.query_map("SubtensorModule", "SubnetAlphaInEmission", [], head),
-                connection.query_batch("SubtensorModule", "SubnetOwner", [[1]], head),
+                connection.query_batch("SubtensorModule", "SubnetOwnerHotkey", [[1]], head),
                 connection.runtime_call("SwapRuntimeApi", "current_alpha_price", [1], head),
             ):
                 with pytest.raises(SubstrateRequestException):
@@ -245,7 +245,7 @@ def test_undeclared_reads_are_caught(chain):
     assert [read[:66] for read in caught] == [
         prefix("SubtensorModule", "TotalNetworks"),
         prefix("SubtensorModule", "SubnetAlphaInEmission"),
-        prefix("SubtensorModule", "SubnetOwner"),
+        prefix("SubtensorModule", "SubnetOwnerHotkey"),
         "SwapRuntimeApi_current_alpha_price",
     ]
 

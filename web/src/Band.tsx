@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import './Band.css'
-import { ago, direction, dollars, plain, show, signed, utcMinute, whole } from './format.ts'
+import { ago, direction, dollars, onOff, plain, show, signed, utcMinute, whole } from './format.ts'
 import { Link } from './Link.tsx'
 import type { Figure, Pass } from './pass.ts'
 import { viewUrl } from './url.ts'
@@ -43,7 +43,7 @@ export function Band({ pass, now, phone = false }: Props) {
             on?.value != null && (
               <span key={gate}>
                 <small>{gate} </small>
-                {onOff(on)}{' '}
+                {show(on, onOff)}{' '}
               </span>
             ),
         )}
@@ -112,13 +112,11 @@ function Cell({ label, figure, className = '', children }: CellProps) {
   )
 }
 
-const onOff = ({ value }: Figure) => (value ? 'on' : 'off')
-
 /** A Lending cap and its switch. */
 const CapCell = ({ label, cap, on }: { label: string; cap?: Figure; on?: Figure }) => (
   <Cell label={label} figure={doubtful(cap, on)}>
     {cap?.value != null && `${show(cap, plain)}%`}
-    {on?.value != null && <small> {onOff(on)}</small>}
+    {on?.value != null && <small> {show(on, onOff)}</small>}
   </Cell>
 )
 

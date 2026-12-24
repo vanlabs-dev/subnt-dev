@@ -11,7 +11,7 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
-from collector import document, events, flow, leverage, pressure, store, windows
+from collector import document, events, flow, leverage, owner, pressure, store, windows
 from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
 from collector.files import replace_file
 from collector.model import (
@@ -178,9 +178,9 @@ def _name(readings: Readings, netuid: int) -> str | None:
 
 def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:
     """The figures that come from this block alone. windows.py adds the others."""
-    formulas = leverage.FORMULAS | flow.FORMULAS | pressure.FORMULAS
+    formulas = leverage.FORMULAS | flow.FORMULAS | pressure.FORMULAS | owner.FORMULAS
     if origin == "live":
-        formulas |= leverage.LIVE_FORMULAS | pressure.LIVE_FORMULAS
+        formulas |= leverage.LIVE_FORMULAS | pressure.LIVE_FORMULAS | owner.LIVE_FORMULAS
     return {name: _figure(lambda name=name: subnet[name]) for name in READ_FIGURES} | {
         name: _figure(lambda formula=formula: formula(subnet)) for name, formula in formulas.items()
     }

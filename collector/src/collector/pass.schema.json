@@ -156,6 +156,16 @@
             "immune",
             "locked",
             "unlock_30d",
+            "owner_exit_drop",
+            "owner_locked_share",
+            "owner_alpha",
+            "owner_free",
+            "owner_locked",
+            "owner_lock_perpetual",
+            "owner_auto_lock",
+            "owner_unlock_7d",
+            "owner_unlock_30d",
+            "owner_holds_long",
             "open_shorts",
             "short_cap_used",
             "long_cap_used",
@@ -245,6 +255,46 @@
               "description": "The alpha that decaying locks free in the next 30 days, in percent of the alpha in circulation.",
               "$ref": "#/$defs/figure"
             },
+            "owner_exit_drop": {
+              "description": "How far the price would fall if the owner sold all its Free alpha now, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_locked_share": {
+              "description": "The locked part of the alpha that the owner holds on its own subnet, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_alpha": {
+              "description": "All the alpha that the owner holds on its own subnet.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_free": {
+              "description": "The owner's Free alpha, in percent of the pool's alpha.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_locked": {
+              "description": "The owner's locked alpha, in percent of the pool's alpha.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_lock_perpetual": {
+              "description": "1 when the owner's lock never decays, 0 when it does. Blank when none of its alpha is locked.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_auto_lock": {
+              "description": "1 when the owner's cut of emission is locked as it is paid, else 0.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_unlock_7d": {
+              "description": "The alpha that the decay of the owner's lock frees in the next 7 days, in percent of the pool's alpha.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_unlock_30d": {
+              "description": "The alpha that the decay of the owner's lock frees in the next 30 days, in percent of the pool's alpha.",
+              "$ref": "#/$defs/figure"
+            },
+            "owner_holds_long": {
+              "description": "1 when the owner has a Buying long open on its own subnet, else 0.",
+              "$ref": "#/$defs/figure"
+            },
             "leverage_out": {
               "description": "How far the price would move if every Buying long closed, then every short bought back, in percent.",
               "$ref": "#/$defs/figure"
@@ -286,10 +336,11 @@
       "description": "One value for each time in `times`, to 5 digits. null where there is no reading.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["pool_tao", "alpha_price"],
+      "required": ["pool_tao", "alpha_price", "owner_alpha"],
       "properties": {
         "pool_tao": { "type": "array", "items": { "type": ["number", "null"] } },
-        "alpha_price": { "type": "array", "items": { "type": ["number", "null"] } }
+        "alpha_price": { "type": "array", "items": { "type": ["number", "null"] } },
+        "owner_alpha": { "type": "array", "items": { "type": ["number", "null"] } }
       }
     },
     "figure": {

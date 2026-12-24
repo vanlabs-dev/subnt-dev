@@ -14,7 +14,14 @@ export const percent: Format = (n) => (n === undefined ? '' : `${n.toFixed(1)}%`
 /** A percentage that is often far below 1. */
 export const finePercent: Format = (n) => (n === undefined ? '' : `${n.toFixed(2)}%`)
 
-export const yesNo: Format = (n) => (n === undefined ? '' : n ? 'Yes' : 'No')
+const either =
+  (yes: string, no: string): Format =>
+  (n) =>
+    n === undefined ? '' : n ? yes : no
+
+export const onOff = either('on', 'off')
+export const lockType = either('Perpetual', 'Decays')
+export const yesNo = either('Yes', 'No')
 
 export const share: Format = (n) => n?.toFixed(2) ?? ''
 
