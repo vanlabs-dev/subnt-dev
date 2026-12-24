@@ -3,7 +3,7 @@ import { PassTime } from './Band.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS, groupsIn } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
-import { FLAGS } from './flags.ts'
+import { flagsShown } from './flags.ts'
 import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
@@ -182,7 +182,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           </dd>
         </div>
       </dl>
-      {subnet.flags && <FlagList flags={subnet.flags} />}
+      {subnet.flags && <FlagList subnet={subnet} />}
       {groupsIn(COLUMNS, pass.subnets ?? []).map((group) => (
         <section key={group}>
           <h3>{group}</h3>
@@ -212,8 +212,9 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
 }
 
 /** The flags that apply, each with its rule, and any that could not be read. */
-function FlagList({ flags }: { flags: NonNullable<Subnet['flags']> }) {
-  const shown = FLAGS.filter(({ name }) => flags[name]?.value || flags[name]?.status === 'blank')
+function FlagList({ subnet }: { subnet: Subnet }) {
+  const { flags = {} } = subnet
+  const shown = flagsShown(subnet)
   return (
     <section>
       <h3>Flags</h3>

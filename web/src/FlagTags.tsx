@@ -1,26 +1,41 @@
-import { flagsOn, type Flag } from './flags.ts'
+import { GLYPHS } from './FigureValue.tsx'
+import { flagsShown, type Flag } from './flags.ts'
 import type { Subnet } from './pass.ts'
 import './FlagTags.css'
 
-const rules = (flags: Flag[]) => flags.map(({ label, rule }) => `${label}: ${rule}`).join('\n')
-
-/** A subnet's flags in a few words: the owner's in one grey tag, then the others, which are cut first. */
+/**
+ * A subnet's flags in a few words: the owner's in one grey tag, then the others, which are cut first.
+ * A flag that could not be read is a grey word with a mark.
+ */
 export function FlagTags({ subnet }: { subnet: Subnet }) {
-  const flags = flagsOn(subnet)
-  const owner = flags.filter(({ kind }) => kind === 'owner')
-  const others = flags.filter(({ kind }) => kind !== 'owner')
+  const flags = flagsShown(subnet)
+  const applies = ({ name }: Flag) => Boolean(subnet.flags?.[name]?.value)
+  const owner = flags.filter((flag) => flag.kind === 'owner' && applies(flag))
+  const others = flags.filter((flag) => !owner.includes(flag))
+
+  const mark = ({ name }: Flag) => {
+    const status = subnet.flags?.[name]?.status ?? 'ok'
+    return status === 'ok' ? '' : ` ${GLYPHS[status] ?? '?'}`
+  }
+  const rules = (shown: Flag[]) =>
+    shown
+      .map(({ name, label, rule }) => [`${label}: ${rule}`, subnet.flags?.[name]?.reason].filter(Boolean).join('. '))
+      .join('\n')
+
   return (
     <>
       {owner.length > 0 && (
         <span className="owner-tag" title={rules(owner)}>
           {owner.length === 1 ? owner[0].short : `Owner ×${owner.length}`}
+          {owner.map(mark).find(Boolean)}
         </span>
       )}
       {others.length > 0 && (
         <span className="flag-words" title={rules(others)}>
-          {others.map(({ name, short, kind }) => (
-            <span key={name} className={kind}>
-              {short}
+          {others.map((flag) => (
+            <span key={flag.name} className={applies(flag) ? flag.kind : undefined}>
+              {flag.short}
+              {mark(flag)}
             </span>
           ))}
         </span>

@@ -40,6 +40,20 @@ test('a flag of 0 does not show, and an older pass JSON has none', () => {
   expect(container.textContent).toBe('')
 })
 
+test('a stale flag and one that could not be read are marked', () => {
+  const flags = {
+    contested: { value: 1, status: 'stale', reason: 'Old.' },
+    owner_share_high: { value: null, status: 'blank', reason: 'No answer.' },
+    owner_free_alpha_high: { value: 1, status: 'ok' },
+  }
+  render(<FlagTags subnet={{ netuid: 4, flags }} />)
+
+  expect(screen.getByText('Owner free alpha').className).toBe('owner-tag')
+  expect(screen.getByText('Owner share ?').className).toBe('')
+  expect(screen.getByText('Contested ◷').className).toBe('red')
+  expect(screen.getByText('Contested ◷').parentElement?.title).toContain('No answer.')
+})
+
 test('the Subnet view gives each flag with its rule, and says which could not be read', () => {
   const targon = withFlags('contested')
   const flags = { ...targon.flags, emission_off: { value: null, status: 'blank', reason: 'No answer.' } }

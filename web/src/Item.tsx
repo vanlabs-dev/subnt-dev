@@ -11,10 +11,10 @@ import './Item.css'
 
 /** The mouse came to an item, or left it. */
 export type Pointing = { onPoint?: (netuid?: number) => void; onLeave?: (netuid?: number) => void }
-type Props = Pointing & { subnet: Subnet; axis: UpAxis; column: Column; caption?: string; hasFlags?: boolean }
+type Props = Pointing & { subnet: Subnet; axis: UpAxis; column: Column; caption?: string; showFlags?: boolean }
 
 /** One subnet in a list, with one of its figures. */
-export function Item({ subnet, axis, column, caption, hasFlags, onPoint, onLeave }: Props) {
+export function Item({ subnet, axis, column, caption, showFlags, onPoint, onLeave }: Props) {
   const { netuid, name, figures, series } = subnet
   const [placed] = place([subnet], axis)
   // The mouse does not leave an item that goes from under it.
@@ -31,7 +31,7 @@ export function Item({ subnet, axis, column, caption, hasFlags, onPoint, onLeave
         <small>
           SN{netuid} · {placed ? quadrantOf(placed) : 'No quadrant'}
         </small>
-        {hasFlags && (
+        {showFlags && (
           <span className="flagged">
             <FlagTags subnet={subnet} />
           </span>

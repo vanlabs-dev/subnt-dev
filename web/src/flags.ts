@@ -14,7 +14,7 @@ export const FLAGS: Flag[] = [
     kind: 'owner',
   },
   { name: 'gamma_diverted', label: 'Gamma diverted', short: 'Gamma diverted', rule: "Part of the emission buys other subnets' gamma", kind: 'red' },
-  { name: 'emission_burn_high', label: 'Emission burn high', short: 'Burn high', rule: 'Over half of the emission is burned or recycled', kind: 'red' },
+  { name: 'emission_burn_high', label: 'Emission burn high', short: 'Burn high', rule: 'Over half of the emission is burned or recycled, miner burn included', kind: 'red' },
   { name: 'emission_off', label: 'Emission off', short: 'Emission off', rule: 'The subnet gets no TAO emission', kind: 'red' },
   { name: 'transfers_off', label: 'Transfers off', short: 'Transfers off', rule: 'Holders cannot transfer the alpha', kind: 'red' },
   { name: 'contested', label: 'Contested', short: 'Contested', rule: "The hotkey with the most conviction is not the owner's", kind: 'red' },
@@ -23,4 +23,6 @@ export const FLAGS: Flag[] = [
   { name: 'new_subnet', label: 'New subnet', short: 'New', rule: 'Registered under 90 days ago' },
 ]
 
-export const flagsOn = ({ flags }: Subnet) => FLAGS.filter(({ name }) => flags?.[name]?.value)
+/** The flags that apply, and any that could not be read. */
+export const flagsShown = ({ flags }: Subnet) =>
+  FLAGS.filter(({ name }) => flags?.[name]?.value || flags?.[name]?.status === 'blank')

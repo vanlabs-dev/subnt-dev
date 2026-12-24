@@ -1,6 +1,7 @@
 """The published flags of a subnet. Each says yes or no, from the chain alone.
 
-The rules are those of the v1 spec, https://github.com/vanlabs-dev/subnt-dev/issues/39.
+The rules are those of the v1 spec, https://github.com/vanlabs-dev/subnt-dev/issues/39. The spec
+gives no age for a new subnet, so `NEW_DAYS` is that of the prototype.
 """
 
 from collections.abc import Callable
@@ -58,7 +59,7 @@ def _contested(subnet: SubnetReadings) -> bool:
     return coldkeys[king] != subnet["owners"]
 
 
-# A switch with no key in the chain is on.
+# A switch with no key in the chain is on: that is the runtime's own default for each.
 FLAGS: dict[str, Callable[[SubnetReadings], bool]] = {
     "owner_share_high": _owner_share_high,
     "owner_free_alpha_high": _owner_free_alpha_high,
