@@ -1,7 +1,7 @@
 // The post view, on a phone and on wider screens.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { MAP, open } from './open.ts'
+import { open } from './open.ts'
 
 const post = (page: Page) => page.getByRole('dialog', { name: 'Post view' })
 const share = (page: Page) => page.getByRole('button', { name: 'Share' }).click()
@@ -13,7 +13,8 @@ test('post view of the map', async ({ page, isMobile }) => {
   await share(page)
   await expect(post(page).getByText('subnt.dev')).toBeInViewport({ ratio: 1 })
   await expect(post(page).locator('.watched')).toHaveCount(0)
-  await expect(page).toHaveScreenshot('post-map.png', MAP)
+  // As MAP in open.ts. Here more rings cross two tiles: up to 75 pixels in 75 runs.
+  await expect(page).toHaveScreenshot('post-map.png', { maxDiffPixels: 100 })
 })
 
 test('post view of each quadrant', async ({ page, isMobile }) => {
