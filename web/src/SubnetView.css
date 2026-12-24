@@ -83,6 +83,11 @@
   left: calc(100% + 6px);
 }
 
+/* This value starts further right, and a phone has less room there. */
+.subnet h4 .note {
+  max-width: 180px;
+}
+
 .subnet dl {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
