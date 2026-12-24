@@ -80,7 +80,7 @@ flowchart LR
   json --> site["Public site<br/>Cloudflare R2 and Vercel"]
   json --> edge["Edge<br/>private tailnet"]
   store --> edge
-  edge -.-> grokbot["Grokbot<br/>three Routines"]
+  grokbot["Grokbot<br/>three Routines"] -.-> edge
 ```
 
 | Path | Content |
