@@ -49,10 +49,11 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - The **Screener**: the **Market map** under the **Network band**, beside search and your **Watchlist**.
 > - A **Subnet view** for each subnet, **All subnets** as a table, and a phone layout.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
+> - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.
 >
 > Both containers build. Nothing is deployed from this repo yet.
 >
-> **Next:** leverage, flow and owner figures, **Red signals**, **Turning points** and the **Change list**, the upgrade check, and the public site. The app already has empty tabs for the signals and the changes, and two map axes that wait for data. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> **Next:** flow and owner figures, **Red signals**, **Turning points** and the **Change list**, the upgrade check, and the public site. The app already has empty tabs for the signals and the changes, and one map axis that waits for data. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 

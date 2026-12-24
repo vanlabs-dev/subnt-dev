@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Choice } from './Choice.tsx'
-import { COLUMNS } from './columns.ts'
+import { TABLE_COLUMNS } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { Link } from './Link.tsx'
 import type { FigureName, Subnet } from './pass.ts'
@@ -12,7 +12,7 @@ import { useGroupAndSort } from './useGroupAndSort.ts'
 import './AllSubnets.css'
 
 // These stay in every group.
-const KEPT = COLUMNS.filter(({ name }) => name === 'alpha_price' || name === 'change_7d')
+const KEPT = TABLE_COLUMNS.filter(({ name }) => name === 'alpha_price' || name === 'change_7d')
 
 // How far the table was scrolled when the viewer left it.
 let leftAt = 0
@@ -36,7 +36,7 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
   const { groups, group, own, sort, pickGroup, pickSort } = useGroupAndSort(subnets)
   const kept = KEPT.some((column) => own.includes(column)) ? [] : KEPT
   const columns = [...kept, ...own]
-  const sorted = COLUMNS.find(({ name }) => name === sort.by)
+  const sorted = TABLE_COLUMNS.find(({ name }) => name === sort.by)
   // A name reads best from A, a figure from its largest.
   const sortBy = (by: Sort['by']) => pickSort({ by, down: sort.by === by ? !sort.down : by !== 'name' })
   const direction = sort.down ? 'descending' : 'ascending'

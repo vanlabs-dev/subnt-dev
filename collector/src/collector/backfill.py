@@ -16,20 +16,15 @@ from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
 from collector import events, store
-from collector.chain import ENDPOINTS, read_block
+from collector.chain import ARCHIVES, paced, read_block
 from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble
 from collector.model import DAY_MS, HOUR_MS
 from collector.windows import DRAWDOWN_DAYS
 
 log = logging.getLogger(__name__)
 
-ARCHIVES = ENDPOINTS[1:]
-
 HOURLY_DAYS = 30
 DAILY_DAYS = DRAWDOWN_DAYS
-
-# The archives ask for about one call a second.
-CALL_SECONDS = 1.0
 
 # A slot this new is left to its live pass, which can still be running.
 SETTLED_MS = 10 * 60 * 1000
@@ -106,7 +101,7 @@ async def _try_archives(db, commit, slots, until, beat, now, connect_factory) ->
             async with (
                 asyncio.timeout(ENDPOINT_SECONDS) as limit,
                 SubstrateConnection(
-                    endpoint, connect_factory=_paced(connect_factory or _default_connect)
+                    endpoint, connect_factory=paced(connect_factory or _default_connect)
                 ) as connection,
             ):
 
@@ -165,7 +160,7 @@ async def _fill_slot(connection, db, commit, slot, block) -> None:
             store.fill_slot(db, slot, block.number)
         return
     try:
-        taken = assemble(await read_block(connection, block.hash), commit, "backfilled")
+        taken = assemble(await read_block(connection, block.hash, live=False), commit, "backfilled")
     except PassFailed as error:
         # Another archive would hold the same state, so the slot waits for the next run.
         log.warning("no pass at block %d: %s", block.number, error)
@@ -259,25 +254,3 @@ async def _block(connection, number: int) -> Block:
     if time is None:
         raise LookupError(f"block {number} has no time")
     return Block(number, block_hash, int.from_bytes(bytes.fromhex(time[2:]), "little"))
-
-
-def _paced(connect_factory):
-    """Dial connections that send at most one call, or one batch, every CALL_SECONDS."""
-
-    async def connect(url: str) -> "_PacedSocket":
-        return _PacedSocket(await connect_factory(url))
-
-    return connect
-
-
-class _PacedSocket:
-    def __init__(self, socket) -> None:
-        self._socket = socket
-        self._next = 0.0
-        self.recv, self.close = socket.recv, socket.close
-
-    async def send(self, message: str) -> None:
-        clock = asyncio.get_running_loop().time
-        await asyncio.sleep(self._next - clock())
-        self._next = clock() + CALL_SECONDS
-        await self._socket.send(message)

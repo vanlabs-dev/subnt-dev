@@ -18,7 +18,8 @@ from bittensor._transport import SubstrateConnection
 from websockets.asyncio.client import connect
 
 from collector import events
-from collector.chain import Readings, read_block
+from collector.chain import read_block
+from collector.readings import Readings
 
 
 def _key(method: str, params: list) -> str:
@@ -128,7 +129,7 @@ async def _read_all(endpoint: str, block: int | None, connect_factory) -> Readin
             block_hash = await connection.get_chain_finalised_head()
         else:
             block_hash = await connection.get_block_hash(block)
-        readings = await read_block(connection, block_hash)
+        readings = await read_block(connection, block_hash, live=True)
         async for _ in events.read(connection, range(readings.block, readings.block + 1)):
             pass
         return readings

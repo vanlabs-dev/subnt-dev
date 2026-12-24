@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import './Band.css'
-import { ago, direction, dollars, show, signed, utcMinute, whole } from './format.ts'
+import { ago, direction, dollars, plain, show, signed, utcMinute, whole } from './format.ts'
 import { Link } from './Link.tsx'
 import type { Figure, Pass } from './pass.ts'
 import { viewUrl } from './url.ts'
@@ -12,7 +12,8 @@ type Props = { pass: Pass; now: number; phone?: boolean }
 /** The Network band. A cell with no value stays, blank. On a phone its title stays in view, with search and the Watchlist. */
 export function Band({ pass, now, phone = false }: Props) {
   const { block, time, spec } = pass.pass ?? {}
-  const { tao_usd, median_change_7d, subnet_limit } = pass.network ?? {}
+  const network = pass.network ?? {}
+  const { tao_usd, median_change_7d, subnet_limit, long_rate } = network
   const count = pass.subnets?.length
   const limit = subnet_limit?.value
   const title = (
@@ -32,6 +33,16 @@ export function Band({ pass, now, phone = false }: Props) {
       </Cell>
       <Cell label="Median 7d change" figure={median_change_7d}>
         <span className={direction(median_change_7d?.value)}>{show(median_change_7d, signed)}</span>
+      </Cell>
+      <CapCell label="Short cap" cap={network.short_cap} on={network.shorts_on} />
+      <CapCell label="Long cap" cap={network.long_cap} on={network.buying_longs_on} />
+      <TermCell short={network.short_term} long={network.long_term} />
+      <Cell label="Long rate" figure={long_rate}>
+        {long_rate?.value != null && (
+          <>
+            {show(long_rate, plain)}%<small> a year</small>
+          </>
+        )}
       </Cell>
       <Cell label="Subnets" figure={subnet_limit} className="subnets">
         {count}
@@ -83,6 +94,32 @@ function Cell({ label, figure, className = '', children }: CellProps) {
     </div>
   )
 }
+
+/** A Lending cap and its switch. */
+const CapCell = ({ label, cap, on }: { label: string; cap?: Figure; on?: Figure }) => (
+  <Cell label={label} figure={cap}>
+    {cap?.value != null && `${show(cap, plain)}%`}
+    {on?.value != null && <small> {on.value ? 'on' : 'off'}</small>}
+  </Cell>
+)
+
+/** The Lending term, in days. The chain sets one for each side. */
+const TermCell = ({ short, long }: { short?: Figure; long?: Figure }) => (
+  <Cell label="Lending term" figure={long}>
+    {long?.value != null && (
+      <>
+        {short?.value != null && short.value !== long.value && (
+          <>
+            {show(short, plain)}
+            <small> short </small>
+          </>
+        )}
+        {show(long, plain)}
+        <small> {short?.value === long.value ? 'days' : 'long, days'}</small>
+      </>
+    )}
+  </Cell>
+)
 
 /** The time of the pass, and Late when it is old. Every page shows it. */
 export function PassTime({ time, now }: { time: string; now: number }) {

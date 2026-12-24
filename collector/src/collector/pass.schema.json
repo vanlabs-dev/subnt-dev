@@ -44,7 +44,18 @@
       "description": "The figures of the whole network, for the Network band.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["tao_usd", "subnet_limit", "median_change_7d"],
+      "required": [
+        "tao_usd",
+        "subnet_limit",
+        "median_change_7d",
+        "short_cap",
+        "shorts_on",
+        "short_term",
+        "long_cap",
+        "buying_longs_on",
+        "long_term",
+        "long_rate"
+      ],
       "properties": {
         "tao_usd": { "description": "US dollars per TAO.", "$ref": "#/$defs/figure" },
         "subnet_limit": {
@@ -53,6 +64,34 @@
         },
         "median_change_7d": {
           "description": "The median change_7d of all subnets, in percent.",
+          "$ref": "#/$defs/figure"
+        },
+        "short_cap": {
+          "description": "The most TAO shorts may take from a pool, in percent of it.",
+          "$ref": "#/$defs/figure"
+        },
+        "shorts_on": {
+          "description": "1 when shorts may open, else 0.",
+          "$ref": "#/$defs/figure"
+        },
+        "short_term": {
+          "description": "The longest a short may stay open, in days.",
+          "$ref": "#/$defs/figure"
+        },
+        "long_cap": {
+          "description": "The most TAO longs may lift from a pool, in percent of it.",
+          "$ref": "#/$defs/figure"
+        },
+        "buying_longs_on": {
+          "description": "1 when Buying longs may open, else 0.",
+          "$ref": "#/$defs/figure"
+        },
+        "long_term": {
+          "description": "The longest a long may stay open, in days.",
+          "$ref": "#/$defs/figure"
+        },
+        "long_rate": {
+          "description": "What a long pays, in percent a year. A subnet can charge more, up to the chain's rate cap.",
           "$ref": "#/$defs/figure"
         }
       }
@@ -89,7 +128,17 @@
             "change_7d",
             "change_30d",
             "against_median_7d",
-            "drawdown_90d"
+            "drawdown_90d",
+            "change_7d_longs_out",
+            "change_30d_longs_out",
+            "long_held_premium",
+            "short_held_discount",
+            "leverage_out",
+            "open_shorts",
+            "short_cap_used",
+            "long_cap_used",
+            "short_rate",
+            "top_long_holder"
           ],
           "properties": {
             "pool_tao": { "description": "TAO in the pool.", "$ref": "#/$defs/figure" },
@@ -108,6 +157,46 @@
             },
             "drawdown_90d": {
               "description": "How far the price is below its highest daily price of the last 90 days, in percent. 0 at the high.",
+              "$ref": "#/$defs/figure"
+            },
+            "change_7d_longs_out": {
+              "description": "Change of the Longs-out price over 7 days, in percent. The longs are taken out at both ends.",
+              "$ref": "#/$defs/figure"
+            },
+            "change_30d_longs_out": {
+              "description": "Change of the Longs-out price over 30 days, in percent. The longs are taken out at both ends.",
+              "$ref": "#/$defs/figure"
+            },
+            "long_held_premium": {
+              "description": "The part of the price that open Buying longs hold up, in percent of the price.",
+              "$ref": "#/$defs/figure"
+            },
+            "short_held_discount": {
+              "description": "How far the price would rise if every open short bought back now, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "leverage_out": {
+              "description": "How far the price would move if every Buying long closed, then every short bought back, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "open_shorts": {
+              "description": "The TAO that open shorts took out of the pool, in percent of it.",
+              "$ref": "#/$defs/figure"
+            },
+            "short_cap_used": {
+              "description": "How much of the short Lending cap is taken, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "long_cap_used": {
+              "description": "How much of the long Lending cap is taken, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "short_rate": {
+              "description": "What a short pays, in percent a year.",
+              "$ref": "#/$defs/figure"
+            },
+            "top_long_holder": {
+              "description": "The share of the lifted TAO of all Buying longs that the largest single holder has, in percent.",
               "$ref": "#/$defs/figure"
             }
           }

@@ -11,7 +11,7 @@ from contextlib import closing
 import pytest
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.errors import SubstrateRequestException
-from conftest import prefix, subnet, undeclared
+from conftest import answer_to, prefix, storage, subnet, undeclared
 
 from collector.collect import PassFailed
 from collector.wire import Replay
@@ -40,6 +40,13 @@ def test_pass_json_carries_the_network_figures(collect):
     assert collect.run()["network"] == {
         "tao_usd": {"value": 167.135366083, "status": "ok"},
         "subnet_limit": {"value": 160, "status": "ok"},
+        "short_cap": {"value": 20, "status": "ok"},
+        "shorts_on": {"value": 1, "status": "ok"},
+        "short_term": {"value": 365, "status": "ok"},
+        "long_cap": {"value": 10, "status": "ok"},
+        "buying_longs_on": {"value": 1, "status": "ok"},
+        "long_term": {"value": 365, "status": "ok"},
+        "long_rate": {"value": 18, "status": "ok"},
         "median_change_7d": {
             "value": None,
             "status": "blank",
@@ -56,47 +63,11 @@ def readings(subnet: dict) -> dict:
 # Failures. Each test damages a recorded response, so the SDK's real decoding runs on it.
 
 
-def storage(chain, item: str) -> "StorageRows":
-    """The recorded raw values of one map."""
-    start = prefix("SubtensorModule", item)
-    for request, answer in chain.responses.items():
-        method, params = json.loads(request)
-        if method == "state_queryStorageAt" and params[0][0].startswith(start):
-            return StorageRows(answer["result"][0]["changes"])
-    raise AssertionError(f"{item} is not in the fixture")
-
-
-class StorageRows:
-    def __init__(self, rows: list[list]):
-        self.rows = rows
-
-    def drop(self, netuid: int) -> None:
-        self.rows.remove(self._row(netuid))
-
-    def truncate(self, netuid: int) -> None:
-        row = self._row(netuid)
-        row[1] = row[1][:6]
-
-    def set(self, netuid: int, value: int) -> None:
-        self._row(netuid)[1] = "0x" + value.to_bytes(8, "little").hex()
-
-    def _row(self, netuid: int) -> list:
-        return next(r for r in self.rows if r[0].endswith(netuid.to_bytes(2, "little").hex()))
-
-
 def move_to_next_block(chain) -> None:
     """Serve the same state as if it were one block later."""
     head = answer_to(chain, "chain_getFinalizedHead", None)["result"]
     header = answer_to(chain, "chain_getHeader", head)["result"]
     header["number"] = hex(int(header["number"], 16) + 1)
-
-
-def answer_to(chain, method: str, first_param: str | None) -> dict:
-    for request, answer in chain.responses.items():
-        name, params = json.loads(request)
-        if name == method and (params[0] if params else None) == first_param:
-            return answer
-    raise AssertionError(f"{method} {first_param} is not in the fixture")
 
 
 def test_missing_key_blanks_the_figure_and_no_other(chain, collect):
@@ -130,7 +101,6 @@ def test_decode_error_blanks_the_figure(chain, collect):
 
 def test_missing_tao_price_blanks_it_and_no_other(chain, collect):
     key = prefix("SubtensorModule", "TaoUsdPrice")
-    answer_to(chain, "state_getStorageHash", key)["result"] = None
     answer_to(chain, "state_getStorageAt", key)["result"] = None
 
     document = collect.run()
@@ -175,7 +145,6 @@ def test_missing_registration_block_fails_the_pass(chain, collect):
 def test_missing_block_time_fails_the_pass(chain, collect):
     # The SDK would decode this as the chain default, 1970.
     key = prefix("Timestamp", "Now")
-    answer_to(chain, "state_getStorageHash", key)["result"] = None
     answer_to(chain, "state_getStorageAt", key)["result"] = None
 
     with pytest.raises(PassFailed, match="Timestamp.Now"):
@@ -260,7 +229,7 @@ def test_undeclared_reads_are_caught(chain):
             head = await connection.get_chain_finalised_head()
             for read in (
                 connection.query("SubtensorModule", "TotalNetworks", [], head),
-                connection.query_map("SubtensorModule", "SubnetAlphaIn", [], head),
+                connection.query_map("SubtensorModule", "SubnetAlphaOut", [], head),
                 connection.query_batch("SubtensorModule", "SubnetOwner", [[1]], head),
                 connection.runtime_call("SwapRuntimeApi", "current_alpha_price", [1], head),
             ):
@@ -273,7 +242,7 @@ def test_undeclared_reads_are_caught(chain):
     chain.requests.clear()
     assert [read[:66] for read in caught] == [
         prefix("SubtensorModule", "TotalNetworks"),
-        prefix("SubtensorModule", "SubnetAlphaIn"),
+        prefix("SubtensorModule", "SubnetAlphaOut"),
         prefix("SubtensorModule", "SubnetOwner"),
         "SwapRuntimeApi_current_alpha_price",
     ]
@@ -286,24 +255,28 @@ def rows(collect, sql: str) -> list[tuple]:
 
 def test_store_keeps_the_pass_and_every_figure_with_its_status(chain, collect):
     storage(chain, "SubnetTAO").drop(64)
-    collect.run(commit="abc1234")
+    document = collect.run(commit="abc1234")
 
     assert rows(collect, "SELECT block, time_ms, spec, commit_id FROM pass") == [
         (9787326, 1798052364000, 602, "abc1234")
     ]
     assert rows(
         collect,
-        "SELECT registered_at, figure, value, status FROM figure WHERE netuid = 64 ORDER BY figure",
+        "SELECT registered_at, figure, value, status FROM figure WHERE netuid = 64 AND figure IN"
+        " ('pool_tao', 'alpha_price', 'change_7d', 'short_rate') ORDER BY figure",
     ) == [
-        (4531295, "against_median_7d", None, "blank"),
         (4531295, "alpha_price", 55148837, "ok"),
-        (4531295, "change_30d", None, "blank"),
         (4531295, "change_7d", None, "blank"),
-        (4531295, "drawdown_90d", None, "blank"),
         (4531295, "pool_tao", None, "blank"),
+        (4531295, "short_rate", 28.99, "ok"),
     ]
-    assert rows(collect, "SELECT count(*) FROM figure") == [(142 * 6,)]
-    assert rows(collect, "SELECT figure, value, status FROM network_figure ORDER BY figure") == [
+    figures = len(subnet(document, 64)["figures"])
+    assert rows(collect, "SELECT count(*) FROM figure") == [(142 * figures,)]
+    assert rows(
+        collect,
+        "SELECT figure, value, status FROM network_figure"
+        " WHERE figure IN ('median_change_7d', 'subnet_limit', 'tao_usd') ORDER BY figure",
+    ) == [
         ("median_change_7d", None, "blank"),
         ("subnet_limit", 160, "ok"),
         ("tao_usd", 167135366083, "ok"),

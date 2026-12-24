@@ -1,5 +1,5 @@
 // The order of the All subnets table.
-import { COLUMNS } from './columns.ts'
+import { TABLE_COLUMNS } from './columns.ts'
 import type { FigureName, Subnet } from './pass.ts'
 
 export type Sort = { by: FigureName | 'name'; down: boolean }
@@ -12,7 +12,7 @@ export const sortText = ({ by, down }: Sort) => (down ? '-' : '') + by
 export function readSort(text: string | null): Sort {
   const down = text?.startsWith('-') ?? false
   const key = down ? text?.slice(1) : text
-  const by = key === 'name' ? key : COLUMNS.find(({ name }) => name === key)?.name
+  const by = key === 'name' ? key : TABLE_COLUMNS.find(({ name }) => name === key)?.name
   return by ? { by, down } : defaultSort
 }
 
