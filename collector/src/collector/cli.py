@@ -32,6 +32,8 @@ def run_pass() -> None:
 def run_collector() -> None:
     parser = argparse.ArgumentParser(description="Run a pass on every :00 and :30 UTC.")
     parser.add_argument("--data", type=Path, default=Path("data"), help="default: ./data")
+    parser.add_argument("--spool", type=Path, help="where requests come in, default: <data>/spool")
+    parser.add_argument("--record", type=Path, help="their record, default: <data>/requests")
     args = parser.parse_args()
 
     # `ops` reads these files as another user.
@@ -39,7 +41,7 @@ def run_collector() -> None:
     # As a container's first process, Python would ignore the stop signal.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     logs.start(args.data)
-    loop.run_loop(args.data, _commit())
+    loop.run_loop(args.data, _commit(), spool=args.spool, record=args.record)
 
 
 def record_fixture() -> None:

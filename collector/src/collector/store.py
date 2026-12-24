@@ -56,24 +56,40 @@ def save(db: sqlite3.Connection, taken: Pass, slot_ms: int | None) -> None:
         " VALUES (?, ?, ?, ?, ?, ?)",
         (taken.block, taken.block_hash, taken.time_ms, taken.spec, taken.commit, taken.origin),
     )
-    db.executemany(
-        "INSERT INTO subnet_pass (netuid, registered_at, block, name) VALUES (?, ?, ?, ?)",
-        [(s.netuid, s.registered_at, taken.block, s.name) for s in taken.subnets],
-    )
-    _save_figures(db, taken)
+    _save_subnets(db, taken)
     if slot_ms is not None:
         fill_slot(db, slot_ms, taken.block)
 
 
-def replace_figures(db: sqlite3.Connection, taken: Pass) -> None:
-    """Put new figures in a stored pass and drop its signals, in the caller's transaction."""
-    for table in ("figure", "network_figure", "signal"):
+def replace(db: sqlite3.Connection, taken: Pass) -> None:
+    """Put new readings in a stored pass and drop its signals, in the caller's transaction.
+
+    The pass itself stays, and so does what else is stored about it.
+    """
+    for table in ("figure", "network_figure", "signal", "subnet_pass", "kept_reading"):
         db.execute(f"DELETE FROM {table} WHERE block = ?", (taken.block,))
     db.execute("UPDATE pass SET commit_id = ? WHERE block = ?", (taken.commit, taken.block))
-    _save_figures(db, taken)
+    _save_subnets(db, taken)
 
 
-def _save_figures(db: sqlite3.Connection, taken: Pass) -> None:
+def mark_rerun(db: sqlite3.Connection, block: int, time_ms: int) -> None:
+    db.execute("UPDATE pass SET rerun_ms = ? WHERE block = ?", (time_ms, block))
+
+
+def blanks_in(db: sqlite3.Connection, block: int) -> int:
+    """How many figures of a pass are blank, over the network and all subnets."""
+    return db.execute(
+        "SELECT (SELECT count(*) FROM figure WHERE block = :block AND value IS NULL)"
+        " + (SELECT count(*) FROM network_figure WHERE block = :block AND value IS NULL)",
+        {"block": block},
+    ).fetchone()[0]
+
+
+def _save_subnets(db: sqlite3.Connection, taken: Pass) -> None:
+    db.executemany(
+        "INSERT INTO subnet_pass (netuid, registered_at, block, name) VALUES (?, ?, ?, ?)",
+        [(s.netuid, s.registered_at, taken.block, s.name) for s in taken.subnets],
+    )
     db.executemany(
         "INSERT INTO figure (netuid, registered_at, figure, block, value, status, reason)"
         " VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -105,10 +121,6 @@ def kept_blocks(db: sqlite3.Connection, up_to_spec: int) -> list[int]:
 
 def kept_readings(db: sqlite3.Connection, block: int) -> bytes:
     return db.execute("SELECT readings FROM kept_reading WHERE block = ?", (block,)).fetchone()[0]
-
-
-def drop_readings(db: sqlite3.Connection, block: int) -> None:
-    db.execute("DELETE FROM kept_reading WHERE block = ?", (block,))
 
 
 def tag_diff(db: sqlite3.Connection, base: int, spec: int) -> list[str] | None:
@@ -221,6 +233,17 @@ def unread_blocks(db: sqlite3.Connection) -> list[range]:
     return [range(start, stop) for start, stop in missed]
 
 
+def blocks_around(db: sqlite3.Connection, first_ms: int, last_ms: int) -> range:
+    """The blocks from the last pass before a stretch of time to the first pass after it."""
+    first, last = db.execute(
+        "SELECT (SELECT max(block) FROM pass WHERE time_ms <= ?),"
+        " (SELECT min(block) FROM pass WHERE time_ms >= ?)",
+        (first_ms, last_ms),
+    ).fetchone()
+    newest = db.execute("SELECT max(block) FROM pass").fetchone()[0]
+    return range(first or 0, (last or newest or 0) + 1)
+
+
 def gaps(db: sqlite3.Connection) -> list[Gap]:
     found = db.execute("SELECT kind, first, last, found_ms, alerted FROM gap")
     return [Gap(*row[:4], bool(row[4])) for row in found]
@@ -291,6 +314,10 @@ def spec_of(db: sqlite3.Connection, block: int) -> int:
 
 def origin_of(db: sqlite3.Connection, block: int) -> Origin:
     return db.execute("SELECT origin FROM pass WHERE block = ?", (block,)).fetchone()[0]
+
+
+def hash_of(db: sqlite3.Connection, block: int) -> str:
+    return db.execute("SELECT block_hash FROM pass WHERE block = ?", (block,)).fetchone()[0]
 
 
 def time_of(db: sqlite3.Connection, block: int) -> int:

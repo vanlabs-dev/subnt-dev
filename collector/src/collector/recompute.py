@@ -8,8 +8,8 @@ import logging
 import sqlite3
 from collections.abc import Callable
 
-from collector import kept, review, signals, store, windows
-from collector.collect import assemble
+from collector import kept, review, store
+from collector.collect import assemble, replace
 
 log = logging.getLogger(__name__)
 
@@ -32,11 +32,5 @@ def run(db: sqlite3.Connection, commit: str, beat: Callable[[], None]) -> None:
 def _recompute(db: sqlite3.Connection, block: int, commit: str) -> None:
     readings = kept.load(store.kept_readings(db, block))
     taken = assemble(readings, commit, store.origin_of(db, block))
-    if taken.origin == "live":
-        windows.add_figures(db, taken)
     with db:
-        store.replace_figures(db, taken)
-        if taken.origin == "live":
-            signals.add_signals(db, taken)
-            store.save_signals(db, taken)
-        store.drop_readings(db, block)
+        replace(db, taken, readings)

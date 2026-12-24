@@ -13,6 +13,7 @@ from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
 from collector.model import Pass
+from collector.requests import Requests, Work
 
 log = logging.getLogger(__name__)
 
@@ -31,25 +32,48 @@ def run_loop(
     sleep: Callable[[float], None] = time.sleep,
     get_logo: Callable[[str], bytes] = fetch,
     get_tag_diff: Callable[[int, int], list[str]] = tags.changed_paths,
+    spool: Path | None = None,
+    record: Path | None = None,
 ) -> None:
-    """Run until the process is stopped."""
+    """Run until the process is stopped, by a signal or a request.
+
+    `spool` is where requests come in, and `record` is where they are recorded. By default both
+    are in `data`.
+    """
 
     def beat() -> None:
         replace_file(data / "heartbeat", utc_stamp(now()))
         _mark_stale(data / "pass.json", now())
+        try:
+            requests.take()
+        except Exception:
+            log.exception("could not take the requests")
 
     def show_health(idle: bool) -> None:
         replace_file(data / "health.json", json.dumps({"commit": commit, "idle": idle}))
 
-    def fill(db: sqlite3.Connection) -> None:
-        until = (now() // SLOT_SECONDS + 1) * SLOT_SECONDS - SPARE_SECONDS
-        if now() >= until:
+    def spare_until() -> float:
+        return (now() // SLOT_SECONDS + 1) * SLOT_SECONDS - SPARE_SECONDS
+
+    def carry_out(db: sqlite3.Connection) -> None:
+        if not requests.waiting or now() >= spare_until():
             return
+        show_health(idle=False)
         try:
-            backfill.run(db, commit, until, beat, now, connect_factory)
+            requests.run(Work(db, commit, spare_until(), beat, connect_factory))
         except Exception:
-            # The next wait tries again.
-            log.exception("backfill failed")
+            log.exception("requests failed")
+        show_health(idle=True)
+
+    def fill(db: sqlite3.Connection) -> None:
+        until = spare_until()
+        if now() < until:
+            try:
+                backfill.run(db, commit, until, beat, now, connect_factory)
+            except Exception:
+                # The next wait tries again.
+                log.exception("backfill failed")
+        # Also when a request took all the time, since it can go on for hours.
         try:
             gaps.watch(db, data, now())
         except Exception:
@@ -61,25 +85,30 @@ def run_loop(
         except Exception:
             log.exception("logos failed")
 
-    def wait_for_slot() -> None:
+    def wait_for_slot(db: sqlite3.Connection) -> None:
         # Read the clock on every tick: the host may correct it while this waits.
         left = SLOT_SECONDS
         while left > TICK_SECONDS:
             beat()
+            carry_out(db)
             left = SLOT_SECONDS - now() % SLOT_SECONDS
             sleep(min(TICK_SECONDS, left))
 
     # A start that fails must not leave the last run's health behind.
     (data / "health.json").unlink(missing_ok=True)
+    requests = Requests(spool or data / "spool", record or data / "requests", now)
     with store.open_store(data / "store.sqlite3") as db:
         show_health(idle=True)
         recompute.run(db, commit, beat)
         # A review changes what the next diff starts from.
         specs.watch_tags(db, get_tag_diff)
         while True:
-            # Health stays idle: a deploy may cut a backfill short, and nothing is lost.
+            requests.tidy()
+            beat()
+            carry_out(db)
+            # Health stays idle: a deploy may cut this backfill short, and nothing is lost.
             fill(db)
-            wait_for_slot()
+            wait_for_slot(db)
             show_health(idle=False)
             try:
                 taken = run_pass(

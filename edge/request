@@ -1,0 +1,20 @@
+#!/bin/sh
+# Asks the collector to do one of three things. The collector checks it and records the outcome.
+set -eu
+case "${1:-} $#" in
+"restart 1" | "rerun 2" | "backfill 3") ;;
+*)
+  echo "Usage: request restart
+       request rerun <block>
+       request backfill <first UTC time> <last UTC time>    such as 2026-12-23T19:00:00Z" >&2
+  exit 1
+  ;;
+esac
+name=$(date -u +%Y%m%dT%H%M%S)-$$
+trap 'rm -f "/spool/.$name"' EXIT
+# The collector leaves names with a dot alone, so it never sees half a file.
+printf '%s\n' "$*" >"/spool/.$name"
+chmod 644 "/spool/.$name"
+mv "/spool/.$name" "/spool/$name"
+echo "Sent as $name. Its entry comes within a minute, or after the pass that runs now:"
+echo "  grep -l $name /record/requests/*"

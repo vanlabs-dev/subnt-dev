@@ -12,6 +12,7 @@ services:
     volumes:
       - ${SUBNT_ROOT:-/srv/subnt-dev}/data:/data
       - ${SUBNT_ROOT:-/srv/subnt-dev}/record/requests:/record/requests
+      - spool:/spool
     secrets: [taostats_key]
     tmpfs: ["/tmp:nosuid,nodev,noexec"]
     read_only: true
@@ -37,6 +38,7 @@ services:
     volumes:
       - ${SUBNT_ROOT:-/srv/subnt-dev}/data:/data:ro
       - ${SUBNT_ROOT:-/srv/subnt-dev}/record/requests:/record/requests:ro
+      - spool:/spool
       - ${SUBNT_ROOT:-/srv/subnt-dev}/record/ssh:/record/ssh
       - ${SUBNT_ROOT:-/srv/subnt-dev}/tailscale:/var/lib/tailscale
     # Small, so `ops` cannot fill the memory that Tailscale needs.
@@ -61,6 +63,15 @@ networks:
       # host/subnt-guard.nft matches this name.
       com.docker.network.bridge.name: br-subnt
       com.docker.network.bridge.enable_icc: "false"
+
+volumes:
+  # Where `ops` puts requests for the collector. In memory, and small, so `ops` cannot fill the disk.
+  spool:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      # The collector owns it. `ops` writes through its group, so it cannot lock the collector out.
+      o: size=1m,nr_inodes=256,uid=10001,gid=10002,mode=0770,nosuid,nodev,noexec
 
 secrets:
   taostats_key:
