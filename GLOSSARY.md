@@ -105,7 +105,7 @@ The table of every subnet's figures, one link away from the **Screener**. It is 
 _Avoid_: Table view, grid, list
 
 **Market map**:
-Every subnet placed by its 30d price change across and a 7d change up, sized by its **Pool**. The viewer picks the up axis: 7d price change (the default), 7d change of the **Longs-out price**, or **Net flow** over 7 days. With the Longs-out price up, the 30d change across is on it too. Its four quadrants are **Turning up**, **Strong**, **Turning down** and **Weak**, read on the axes shown, so a subnet can change quadrant with the axis. A subnet with a large **Long-held premium** or **Short-held discount** carries a line to where it would sit without them. A subnet too young for both changes is not placed.
+Every subnet placed by its 30d price change across and a 7d change up, sized by its **Pool**. The viewer picks the up axis: 7d price change (the default), 7d change of the **Longs-out price**, or **Net flow** over 7 days. With the Longs-out price up, the 30d change across is on it too. Its four quadrants are **Turning up**, **Strong**, **Turning down** and **Weak**, read on the axes shown, so a subnet can change quadrant with the axis. A subnet with a large **Long-held premium** or **Short-held discount** carries a line to where it would sit without them. With the Longs-out price up, the longs line runs back to where the price shows the subnet. A subnet too young for both changes is not placed.
 _Avoid_: Bubble chart, scatter, heatmap
 
 **Turning up**:

@@ -332,6 +332,20 @@ test('leverage of 5% or more draws a line to where the subnet would sit without 
   expect(container.querySelector('.tip')?.textContent).toContain('Shorts hold the price down 10.0%')
 })
 
+test.each([
+  ['/?up=flow', { net_flow_7d: ok(3), change_30d_longs_out: ok(1), change_7d_longs_out: ok(1) }],
+  ['/', { change_30d_longs_out: ok(null as unknown as number) }],
+])('%s with no other place to draw still says what longs hold', async (path, rest) => {
+  visit(path)
+  serve({ subnets: [mover(1, 'A', 9, 7, { long_held_premium: { value: 12, status: 'stale' }, ...rest })] })
+  const { container } = render(<App />)
+
+  fireEvent.focusIn(await mark('A'))
+  expect(container.querySelector('.tip')?.textContent).toContain('Longs hold the price up 12.0% stale')
+  expect(heldLines(container)).toEqual([])
+  expect(screen.queryByText('Without its longs')).toBeNull()
+})
+
 test('the longs-out axis moves both changes, and the line runs back to the price', async () => {
   visit('/?up=longsout')
   const out = { long_held_premium: ok(12), change_30d_longs_out: ok(-3), change_7d_longs_out: ok(-6) }
@@ -339,7 +353,7 @@ test('the longs-out axis moves both changes, and the line runs back to the price
   const { container } = render(<App />)
 
   expect((await axis('7d longs out')).checked).toBe(true)
-  expect((await mark('A')).getAttribute('aria-label')).toBe('A, SN1, Weak, 30d −3.0%, 7d longs out −6.0%, Longs hold the price up 12.0%')
+  expect((await mark('A')).getAttribute('aria-label')).toBe('A, SN1, Weak, 30d longs out −3.0%, 7d longs out −6.0%, Longs hold the price up 12.0%')
   expect(heldLines(container)).toEqual(['longs 1'])
   expect(screen.getByText('With its longs')).toBeTruthy()
   expect(screen.getByText('30d longs out →')).toBeTruthy()

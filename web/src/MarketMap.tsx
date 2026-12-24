@@ -143,7 +143,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
                   <a
                     href={`/sn/${mark.netuid}`}
                     className={[mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
-                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, 30d ${signed(mark.across)}, ${AXES[axis].short} ${signed(mark.up)}${mark.held.map((held) => `, ${heldText(held)}`).join('')}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
+                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, ${AXES[axis].short.across} ${signed(mark.across)}, ${AXES[axis].short.up} ${signed(mark.up)}${mark.held.map((held) => `, ${heldText(held)}`).join('')}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
                     onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(mark.netuid, tip ? LINGER.cross : 0)}
                     onPointerLeave={() => setHovered(undefined, LINGER.leave)}
                     onPointerDown={() => (pressedOn.current = focused)}
@@ -225,10 +225,10 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
         <span className="netuid">SN{mark.netuid}</span> <strong>{mark.name}</strong>
       </p>
       <p className="quadrant">{quadrantOf(mark)}</p>
-      <p>
+      <p className="changes">
         {[
-          { label: '30d', figure: figures?.[across], value: mark.across },
-          { label: short, figure: figures?.[up], value: mark.up },
+          { label: short.across, figure: figures?.[across], value: mark.across },
+          { label: short.up, figure: figures?.[up], value: mark.up },
         ].map(({ label, figure, value }) => (
           <span className="change" key={label}>
             {label} <b className={direction(value)}>{signed(value)}</b>

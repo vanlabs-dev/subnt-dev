@@ -76,7 +76,7 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 - **Fixed text claims its space first: quadrant names, ticks, the axis title and the map controls. A map label goes beside its mark, then above or below, and is dropped rather than drawn over another subnet's logo.** Quadrant names stay inside the visible map.
   Why (*inferred*): labels over logos and axis titles were the first thing a new viewer saw.
   <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
-- **Ticks sit on the map's left and bottom edges, behind the marks. "30d price change →" takes the bottom centre.**
+- **Ticks sit on the map's left and bottom edges, behind the marks. "30d price change →" takes the bottom centre, or "30d longs out →" on that axis.**
   Why (*inferred*): ticks on the axes sat under the dense centre of the cloud.
   <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
 

@@ -86,7 +86,7 @@ function Row({ mark, axis }: { mark: Placed; axis: UpAxis }) {
       <div>
         <Link href={`/sn/${netuid}`}>{name}</Link>
         <small>
-          SN{netuid} · 30d {signed(across)}
+          SN{netuid} · {AXES[axis].short.across} {signed(across)}
         </small>
       </div>
       <span className="badge">

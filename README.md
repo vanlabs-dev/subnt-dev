@@ -46,7 +46,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > **Works today**, on your own machine:
 >
 > - The collector, with 90 days of history and gap filling.
-> - The **Screener**: the **Market map** under the **Network band**, beside search and your **Watchlist**.
+> - The **Screener**: the **Market map**, with a line to where a subnet would sit without its leverage, under the **Network band**, beside search and your **Watchlist**.
 > - A **Subnet view** for each subnet, **All subnets** as a table, and a phone layout.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.

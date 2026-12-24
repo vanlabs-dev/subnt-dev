@@ -193,8 +193,10 @@
   color: var(--mute);
 }
 
-.tip .change + .change {
-  margin-left: 12px;
+.tip .changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .map .watched .disc {

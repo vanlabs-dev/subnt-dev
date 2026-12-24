@@ -35,7 +35,7 @@ export function Screener({ subnets }: { subnets: Subnet[] }) {
     setPointed(undefined, REST.off)
   }
 
-  const drawn = (by: Held['by']) => placed.some(({ held }) => held.some((one) => one.by === by))
+  const drawn = (by: Held['by']) => placed.some(({ held }) => held.some((one) => one.by === by && one.to))
 
   return (
     <main className="screener" data-snap={snap}>

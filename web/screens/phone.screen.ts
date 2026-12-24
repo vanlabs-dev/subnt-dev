@@ -127,7 +127,7 @@ test('every page says that the pass is Late, and which figures are in doubt', as
   const { figures } = pass.subnets.find((subnet: { netuid: number }) => subnet.netuid === 64)
   figures.alpha_price.status = 'stale'
   figures.change_7d = { value: null, status: 'blank', reason: 'No reading.' }
-  for (const path of ['/', '/?view=all', '/?view=lists', '/sn/64']) {
+  for (const path of ['/', '/?up=longsout', '/?view=all', '/?view=lists', '/sn/64']) {
     await open(page, path, 'pass.json', pass)
     await expect(page.getByText('Late', { exact: true })).toHaveCSS('background-color', 'rgb(238, 238, 238)')
   }
@@ -216,7 +216,7 @@ test('text is 11 px or more, inputs are 16 px, and nothing runs off the side', a
   for (const subnet of pass.subnets) subnet.name = 'Extraordinarily long subnet name'
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 740 })
-    for (const path of ['/', '/?view=all', '/?view=lists&find=long', '/sn/64']) {
+    for (const path of ['/', '/?up=longsout', '/?view=all', '/?view=lists&find=long', '/sn/64']) {
       await open(page, path, 'pass.json', pass)
       const small = await page.evaluate(() =>
         [...document.querySelectorAll('body *')]
