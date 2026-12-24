@@ -3,7 +3,7 @@ import json
 import sqlite3
 import time
 from contextlib import closing
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,8 +13,10 @@ from bittensor._transport import SubstrateConnection
 
 from collector import backfill, wire
 from collector.collect import run_pass
+from collector.loop import run_loop
 from collector.registry import EVENTS as EVENTS_READ
 from collector.registry import READS
+from collector.specs import TESTNET
 from collector.store import open_store
 
 FIXTURE = Path(__file__).parent / "fixtures" / "spec-602.json.gz"
@@ -429,3 +431,65 @@ def no_network(monkeypatch):
         raise OSError(f"a test looked up {host}")
 
     monkeypatch.setattr("socket.getaddrinfo", refuse)
+
+
+def at(time: str) -> float:
+    """A time on the day of the recorded block, which is from 18:59:24."""
+    return datetime.fromisoformat(f"2026-12-23T{time}+00:00").timestamp()
+
+
+@pytest.fixture
+def collector(tmp_path, chain, monkeypatch):
+    """Run the collector over a stretch of time. `on_connect` sees every dial.
+
+    No history is wanted here: test_backfill.py covers the backfill.
+    """
+    monkeypatch.setattr("collector.backfill.HOURLY_DAYS", 0)
+    monkeypatch.setattr("collector.backfill.DAILY_DAYS", 0)
+    monkeypatch.setattr("collector.store.undated_registrations", lambda db: [])
+    clock = SimpleNamespace(now=0.0)
+    this = SimpleNamespace(
+        clock=clock,
+        data=tmp_path,
+        dials=[],
+        on_connect=lambda: None,
+        on_wait=lambda: None,
+        get_logo=lambda url: b"",
+        testnet=wire.Replay({}),
+        site=None,
+    )
+    replay_connect = chain.connect
+
+    async def connect(url):
+        if url == TESTNET:
+            return await this.testnet.connect(url)
+        this.dials.append(datetime.fromtimestamp(clock.now, UTC).strftime("%H:%M:%S"))
+        this.on_connect()
+        return await replay_connect(url)
+
+    def run(start: str, stop: str | None, commit: str = "abc1234") -> None:
+        clock.now = at(start)
+
+        def sleep(seconds: float) -> None:
+            this.on_wait()
+            clock.now += seconds
+            # Without a stop time, end after the first pass.
+            if clock.now >= at(stop) if stop else this.dials:
+                raise Stopped
+
+        with pytest.raises(Stopped):
+            run_loop(
+                tmp_path,
+                commit,
+                connect_factory=connect,
+                now=lambda: clock.now,
+                sleep=sleep,
+                get_logo=this.get_logo,
+                site=this.site,
+            )
+
+    def read(name: str) -> dict:
+        return json.loads((tmp_path / name).read_text())
+
+    this.run, this.read = run, read
+    return this

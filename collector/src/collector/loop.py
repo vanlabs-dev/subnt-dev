@@ -13,6 +13,7 @@ from collector.collect import run_pass
 from collector.fetch import fetch
 from collector.files import replace_file, utc_stamp
 from collector.model import Pass
+from collector.publish import Site
 from collector.requests import Requests, Work
 
 log = logging.getLogger(__name__)
@@ -34,16 +35,21 @@ def run_loop(
     get_tag_diff: Callable[[int, int], list[str]] = tags.changed_paths,
     spool: Path | None = None,
     record: Path | None = None,
+    site: Site | None = None,
 ) -> None:
     """Run until the process is stopped, by a signal or a request.
 
     `spool` is where requests come in, and `record` is where they are recorded. By default both
-    are in `data`.
+    are in `data`. Each pass goes to `site`, when there is one.
     """
 
+    # The marks that beat() made and the site does not have yet.
+    unpublished = False
+
     def beat() -> None:
+        nonlocal unpublished
         replace_file(data / "heartbeat", utc_stamp(now()))
-        _mark_stale(data / "pass.json", now())
+        unpublished |= _mark_stale(data / "pass.json", now())
         try:
             requests.take()
         except Exception:
@@ -79,6 +85,16 @@ def run_loop(
         except Exception:
             log.exception("the look for gaps failed")
 
+    def publish() -> None:
+        nonlocal unpublished
+        unpublished = False
+        if not site:
+            return
+        try:
+            site.publish(data, beat)
+        except Exception:
+            log.exception("the upload failed")
+
     def show_logos(db: sqlite3.Connection, taken: Pass) -> None:
         try:
             logos.refresh(db, data, taken, beat, now, get_logo)
@@ -90,6 +106,8 @@ def run_loop(
         left = SLOT_SECONDS
         while left > TICK_SECONDS:
             beat()
+            if unpublished:
+                publish()
             carry_out(db)
             left = SLOT_SECONDS - now() % SLOT_SECONDS
             sleep(min(TICK_SECONDS, left))
@@ -123,6 +141,9 @@ def run_loop(
                 # The pass does not count. The next slot tries again.
                 log.exception("pass failed")
                 taken = None
+            if taken:
+                # Before idle: a deploy that waits would cut it short.
+                publish()
             show_health(idle=True)
             if taken:
                 specs.watch_testnet(db, data, now, connect_factory)
@@ -130,16 +151,18 @@ def run_loop(
                 show_logos(db, taken)
 
 
-def _mark_stale(path: Path, now: float) -> None:
+def _mark_stale(path: Path, now: float) -> bool:
+    """True when this changed the pass JSON."""
     try:
         last = json.loads(path.read_text())
         changed = document.mark_stale(last, now)
     except FileNotFoundError:
-        return  # No pass yet.
+        return False  # No pass yet.
     except (ValueError, LookupError, TypeError):
         log.exception("pass.json is damaged, set aside until the next pass")
         path.replace(path.with_name("pass.json.damaged"))
-        return
+        return False
     if changed:
         replace_file(path, document.dumps(last))
         log.warning("the last pass is over an hour old, its figures are now stale")
+    return changed

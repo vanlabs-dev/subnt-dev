@@ -13,7 +13,7 @@ services:
       - ${SUBNT_ROOT:-/srv/subnt-dev}/data:/data
       - ${SUBNT_ROOT:-/srv/subnt-dev}/record/requests:/record/requests
       - spool:/spool
-    secrets: [taostats_key]
+    secrets: [taostats_key, r2]
     tmpfs: ["/tmp:nosuid,nodev,noexec"]
     read_only: true
     cap_drop: [ALL]
@@ -76,3 +76,6 @@ volumes:
 secrets:
   taostats_key:
     file: ${SUBNT_ROOT:-/srv/subnt-dev}/secrets/taostats_key
+  # Empty until there is a public bucket.
+  r2:
+    file: ${SUBNT_ROOT:-/srv/subnt-dev}/secrets/r2

@@ -7,7 +7,19 @@ import subprocess
 import sys
 from pathlib import Path
 
-from collector import collect, logs, loop, review, shapes, sources, store, tags, verify, wire
+from collector import (
+    collect,
+    logs,
+    loop,
+    publish,
+    review,
+    shapes,
+    sources,
+    store,
+    tags,
+    verify,
+    wire,
+)
 from collector.chain import ENDPOINTS, PUBLIC_RPC
 
 
@@ -34,6 +46,7 @@ def run_collector() -> None:
     parser.add_argument("--data", type=Path, default=Path("data"), help="default: ./data")
     parser.add_argument("--spool", type=Path, help="where requests come in, default: <data>/spool")
     parser.add_argument("--record", type=Path, help="their record, default: <data>/requests")
+    parser.add_argument("--r2", type=Path, help="the file with the R2 key, default: no upload")
     args = parser.parse_args()
 
     # `ops` reads these files as another user.
@@ -41,7 +54,8 @@ def run_collector() -> None:
     # As a container's first process, Python would ignore the stop signal.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     logs.start(args.data)
-    loop.run_loop(args.data, _commit(), spool=args.spool, record=args.record)
+    site = publish.open_site(args.r2) if args.r2 else None
+    loop.run_loop(args.data, _commit(), spool=args.spool, record=args.record, site=site)
 
 
 def record_fixture() -> None:
