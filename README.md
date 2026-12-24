@@ -46,7 +46,7 @@ python3 checks/schema.py main HEAD        # no pass JSON field removed, renamed 
 python3 checks/migrations.py main HEAD    # no migration edited, new ones only additive
 ```
 
-Compare the page with its approved screenshots, which needs Docker. CI does not run this yet:
+CI also compares the page with its approved screenshots, and uploads the actual and diff images when they differ. Here it needs Docker:
 
 ```sh
 npm run screens                          # actual and diff images go to test-results/
