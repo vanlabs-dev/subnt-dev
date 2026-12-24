@@ -11,7 +11,7 @@ READ_FIGURES = ("pool_tao", "alpha_price")
 NETWORK_READS = ("tao_usd", "subnet_limit", "pool_tax_bps")
 
 # Stored for the window figures of later passes. The pass JSON leaves these out.
-INPUTS = ("emission_counter", "short_lift", "pool_tax_bps")
+INPUTS = ("emission_counter", "short_lift", "chain_buy", "pool_tax_bps")
 
 # A Subnet's netuid and registration block.
 Identity = tuple[int, int]

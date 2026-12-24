@@ -231,7 +231,7 @@ def test_undeclared_reads_are_caught(chain):
             head = await connection.get_chain_finalised_head()
             for read in (
                 connection.query("SubtensorModule", "TotalNetworks", [], head),
-                connection.query_map("SubtensorModule", "SubnetAlphaOut", [], head),
+                connection.query_map("SubtensorModule", "SubnetAlphaInEmission", [], head),
                 connection.query_batch("SubtensorModule", "SubnetOwner", [[1]], head),
                 connection.runtime_call("SwapRuntimeApi", "current_alpha_price", [1], head),
             ):
@@ -244,7 +244,7 @@ def test_undeclared_reads_are_caught(chain):
     chain.requests.clear()
     assert [read[:66] for read in caught] == [
         prefix("SubtensorModule", "TotalNetworks"),
-        prefix("SubtensorModule", "SubnetAlphaOut"),
+        prefix("SubtensorModule", "SubnetAlphaInEmission"),
         prefix("SubtensorModule", "SubnetOwner"),
         "SwapRuntimeApi_current_alpha_price",
     ]
@@ -272,8 +272,8 @@ def test_store_keeps_the_pass_and_every_figure_with_its_status(chain, collect):
         (4531295, "pool_tao", None, "blank"),
         (4531295, "short_rate", 28.99, "ok"),
     ]
-    # Two inputs of Net flow are stored too.
-    figures = len(subnet(document, 64)["figures"]) + 2
+    # Three inputs of later figures are stored too.
+    figures = len(subnet(document, 64)["figures"]) + 3
     assert rows(collect, "SELECT count(*) FROM figure") == [(142 * figures,)]
     assert rows(
         collect,

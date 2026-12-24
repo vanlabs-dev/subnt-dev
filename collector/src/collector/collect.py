@@ -11,7 +11,7 @@ from typing import Any
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.rpc import _default_connect
 
-from collector import document, events, flow, leverage, store, windows
+from collector import document, events, flow, leverage, pressure, store, windows
 from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
 from collector.files import replace_file
 from collector.model import NETWORK_READS, READ_FIGURES, BlockEvents, Figure, Origin, Pass, Subnet
@@ -128,18 +128,19 @@ def assemble(readings: Readings, commit: str, origin: Origin) -> Pass:
     netuids = sorted(n for n, is_added in added.items() if is_added and n != ROOT_NETUID)
     if not netuids:
         raise PassFailed("the chain listed no subnets")
-    subnets = []
+    # Before any figure: the Prune rank of one subnet uses the registration of all.
     for netuid in netuids:
         if netuid not in registered_at:
             raise PassFailed(f"subnet {netuid} has no registration block, so it has no identity")
-        subnets.append(
-            Subnet(
-                netuid,
-                registered_at[netuid],
-                _name(readings, netuid),
-                _figures(SubnetReadings(readings, netuid), origin),
-            )
+    subnets = [
+        Subnet(
+            netuid,
+            registered_at[netuid],
+            _name(readings, netuid),
+            _figures(SubnetReadings(readings, netuid), origin),
         )
+        for netuid in netuids
+    ]
     return Pass(
         readings.block,
         readings.block_hash,
@@ -169,9 +170,9 @@ def _name(readings: Readings, netuid: int) -> str | None:
 
 def _figures(subnet: SubnetReadings, origin: Origin) -> dict[str, Figure]:
     """The figures that come from this block alone. windows.py adds the others."""
-    formulas = (
-        leverage.FORMULAS | flow.FORMULAS | (leverage.LIVE_FORMULAS if origin == "live" else {})
-    )
+    formulas = leverage.FORMULAS | flow.FORMULAS | pressure.FORMULAS
+    if origin == "live":
+        formulas |= leverage.LIVE_FORMULAS | pressure.LIVE_FORMULAS
     return {name: _figure(lambda name=name: subnet[name]) for name in READ_FIGURES} | {
         name: _figure(lambda formula=formula: formula(subnet)) for name, formula in formulas.items()
     }

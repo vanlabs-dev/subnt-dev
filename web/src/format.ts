@@ -11,6 +11,11 @@ export const dollars: Format = (n) => (n === undefined ? '' : `$${n.toFixed(2)}`
 
 export const percent: Format = (n) => (n === undefined ? '' : `${n.toFixed(1)}%`)
 
+/** A percentage that is often far below 1. */
+export const finePercent: Format = (n) => (n === undefined ? '' : `${n.toFixed(2)}%`)
+
+export const yesNo: Format = (n) => (n === undefined ? '' : n ? 'Yes' : 'No')
+
 export const share: Format = (n) => n?.toFixed(2) ?? ''
 
 /** A setting of the chain, with no more digits than it has. */

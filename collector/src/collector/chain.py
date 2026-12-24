@@ -94,7 +94,9 @@ def _fetch(codec: RuntimeCodec, read: Read, block_hash: str, *params: int) -> Fe
         [raw] = yield [("state_getStorageAt", [prefix, block_hash])]
         # The SDK would decode a missing key as the chain default.
         if raw is None:
-            raise LookupError("no value in storage")
+            if read.absent is None:
+                raise LookupError("no value in storage")
+            return read.absent
         return read.parse(codec.decode(entry.value_type, bytes.fromhex(raw[2:])))
     rows, start = {}, prefix
     while True:

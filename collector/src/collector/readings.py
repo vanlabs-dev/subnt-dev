@@ -47,6 +47,10 @@ class SubnetReadings:
             raise Blank("The chain has no value for this subnet.")
         return _read(values[self.netuid])
 
+    def or_absent(self, name: str, absent: Any) -> Any:
+        """The subnet's own value, or `absent`: what the chain means by having no key for it."""
+        return _read(self.readings.whole(name).get(self.netuid, absent))
+
     def rows(self, name: str) -> list:
         """The subnet's rows in a reading where a subnet can have none."""
         return self.readings.whole(name).get(self.netuid, [])
