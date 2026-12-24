@@ -455,9 +455,12 @@ def save_taostats_call(db: sqlite3.Connection, time_ms: int) -> None:
         db.execute("INSERT INTO taostats_call (time_ms) VALUES (?)", (time_ms,))
 
 
-def taostats_calls(db: sqlite3.Connection, since_ms: int) -> int:
-    """How many calls to TaoStats were made from a time on."""
-    found = db.execute("SELECT count(*) FROM taostats_call WHERE time_ms >= ?", (since_ms,))
+def taostats_calls(db: sqlite3.Connection, since_ms: int, up_to_ms: int | None = None) -> int:
+    """How many calls to TaoStats were made from a time on. Without an end, also later than now."""
+    found = db.execute(
+        "SELECT count(*) FROM taostats_call WHERE time_ms >= ? AND time_ms <= ifnull(?, time_ms)",
+        (since_ms, up_to_ms),
+    )
     return found.fetchone()[0]
 
 

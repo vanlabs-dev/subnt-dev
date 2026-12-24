@@ -97,8 +97,8 @@ def record_cross_check() -> None:
 
 def write_fingerprint() -> None:
     parser = argparse.ArgumentParser(
-        description="Write the shape of every declared read, and the figures behind each Subtensor"
-        " source file, from a fixture."
+        description="Write the shape of every declared read, and the figures behind each"
+        " Subtensor source file and each read, from a fixture."
     )
     parser.add_argument("path", type=Path, help="for example tests/fixtures/spec-602.json.gz")
     args = parser.parse_args()
@@ -109,9 +109,9 @@ def write_fingerprint() -> None:
     paths = sources.path_map(wire.readings(args.path))
     review.PATHS_FILE.write_text(json.dumps(paths, indent=1) + "\n")
     print(f"wrote {len(paths)} source paths to {review.PATHS_FILE}")
-    inputs = sources.input_map(wire.readings(args.path))
-    crosscheck.INPUTS_FILE.write_text(json.dumps(inputs, indent=1) + "\n")
-    print(f"wrote the figures of {len(inputs)} reads to {crosscheck.INPUTS_FILE}")
+    figures = sources.read_map(wire.readings(args.path))
+    crosscheck.FIGURES_FILE.write_text(json.dumps(figures, indent=1) + "\n")
+    print(f"wrote the figures of {len(figures)} reads to {crosscheck.FIGURES_FILE}")
 
 
 def affected_figures() -> None:

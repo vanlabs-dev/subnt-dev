@@ -10,7 +10,6 @@ from typing import Any
 
 from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
-from bittensor._transport.rpc import _default_connect
 
 from collector import (
     changes,
@@ -30,7 +29,7 @@ from collector import (
     store,
     windows,
 )
-from collector.chain import ARCHIVES, ENDPOINTS, paced, read_block
+from collector.chain import ENDPOINTS, dial, read_block
 from collector.files import replace_file
 from collector.model import (
     NETWORK_READS,
@@ -98,11 +97,10 @@ def run_pass(
 
 
 def save(db: sqlite3.Connection, taken: Pass, readings: Readings, slot_ms: int | None) -> None:
-    """Store a pass, in the caller's transaction. One past the Reviewed spec is marked first, and
-    keeps its readings for the review."""
+    """Store a pass, in the caller's transaction. Its marks come first. One past the
+    Reviewed spec keeps its readings for the review."""
     review.mark_unreviewed(db, taken)
-    if taken.origin == "live":
-        crosscheck.mark(db, taken)
+    crosscheck.mark(db, taken)
     store.save(db, taken, slot_ms)
     _keep_unreviewed(db, taken, readings)
 
@@ -112,8 +110,7 @@ def replace(db: sqlite3.Connection, taken: Pass, readings: Readings) -> None:
     if taken.origin == "live":
         windows.add_figures(db, taken)
     review.mark_unreviewed(db, taken)
-    if taken.origin == "live":
-        crosscheck.mark(db, taken)
+    crosscheck.mark(db, taken)
     store.replace(db, taken)
     _keep_unreviewed(db, taken, readings)
     if taken.origin == "live":
@@ -152,12 +149,9 @@ def _read_pass(
 async def _try_endpoint(
     endpoint: str, commit: str, previous: int | None, connect_factory, beat, now, note_spec
 ) -> tuple[Pass, Readings, BlockEvents]:
-    connect = connect_factory or _default_connect
     async with (
         asyncio.timeout(ENDPOINT_SECONDS) as limit,
-        SubstrateConnection(
-            endpoint, connect_factory=paced(connect) if endpoint in ARCHIVES else connect
-        ) as connection,
+        dial(endpoint, connect_factory) as connection,
     ):
         readings = await read_block(
             connection, await connection.get_chain_finalised_head(), live=True

@@ -4,20 +4,18 @@ import json
 import logging
 import sqlite3
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from collector import store
+from collector.fetch import Refused, get_once
 
 log = logging.getLogger(__name__)
 
 API = "https://api.taostats.io/v1/"
 CALL_SECONDS = 20
-MAX_BYTES = 8 * 1024 * 1024
 
 # The key is shared with other tools and allows more than this.
 A_MINUTE, A_DAY, A_MONTH = 14, 1_500, 21_000
@@ -31,23 +29,11 @@ class Wait(CallFailed):
     """No more calls in this hour: the budget is spent, or TaoStats asked to slow down."""
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """A redirect would carry the key to another address."""
-
-    def redirect_request(self, *_args: Any) -> None:
-        return None
-
-
 def get(url: str, headers: dict[str, str]) -> bytes:
-    until = time.monotonic() + CALL_SECONDS
-    request = urllib.request.Request(url, headers=headers)
-    opener = urllib.request.build_opener(_NoRedirect)
-    body = b""
-    with opener.open(request, timeout=CALL_SECONDS) as response:
-        while part := response.read1(65536):
-            body += part
-            if len(body) > MAX_BYTES or time.monotonic() > until:
-                raise TimeoutError("too large or too slow")
+    body, _ = get_once(url, time.monotonic() + CALL_SECONDS, headers)
+    if body is None:
+        # To follow it would carry the key to another address.
+        raise Refused("a redirect")
     return body
 
 
@@ -58,12 +44,12 @@ class TaoStats:
     def rows(self, db: sqlite3.Connection, path: str, now: float) -> list[dict[str, Any]]:
         """The rows of an endpoint. Raises CallFailed. A failed call counts too."""
         _spend(db, now)
-        headers = {"Authorization": self._key, "User-Agent": "subnt-dev"}
+        headers = {"Authorization": self._key}
         try:
             answer = json.loads(self._get(API + path, headers))
             rows, more = answer["data"], answer["pagination"]["next_page"]
-        except urllib.error.HTTPError as error:
-            raise (Wait if error.code == 429 else CallFailed)(f"HTTP {error.code}") from None
+        except Refused as error:
+            raise (Wait if error.status == 429 else CallFailed)(str(error)) from None
         except Exception as error:
             # The text of a fault in a header would hold the key.
             raise CallFailed(type(error).__name__) from None

@@ -17,16 +17,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from bittensor._transport import SubstrateConnection
-from bittensor._transport.rpc import _default_connect
-
 from collector import pressure, review, store
-from collector.chain import ARCHIVES, ENDPOINTS, paced, readings_at
+from collector.chain import ENDPOINTS, dial, readings_at
 from collector.model import DAY_MS, HOUR_MS, PRECEDENCE, RAO, ROOT_NETUID, Conflict, Pass
 from collector.pressure import SHARE_ONE
-from collector.readings import Blank, Readings, SubnetReadings
+from collector.readings import Blank, ReadFailure, Readings, SubnetReadings
 from collector.registry import FIXED_ONE, READS
-from collector.taostats import CallFailed, TaoStats, Wait
+from collector.taostats import CALL_SECONDS, CallFailed, TaoStats, Wait
 from collector.versions import covering
 
 log = logging.getLogger(__name__)
@@ -35,12 +32,12 @@ BLOCK_SECONDS = 12
 # Older rows say that TaoStats itself has stopped.
 OLDEST_ROW_MS = 2 * HOUR_MS
 CHAIN_SECONDS = 120
-# A check can be this much newer than the block of the pass after it.
+# A pass reads a block of some 36 seconds ago, so a check just before it can be newer than that.
 HEAD_LAG_MS = 60 * 1000
 
 # The figures that use each read, by its name in READS. Written by `write-fingerprint`.
-INPUTS_FILE = Path(__file__).with_name("inputs.json")
-INPUTS: dict[str, list[str]] = json.loads(INPUTS_FILE.read_text())
+FIGURES_FILE = Path(__file__).with_name("reads.json")
+FIGURES_BY_READ: dict[str, list[str]] = json.loads(FIGURES_FILE.read_text())
 
 NETWORK = (ROOT_NETUID, 0)
 
@@ -96,6 +93,8 @@ def _numbered_again(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [row | {"rank": ranks.get(row["netuid"])} for row in rows]
 
 
+# Every check reads these, to tell which subnets there are.
+SUBNETS = ("added", "registered_at")
 REGISTRATION = ("registered_at", "added", "slow_price", "immunity_blocks")
 
 # By endpoint and by name.
@@ -257,12 +256,16 @@ ENDPOINT_INPUTS: dict[str, dict[str, Input]] = {
 # TaoStats has the price from CoinMarketCap, and the chain from an oracle.
 PRICE = "price"
 PRICE_BAND = 0.01
+# `_compare` compares it by the band, not by `slack`.
 TAO_USD = Input(
     "the TAO price", ("tao_usd",), lambda r: float(r["price"]) * RAO, _held("tao_usd"), _amount
 )
 
 BY_NAME = {name: one for inputs in ENDPOINT_INPUTS.values() for name, one in inputs.items()}
 BY_NAME["tao_usd"] = TAO_USD
+
+
+QUERIES = dict.fromkeys(ENDPOINT_INPUTS, "?limit=200") | {PRICE: "?asset=tao"}
 
 
 @dataclass(frozen=True)
@@ -272,18 +275,14 @@ class Answer:
     endpoint: str
     block: int
     rows: list[dict[str, Any]]
-
-    @property
-    def reads(self) -> set[str]:
-        if self.endpoint == PRICE:
-            return {"tao_usd"}
-        inputs = ENDPOINT_INPUTS[self.endpoint].values()
-        return {"registered_at"} | {read for one in inputs for read in one.reads}
+    # The names in READS that it is compared with.
+    reads: tuple[str, ...]
 
 
 def is_due(db: sqlite3.Connection, now: float) -> bool:
     """Once in each hour, whatever came of it."""
-    return store.taostats_calls(db, round(now // 3600 * 3600 * 1000)) == 0
+    # A call from the future, by a clock that was wrong, must not stop the checks until then.
+    return store.taostats_calls(db, round(now // 3600 * 3600 * 1000), round(now * 1000)) == 0
 
 
 def run(
@@ -295,12 +294,14 @@ def run(
     connect_factory=None,
 ) -> None:
     """Compare each endpoint with the chain, and store what differs. It ends at `until`."""
-    answers = _ask(db, taostats, now, beat)
+    answers = _ask(db, taostats, until, now, beat)
     if not answers:
         return
     time_ms = round(now() * 1000)
     chain = _read_chain(answers, until, now, connect_factory, beat)
     for answer in answers:
+        if answer.endpoint not in chain:
+            continue
         try:
             found = _compare(answer, chain[answer.endpoint])
         except (LookupError, ValueError, TypeError) as error:
@@ -323,12 +324,14 @@ def run(
 
 
 def _ask(
-    db: sqlite3.Connection, taostats: TaoStats, now: Callable[[], float], beat
+    db: sqlite3.Connection, taostats: TaoStats, until: float, now: Callable[[], float], beat
 ) -> list[Answer]:
     answers: list[Answer] = []
-    for endpoint in (*ENDPOINT_INPUTS, PRICE):
+    for endpoint, query in QUERIES.items():
+        if now() + CALL_SECONDS > until:
+            log.info("no time for TaoStats %s before the next pass", endpoint)
+            break
         beat()
-        query = "?asset=tao" if endpoint == PRICE else "?limit=200"
         try:
             rows = taostats.rows(db, endpoint + query, now())
             if endpoint == PRICE:
@@ -351,7 +354,9 @@ def _newest(endpoint: str, rows: list[dict[str, Any]], now: float) -> Answer:
         raise ValueError(f"its newest rows are old, from {rows[0]['timestamp']}")
     if endpoint == "subnets/deregistrations":
         rows = _numbered_again(rows)
-    return Answer(endpoint, block, [row for row in rows if row["netuid"] != ROOT_NETUID])
+    inputs = ENDPOINT_INPUTS[endpoint].values()
+    reads = {*SUBNETS, *(read for one in inputs for read in one.reads)}
+    return Answer(endpoint, block, rows, tuple(sorted(reads)))
 
 
 def _price_answer(rows: list[dict[str, Any]], others: list[Answer]) -> Answer:
@@ -363,7 +368,9 @@ def _price_answer(rows: list[dict[str, Any]], others: list[Answer]) -> Answer:
     if later_ms > OLDEST_ROW_MS:
         raise ValueError(f"it is old, from {rows[0]['last_updated']}")
     # A price from after the rows is compared at the block of the rows.
-    return Answer(PRICE, near.block - max(0, later_ms) // (BLOCK_SECONDS * 1000), rows)
+    return Answer(
+        PRICE, near.block - max(0, later_ms) // (BLOCK_SECONDS * 1000), rows, ("tao_usd",)
+    )
 
 
 def _ms(time: str) -> int:
@@ -390,40 +397,48 @@ def _read_chain(
 async def _try_endpoint(
     endpoint: str, answers: list[Answer], seconds: float, connect_factory
 ) -> dict[str, Readings]:
-    connect = connect_factory or _default_connect
-    async with (
-        asyncio.timeout(seconds),
-        SubstrateConnection(
-            endpoint, connect_factory=paced(connect) if endpoint in ARCHIVES else connect
-        ) as connection,
-    ):
-        return {
-            answer.endpoint: await readings_at(
-                connection, answer.block, {name: READS[name] for name in sorted(answer.reads)}
-            )
-            for answer in answers
-        }
+    found = {}
+    async with asyncio.timeout(seconds), dial(endpoint, connect_factory) as connection:
+        for answer in answers:
+            reads = {name: READS[name] for name in answer.reads}
+            try:
+                found[answer.endpoint] = await readings_at(connection, answer.block, reads)
+            except LookupError as error:
+                # The chain has no such block. The other answers are compared.
+                log.warning("cross-check skipped, TaoStats %s: %s", answer.endpoint, error)
+    return found
 
 
 def _compare(answer: Answer, readings: Readings) -> list[Conflict]:
+    """What differs. Raises when either side is not whole: that is no agreement."""
+    for result in readings.results.values():
+        if isinstance(result, ReadFailure):
+            raise LookupError(result.detail)
     if answer.endpoint == PRICE:
         ours, theirs = readings.whole("tao_usd"), TAO_USD.theirs(answer.rows[0])
         differs = abs(theirs - ours) > PRICE_BAND * ours
         return [Conflict("tao_usd", *NETWORK, ours, theirs)] if differs else []
     registered_at = readings.whole("registered_at")
+    netuids = [n for n, on in readings.whole("added").items() if on and n != ROOT_NETUID]
+    rows = {row["netuid"]: row for row in answer.rows}
+    if missing := [netuid for netuid in netuids if netuid not in rows]:
+        raise LookupError(f"it has no row at block {answer.block} for {len(missing)} subnets")
     found = []
-    for row in answer.rows:
-        netuid = row["netuid"]
-        if netuid not in registered_at:
-            continue
-        for name, one in ENDPOINT_INPUTS[answer.endpoint].items():
-            theirs = one.theirs(row)
+    for name, one in ENDPOINT_INPUTS[answer.endpoint].items():
+        compared = 0
+        for netuid in netuids:
             try:
+                theirs = one.theirs(rows[netuid])
                 ours = one.ours(SubnetReadings(readings, netuid))
-            except Blank:
+            except (Blank, KeyError, TypeError, ValueError):
+                continue  # One side has no value for this subnet.
+            if theirs is None:
                 continue
-            if theirs is not None and _differ(ours, theirs, one.slack):
+            compared += 1
+            if _differ(ours, theirs, one.slack):
                 found.append(Conflict(name, netuid, registered_at[netuid], ours, theirs))
+        if not compared:
+            raise LookupError(f"no subnet has a value for {one.label}")
     return found
 
 
@@ -432,7 +447,12 @@ def _differ(ours: Any, theirs: Any, slack: float) -> bool:
 
 
 def mark(db: sqlite3.Connection, taken: Pass) -> None:
-    """Mark the figures of a live pass that use an input which the last check found to differ."""
+    """Mark the figures of a live pass that use an input which the last check found to differ.
+
+    It comes after the marks that a mismatch outranks. A backfilled pass has no Cross-check.
+    """
+    if taken.origin != "live":
+        return
     conflicts = store.conflicts_at(db, taken.time_ms + HEAD_LAG_MS, DAY_MS)
     outranked = PRECEDENCE[PRECEDENCE.index("mismatch") + 1 :]
     by_identity = {subnet.identity: subnet.figures for subnet in taken.subnets}
@@ -446,7 +466,7 @@ def mark(db: sqlite3.Connection, taken: Pass) -> None:
             f"TaoStats has {one.show(conflict.taostats_value)} for {one.label}"
             f" at block {block:,}. The chain has {one.show(conflict.chain_value)}."
         )
-        names = {*one.marks} or review.with_windows({*INPUTS.get(one.reads[0], [])})
+        names = {*one.marks} or review.with_windows({*FIGURES_BY_READ.get(one.reads[0], [])})
         for name in names & figures.keys():
             # The first conflict stays, and a blank has nothing to compare.
             if figures[name].status in outranked:
@@ -455,4 +475,4 @@ def mark(db: sqlite3.Connection, taken: Pass) -> None:
 
 def checked_at(db: sqlite3.Connection, taken: Pass) -> int | None:
     """When every endpoint had been compared, before a pass. None when one never was."""
-    return store.checked_at(db, (*ENDPOINT_INPUTS, PRICE), taken.time_ms + HEAD_LAG_MS)
+    return store.checked_at(db, tuple(QUERIES), taken.time_ms + HEAD_LAG_MS)

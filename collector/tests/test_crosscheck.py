@@ -2,17 +2,21 @@
 
 import json
 import logging
+import socket
 import threading
-import urllib.error
+import time
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.client import HTTPException
+from types import SimpleNamespace
 
 import pytest
 from conftest import FIXTURE, SCREEN_AT, at, figure, ms, rows
 from test_shapes import altered, own_metadata  # noqa: F401
 
 from collector import crosscheck, recompute, review, sources, store, taostats, wire
+from collector.fetch import Refused
 from collector.model import Conflict
+from collector.readings import ReadFailure
 from collector.taostats import API, TaoStats
 
 CHECK = wire.load(FIXTURE.with_name("cross-check.json.gz"))
@@ -51,7 +55,7 @@ def answers(collector, chain):
 def refuse(code: int, only: str = ""):
     def answer(name: str) -> None:
         if only in name:
-            raise urllib.error.HTTPError(API, code, "no", {}, None)
+            raise Refused(f"HTTP {code}", code)
 
     return answer
 
@@ -193,16 +197,26 @@ def test_a_failure_is_tried_again_in_the_next_hour_and_leaves_the_others(collect
     assert collector.read("pass.json")["pass"]["cross_checked"] == "2026-12-23T19:00:00Z"
 
 
-@pytest.mark.parametrize("damage", ["old", "pages", "field"])
-def test_answers_of_no_use_are_not_compared(collector, answers, damage):
+@pytest.mark.parametrize("damage", ["old", "pages", "field", "part", "block"])
+def test_answers_of_no_use_are_not_compared(collector, answers, chain, damage):
     pools = answers.bodies[f"{API}subnets/pools?limit=200"]
     if damage == "old":
         for row in pools["data"]:
             row["timestamp"] = "2026-12-23T15:00:00.000Z"
     elif damage == "pages":
         pools["pagination"]["next_page"] = 2
+    elif damage == "field":
+        for row in pools["data"]:
+            del row["price"]
+    elif damage == "part":
+        # TaoStats is in the middle of an update. The others would lose their marks.
+        answers.row("subnets/pools", 64)["block_number"] -= 1
     else:
-        del answers.row("subnets/pools", 64)["price"]
+        for row in pools["data"]:
+            row["block_number"] = 99_999_999
+        # The chain has no such block, nor the one of the price, which is found from it.
+        for block in range(99_999_000, 100_000_000):
+            chain.responses[json.dumps(["chain_getBlockHash", [block]])] = {"result": None}
     collector.run("18:05:00", "18:31:00")
     done = {name for (name,) in rows(collector.data, "SELECT endpoint FROM cross_check")}
     assert "subnets/pools" not in done and "subnets/metrics" in done
@@ -252,8 +266,9 @@ def test_the_caps_hold_after_a_restart(tmp_path, made, cap, until):
     assert calls == ["2026-12-23T18:05:00", until]
 
 
-def test_the_key_reaches_no_log_store_or_file(collector, answers, caplog):
+def test_the_key_reaches_no_log_store_or_file(collector, chain, server, caplog, monkeypatch):
     caplog.set_level(logging.DEBUG)
+    monkeypatch.setattr(taostats, "API", server.url)
     # A key with a line break makes a fault whose text holds the key.
     collector.stats = TaoStats("tao-a-secret\n:sig")
     collector.run("18:05:00", "18:31:00")
@@ -263,29 +278,117 @@ def test_the_key_reaches_no_log_store_or_file(collector, answers, caplog):
         assert path.is_dir() or b"a-secret" not in path.read_bytes()
 
 
-def test_a_redirect_does_not_get_the_key(monkeypatch):
-    monkeypatch.undo()  # This test looks up its own machine.
-    asked = []
+@pytest.fixture
+def server(monkeypatch):
+    """Answers on this machine with what `reply` writes. Its address passes as a public one."""
+    listener = socket.create_server(("127.0.0.1", 0))
+    this = SimpleNamespace(asked=[], reply=lambda sock: None)
 
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
-            asked.append(self.path)
-            self.send_response(302)
-            self.send_header("Location", "/elsewhere")
-            self.end_headers()
+    def serve() -> None:
+        while True:
+            try:
+                sock, _ = listener.accept()
+            except OSError:
+                return
+            with sock:
+                this.asked.append(sock.recv(4096).decode())
+                try:
+                    this.reply(sock)
+                except OSError:
+                    pass
 
-        def log_message(self, *_args) -> None:
-            pass
+    threading.Thread(target=serve, daemon=True).start()
+    port = listener.getsockname()[1]
+    address = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+    monkeypatch.setattr("socket.getaddrinfo", lambda *_args, **_kwargs: address)
+    monkeypatch.setattr("collector.fetch._public_address", lambda *_: "127.0.0.1")
+    this.url = f"http://taostats.test:{port}/v1/"
+    yield this
+    listener.close()
 
-    server = HTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    try:
-        with pytest.raises(urllib.error.HTTPError):
-            taostats.get(f"http://127.0.0.1:{server.server_port}/v1", {"Authorization": KEY})
-    finally:
-        server.shutdown()
-        server.server_close()
-    assert asked == ["/v1"]
+
+def test_a_redirect_does_not_get_the_key(server):
+    server.reply = lambda sock: sock.sendall(
+        b"HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\n\r\n"
+    )
+    with pytest.raises(Refused):
+        taostats.get(server.url, {"Authorization": KEY})
+    assert len(server.asked) == 1 and f"Authorization: {KEY}" in server.asked[0]
+
+
+def test_slow_headers_do_not_hold_the_collector(server, monkeypatch):
+    def trickle(sock) -> None:
+        for byte in b"HTTP/1.1 200 OK\r\nX-Slow: " + b"a" * 100:
+            sock.sendall(bytes([byte]))
+            time.sleep(0.05)
+
+    server.reply = trickle
+    monkeypatch.setattr(taostats, "CALL_SECONDS", 0.5)
+    began = time.monotonic()
+    with pytest.raises((Refused, OSError, HTTPException)):
+        taostats.get(server.url, {})
+    assert 0.4 < time.monotonic() - began < 2
+    assert len(server.asked) == 1
+
+
+def test_a_slow_taostats_does_not_cost_a_pass(collector, answers):
+    def hang(name: str) -> None:
+        collector.clock.now += 20
+        raise TimeoutError
+
+    answers.on_call = hang
+    collector.run("18:28:20", "18:31:00")
+    assert 0 < len(answers.asked) < CALLS
+    assert collector.dials == ["18:30:00"]
+
+
+def test_a_failed_chain_read_is_no_agreement(collector, answers, monkeypatch):
+    answers.row("subnets/pools", 64)["tao_in_pool"] = "5"
+    collector.run("17:05:00", "17:31:00")
+    assert (64, "pool_tao") in marked(collector.read("pass.json"))
+
+    whole = crosscheck.readings_at
+
+    async def fail_one(connection, block, reads):
+        found = await whole(connection, block, reads)
+        if "pool_tao" in found.results:
+            found.results["pool_tao"] = ReadFailure("no such item")
+        return found
+
+    monkeypatch.setattr(crosscheck, "readings_at", fail_one)
+    collector.run("18:05:00", "18:31:00")
+    # The mark of the last whole check stays, and so does its time.
+    assert (64, "pool_tao") in marked(collector.read("pass.json"))
+    assert collector.read("pass.json")["pass"]["cross_checked"].startswith("2026-12-23T17:05")
+
+
+def test_a_missing_value_costs_only_itself(collector, answers):
+    row = answers.row("subnets/metrics", 64)
+    row["burn_share"], row["owner_share"] = None, "0.5"
+    collector.run("18:05:00", "18:31:00")
+    assert rows(collector.data, "SELECT input, netuid FROM conflict") == [("owner_share", 64)]
+
+
+def test_a_subnet_that_is_dissolving_is_left_out(collector, answers, monkeypatch):
+    whole = crosscheck.readings_at
+
+    async def dissolve(connection, block, reads):
+        found = await whole(connection, block, reads)
+        if "added" in found.results:
+            found.results["added"][1] = False
+        return found
+
+    monkeypatch.setattr(crosscheck, "readings_at", dissolve)
+    collector.run("18:05:00", "18:31:00")
+    done = {name for (name,) in rows(collector.data, "SELECT endpoint FROM cross_check")}
+    assert "subnets/deregistrations" in done
+
+
+def test_a_call_from_the_future_does_not_stop_the_checks(collector, answers):
+    with store.open_store(collector.data / "store.sqlite3") as db:
+        store.save_taostats_call(db, ms("2030-01-01T00:00:00"))
+    collector.run("18:05:00", "18:31:00")
+    assert len(answers.asked) == CALLS
 
 
 def test_a_missing_or_empty_key_means_no_check(tmp_path):
@@ -329,10 +432,10 @@ def test_mismatch_outranks_unreviewed_and_stays_after_the_review(collect, chain,
     assert rows(collect.data, sql) == [(1, "ok"), (64, "mismatch")]
 
 
-def test_the_committed_input_map_is_that_of_the_code():
-    assert sources.input_map(wire.readings(FIXTURE)) == crosscheck.INPUTS
+def test_the_committed_read_map_is_that_of_the_code():
+    assert sources.read_map(wire.readings(FIXTURE)) == crosscheck.FIGURES_BY_READ
 
 
 def test_every_compared_input_marks_a_figure():
     for one in crosscheck.BY_NAME.values():
-        assert one.marks or crosscheck.INPUTS[one.reads[0]], one.label
+        assert one.marks or crosscheck.FIGURES_BY_READ[one.reads[0]], one.label

@@ -53,8 +53,8 @@ def run_loop(
     """Run until the process is stopped, by a signal or a request.
 
     `spool` is where requests come in, and `record` is where they are recorded. By default both
-    are in `data`. Each pass goes to `site`, when there is one. With
-    `stats`, TaoStats is compared with the chain once an hour.
+    are in `data`. Each pass goes to `site`, when there is one. With `stats`,
+    the chain is compared with TaoStats once an hour.
     """
 
     # The marks that beat() made and the site does not have yet.

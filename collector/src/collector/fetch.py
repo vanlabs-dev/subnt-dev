@@ -26,6 +26,10 @@ Connect = Callable[[tuple[str, int], float], socket.socket]
 class Refused(Exception):
     """A guard stopped the fetch, or the answer is of no use."""
 
+    def __init__(self, why: str, status: int | None = None) -> None:
+        super().__init__(why)
+        self.status = status
+
 
 def _resolve(host: str, port: int) -> list[str]:
     # The container has no IPv6. The resolver has its own time limit, of some 20 seconds.
@@ -39,14 +43,20 @@ def fetch(
     """The body at a URL. Raises Refused, OSError or HTTPException."""
     until = time.monotonic() + FETCH_SECONDS
     for _ in range(MAX_REDIRECTS + 1):
-        body, url = _get(url, until, resolve, connect)
+        body, url = get_once(url, until, {"Accept": "image/*"}, resolve, connect)
         if body is not None:
             return body
     raise Refused(f"over {MAX_REDIRECTS} redirects")
 
 
-def _get(url: str, until: float, resolve: Resolve, connect: Connect) -> tuple[bytes | None, str]:
-    """One hop: the body, or None and the URL to go to."""
+def get_once(
+    url: str,
+    until: float,
+    headers: dict[str, str],
+    resolve: Resolve = _resolve,
+    connect: Connect = socket.create_connection,
+) -> tuple[bytes | None, str]:
+    """One hop: the body, or None and the URL to go to. It ends at `until`, in monotonic time."""
     try:
         parts = urlsplit(url)
         host, port = parts.hostname, parts.port
@@ -77,7 +87,7 @@ def _get(url: str, until: float, resolve: Resolve, connect: Connect) -> tuple[by
         path = quote(parts.path or "/", safe="/%:=&~+!$,;'@()*")
         if parts.query:
             path += "?" + quote(parts.query, safe="/%:=&~+!$,;'@()*?[]")
-        headers = {"User-Agent": USER_AGENT, "Accept": "image/*", "Connection": "close"}
+        headers = {"User-Agent": USER_AGENT, "Connection": "close"} | headers
         connection.request("GET", path, headers=headers)
         response = connection.getresponse()
         if response.status in (301, 302, 303, 307, 308):
@@ -89,7 +99,7 @@ def _get(url: str, until: float, resolve: Resolve, connect: Connect) -> tuple[by
             except ValueError:
                 raise Refused("a redirect to what is not a URL") from None
         if response.status != 200:
-            raise Refused(f"HTTP {response.status}")
+            raise Refused(f"HTTP {response.status}", response.status)
         body = response.read(MAX_BYTES + 1)
         if len(body) > MAX_BYTES:
             raise Refused("over 2 MB")
