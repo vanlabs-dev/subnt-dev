@@ -42,7 +42,8 @@
 }
 
 .phone-head .icon,
-.phone .star {
+.phone .star,
+.phone .share {
   display: grid;
   place-items: center;
   width: 44px;
@@ -308,8 +309,15 @@
   margin: 0 -14px;
 }
 
-.subnet.phone .star {
+.subnet.phone .star,
+.phone .share {
   margin-left: auto;
+}
+
+/* It is taller than the name beside it. */
+.subnet.phone .title .share {
+  margin-block: -8px;
+  margin-right: -14px;
 }
 
 .compact {

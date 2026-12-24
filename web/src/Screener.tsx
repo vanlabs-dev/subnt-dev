@@ -6,6 +6,7 @@ import { MarketMap } from './MarketMap.tsx'
 import type { Held } from './market.ts'
 import type { Pass, Subnet } from './pass.ts'
 import { Rail } from './Rail.tsx'
+import { ShareMap } from './Share.tsx'
 import { Sheet, type Snap } from './Sheet.tsx'
 import { useUpAxis } from './useUpAxis.ts'
 import './Screener.css'
@@ -55,6 +56,7 @@ export function Screener({ pass }: { pass: Pass }) {
       <div className="market">
         <div className="strip">
           <AxisChoice axis={axis} has={has} onPick={pick} />
+          <ShareMap placed={placed} axis={axis} time={pass.pass?.time} />
         </div>
         <MarketMap placed={placed} axis={axis} pointed={pointed} />
         <p className="key">

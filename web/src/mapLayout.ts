@@ -10,6 +10,16 @@ export type Size = { width: number; height: number }
 export type View = { zoom: number; x: number; y: number }
 export const HOME: View = { zoom: 1, x: 0, y: 0 }
 
+/** What a post frames. */
+export type Post = Quadrant | 'all'
+
+/** One quadrant across the whole frame. */
+export const viewOf = (quadrant: Quadrant): View => ({
+  zoom: 2,
+  x: quadrant === 'Strong' || quadrant === 'Turning down' ? -1 : 1,
+  y: quadrant === 'Strong' || quadrant === 'Turning up' ? 1 : -1,
+})
+
 type Anchor = 'start' | 'middle' | 'end'
 export type Text = { x: number; y: number; anchor: Anchor; text: string }
 export type Mark = Placed & { x: number; y: number; r: number; large: boolean; hasFace: boolean; pin?: 'left' | 'right' | 'up' | 'down' }
@@ -95,7 +105,14 @@ const reach = (values: number[]) => {
   return (sorted[Math.floor(FRAMED * (sorted.length - 1))] || 1) * 1.04
 }
 
-export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, isListed: (subnet: Subnet) => boolean) {
+type Options = {
+  isListed: (subnet: Subnet) => boolean
+  /** In a post there are no buttons to keep clear, and each logo has its name, since nothing answers a pointer. The
+   * title of the post names a single quadrant. */
+  post?: Post
+}
+
+export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, { isListed, post }: Options) {
   const { width, height } = size
   const { halfWidth, halfHeight } = frame(size)
   const reachAcross = reach(placed.map(({ across }) => spread(across, SPREAD.across)))
@@ -152,7 +169,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     w: CONTROLS.width,
     h: CONTROLS.height,
   }
-  claimed.push(controls)
+  if (!post) claimed.push(controls)
 
   const counts: Partial<Record<Quadrant, number>> = {}
   for (const mark of placed) counts[quadrantOf(mark)] = (counts[quadrantOf(mark)] ?? 0) + 1
@@ -160,12 +177,12 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   const corner = (quadrant: Quadrant, { right = false, low = false }) => {
     const count = `${counts[quadrant] ?? 0}`
     const w = quadrant.length * NAME + 8 + count.length * TEXT
-    const max = (right && !low ? controls.x : width) - 12
+    const max = (right && !low && !post ? controls.x : width) - 12
     const x = right ? clamp(atX(1), 12 + w, max) : clamp(atX(-1), 12, max - w)
     // Above or below the cloud. Zoomed in, that is outside the map, so the name stops at its edge.
     const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, 24, height - 80)
     const box = { x: right ? x - w : x, y: y - 20, w, h: 26 }
-    if (box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
+    if ((post && post !== 'all') || box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
     claimed.push(box)
     return [{ quadrant, count, x, y, anchor: (right ? 'end' : 'start') as Anchor }]
   }
@@ -215,7 +232,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   }
 
   // Pinned marks come first: their label is the only place that shows their value.
-  const labelled = [...marks.filter(({ pin }) => pin), ...marks.filter(({ pin, large }) => large && !pin)]
+  const labelled = [...marks.filter(({ pin }) => pin), ...marks.filter(({ pin, large, hasFace }) => !pin && (post ? hasFace : large))]
   const labels = labelled.flatMap((mark) => {
     const value = signed(mark.pin === 'up' || mark.pin === 'down' ? mark.up : mark.across)
     const text = mark.pin ? `${mark.name} ${value}` : mark.name

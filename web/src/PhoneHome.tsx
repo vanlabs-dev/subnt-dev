@@ -7,6 +7,7 @@ import { Link } from './Link.tsx'
 import { AXES, quadrantOf, type Placed, type Quadrant, type UpAxis } from './market.ts'
 import type { Subnet } from './pass.ts'
 import { showStart } from './scroll.ts'
+import { ShareMap } from './Share.tsx'
 import { Spark } from './Spark.tsx'
 import { setQuery, viewUrl } from './url.ts'
 import { useSwipe } from './useSwipe.ts'
@@ -15,7 +16,7 @@ import { useUpAxis } from './useUpAxis.ts'
 const QUADRANTS: Quadrant[] = ['Turning up', 'Strong', 'Turning down', 'Weak']
 
 /** The Screener on a phone: one quadrant at a time, with no map. */
-export function PhoneHome({ subnets }: { subnets: Subnet[] }) {
+export function PhoneHome({ subnets, time }: { subnets: Subnet[]; time?: string }) {
   const { axis, has, pick, placed } = useUpAxis(subnets)
   const [quadrant, setQuadrant] = useState(() => {
     const asked = new URLSearchParams(location.search).get('quadrant')
@@ -40,6 +41,7 @@ export function PhoneHome({ subnets }: { subnets: Subnet[] }) {
         <Link className="quiet" href={viewUrl('all')}>
           All subnets
         </Link>
+        <ShareMap placed={placed} axis={axis} time={time} quadrant={quadrant} />
       </div>
       <div ref={pinned} className="pinned">
         <Choice

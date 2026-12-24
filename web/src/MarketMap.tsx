@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useDelayed, type SetLater } from './delay.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, HOME, layout, panned, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
+import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Post, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
 import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
 import { logoUrl, type Subnet } from './pass.ts'
@@ -17,15 +17,22 @@ const FLY_ZOOM = 1.5
  * take it over. So the mouse can cross other marks on its way to the star. In ms. */
 const LINGER = { leave: 300, cross: 120 }
 
-type Props = { placed: Placed[]; axis: UpAxis; pointed?: number }
+type Props = {
+  placed: Placed[]
+  axis: UpAxis
+  pointed?: number
+  /** For a post: what to frame. No buttons, no lines that need a key, and nothing of the viewer's own Watchlist. */
+  post?: Post
+}
 
 /** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
-export function MarketMap({ placed, axis, pointed }: Props) {
+export function MarketMap({ placed, axis, pointed, post }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
-  const [view, setView] = useState<View>(HOME)
+  const [view, setView] = useState<View>(post && post !== 'all' ? viewOf(post) : HOME)
   const [hovered, setHovered] = useDelayed<number>()
-  const { isWatched } = useWatchlist()
+  const watchlist = useWatchlist()
+  const isWatched = post ? never : watchlist.isWatched
   const [focused, setFocused] = useState<number>()
 
   useEffect(() => {
@@ -65,8 +72,8 @@ export function MarketMap({ placed, axis, pointed }: Props) {
   const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
   const map = useMemo(
-    () => size && layout(placed, size, view, AXES[axis].title, (subnet) => inPassLists(subnet) || isWatched(subnet)),
-    [placed, size, view, axis, isWatched],
+    () => size && layout(placed, size, view, AXES[axis].title, { isListed: (subnet) => inPassLists(subnet) || isWatched(subnet), post }),
+    [placed, size, view, axis, isWatched, post],
   )
   const shown = hovered ?? pointed ?? focused
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
@@ -134,7 +141,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
               ))}
             </g>
             <g className="held">
-              {map.heldLines.map(({ netuid, by, x1, y1, x2, y2 }) => (
+              {!post && map.heldLines.map(({ netuid, by, x1, y1, x2, y2 }) => (
                 <g key={`${netuid}${by}`} className={netuid === shown ? `${by} shown` : by} data-netuid={netuid}>
                   <line x1={x1} y1={y1} x2={x2} y2={y2} />
                   <circle cx={x2} cy={y2} r={3} />
@@ -184,22 +191,26 @@ export function MarketMap({ placed, axis, pointed }: Props) {
         )}
       </svg>
       {tip && size && <Tip mark={tip} axis={axis} size={size} onHold={setHovered} />}
-      <div className="controls" style={{ top: CONTROLS.inset, right: CONTROLS.inset }}>
-        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(STEP)}>
-          +
-        </button>
-        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / STEP)}>
-          −
-        </button>
-        <button type="button" aria-label="Reset the map" onClick={() => takeView(HOME)}>
-          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
-            <path d="M4 8V4h4M16 12v4h-4M4 4l4.5 4.5M16 16l-4.5-4.5" />
-          </svg>
-        </button>
-      </div>
+      {!post && (
+        <div className="controls" style={{ top: CONTROLS.inset, right: CONTROLS.inset }}>
+          <button type="button" aria-label="Zoom in" onClick={() => zoomBy(STEP)}>
+            +
+          </button>
+          <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / STEP)}>
+            −
+          </button>
+          <button type="button" aria-label="Reset the map" onClick={() => takeView(HOME)}>
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <path d="M4 8V4h4M16 12v4h-4M4 4l4.5 4.5M16 16l-4.5-4.5" />
+            </svg>
+          </button>
+        </div>
+      )}
     </div>
   )
 }
+
+const never = () => false
 
 const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
 const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
