@@ -40,7 +40,6 @@ const labelWidth = (text: string) =>
     return sum + (/[MWmw@%—]/.test(letter) ? WIDE : /[A-Z]/.test(letter) ? CAPITAL : TEXT)
   }, 4)
 
-const TITLE = '30d price change →'
 /** The zoom buttons in the top right corner. No text goes under them. */
 export const CONTROLS = { width: 34, height: 100, inset: 10 }
 
@@ -93,7 +92,7 @@ const reach = (values: number[]) => {
   return (sorted[Math.floor(FRAMED * (sorted.length - 1))] || 1) * 1.04
 }
 
-export function layout(placed: Placed[], size: Size, view: View) {
+export function layout(placed: Placed[], size: Size, view: View, across: string) {
   const { width, height } = size
   const { halfWidth, halfHeight } = frame(size)
   const reachAcross = reach(placed.map(({ across }) => spread(across, SPREAD.across)))
@@ -118,6 +117,18 @@ export function layout(placed: Placed[], size: Size, view: View) {
       pin: Math.abs(across) > 1 ? (across > 0 ? 'right' : 'left') : Math.abs(up) > 1 ? (up > 0 ? 'up' : 'down') : undefined,
     }
   })
+
+  // Each runs from the edge of a disc to where the subnet would sit without what holds its price.
+  const heldLines = marks.flatMap((mark) =>
+    mark.held.flatMap(({ by, across, up }) => {
+      const x = atX(clamp(spread(across, SPREAD.across) / reachAcross, -1, 1))
+      const y = atY(clamp(spread(up, SPREAD.up) / reachUp, -1, 1))
+      const length = Math.hypot(x - mark.x, y - mark.y)
+      if (length <= mark.r) return []
+      const from = mark.r / length
+      return [{ netuid: mark.netuid, by, x1: mark.x + (x - mark.x) * from, y1: mark.y + (y - mark.y) * from, x2: x, y2: y }]
+    }),
+  )
 
   // Fixed text claims its space first. A label then takes a free place or is dropped.
   const claimed: Box[] = []
@@ -156,8 +167,8 @@ export function layout(placed: Placed[], size: Size, view: View) {
   ]
 
   const tickY = height - 6
-  const title: Text = { x: width / 2, y: tickY, anchor: 'middle', text: TITLE }
-  const titleWidth = TITLE.length * TEXT + 12
+  const title: Text = { x: width / 2, y: tickY, anchor: 'middle', text: `${across} →` }
+  const titleWidth = title.text.length * TEXT + 12
   claimed.push({ x: title.x - titleWidth / 2, y: tickY - 12, w: titleWidth, h: 16 })
 
   const claim = (text: Text, box: Box) => {
@@ -220,5 +231,5 @@ export function layout(placed: Placed[], size: Size, view: View) {
     return [{ ...best.spot, text, netuid: mark.netuid }]
   })
 
-  return { centre, marks, names, title, ticks, verticals, horizontals, labels }
+  return { centre, marks, heldLines, names, title, ticks, verticals, horizontals, labels }
 }

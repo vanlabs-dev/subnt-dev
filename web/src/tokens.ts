@@ -12,6 +12,7 @@ export const tokens = {
   faint: '#808080',
   up: '#50b584',
   down: '#dd7577',
+  warn: '#e4ac59', // a red signal, never plain information
   focus: '#70b8ff',
 } as const
 

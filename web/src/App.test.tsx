@@ -287,6 +287,66 @@ test('a subnet with one change is counted, not placed', async () => {
   expect(screen.getByText('1 subnet without both changes not placed')).toBeTruthy()
 })
 
+/** The dashed lines on the map, as `longs 1`. */
+const heldLines = (container: HTMLElement) =>
+  [...container.querySelectorAll('.held g')].map((line) => `${line.getAttribute('class')} ${line.getAttribute('data-netuid')}`)
+const spot = (container: HTMLElement, netuid: number) => {
+  const end = container.querySelector(`[data-netuid="${netuid}"] circle`)!
+  return ['cx', 'cy'].map((name) => Number(end.getAttribute(name)))
+}
+const placeOf = (element: Element) =>
+  element.closest('g')!.getAttribute('transform')!.match(/[\d.]+/g)!.map(Number)
+
+test('leverage of 5% or more draws a line to where the subnet would sit without it', async () => {
+  const leverage = (premium: number, discount: number, out30 = 0, out7 = 0) => ({
+    long_held_premium: ok(premium),
+    short_held_discount: ok(discount),
+    change_30d_longs_out: ok(out30),
+    change_7d_longs_out: ok(out7),
+  })
+  serve({
+    subnets: [
+      // The longs of A take it exactly to where B is.
+      mover(1, 'A', 20, 15, leverage(5, 0, 10, 4)),
+      mover(2, 'B', 10, 4, leverage(4.9, 4.9, 10, 4)),
+      // The shorts of C keep it from where D is: 0.9 * 1.1 = 0.99 and 0.8 * 1.1 = 0.88.
+      mover(3, 'C', -10, -20, leverage(0, 10, -10, -20)),
+      mover(4, 'D', -1, -12, leverage(0, 0, -1, -12)),
+    ],
+  })
+  const { container } = render(<App />)
+
+  const near = (a: number[], b: number[]) => a.forEach((value, i) => expect(value).toBeCloseTo(b[i], 0))
+  const b = placeOf(await mark('B'))
+  expect(heldLines(container)).toEqual(['longs 1', 'shorts 3'])
+  expect(screen.getByText('Without its longs')).toBeTruthy()
+  expect(screen.getByText('Without its shorts')).toBeTruthy()
+  near(spot(container, 1), b)
+  near(spot(container, 3), placeOf(await mark('D')))
+  const a = await mark('A')
+  expect(a.getAttribute('aria-label')).toBe('A, SN1, Strong, 30d +20.0%, 7d +15.0%, Longs hold the price up 5.0%')
+  fireEvent.focusIn(a)
+  expect(container.querySelector('.tip')?.textContent).toContain('Longs hold the price up 5.0%')
+  fireEvent.focusOut(a)
+  fireEvent.focusIn(await mark('C'))
+  expect(container.querySelector('.tip')?.textContent).toContain('Shorts hold the price down 10.0%')
+})
+
+test('the longs-out axis moves both changes, and the line runs back to the price', async () => {
+  visit('/?up=longsout')
+  const out = { long_held_premium: ok(12), change_30d_longs_out: ok(-3), change_7d_longs_out: ok(-6) }
+  serve({ subnets: [mover(1, 'A', 9, 7, out), mover(2, 'B', 9, 7, { change_30d_longs_out: ok(9), change_7d_longs_out: ok(7) })] })
+  const { container } = render(<App />)
+
+  expect((await axis('7d longs out')).checked).toBe(true)
+  expect((await mark('A')).getAttribute('aria-label')).toBe('A, SN1, Weak, 30d −3.0%, 7d longs out −6.0%, Longs hold the price up 12.0%')
+  expect(heldLines(container)).toEqual(['longs 1'])
+  expect(screen.getByText('With its longs')).toBeTruthy()
+  expect(screen.getByText('30d longs out →')).toBeTruthy()
+  expect(screen.queryByText('Without its shorts')).toBeNull()
+  spot(container, 1).forEach((value, i) => expect(value).toBeCloseTo(placeOf(container.querySelector('[href="/sn/2"]')!)[i], 0))
+})
+
 test('focus names a mark, with the status of a figure that is not ok', async () => {
   const change_7d = { value: 4, status: 'stale', reason: 'The last pass is over an hour old.' }
   serve({ subnets: [mover(1, 'Named', -9, 0, { change_7d })] })
