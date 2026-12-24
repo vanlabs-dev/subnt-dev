@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, type ReactNode } from 'react'
 import type { Column } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { FlagTags } from './FlagTags.tsx'
@@ -11,10 +11,10 @@ import './Item.css'
 
 /** The mouse came to an item, or left it. */
 export type Pointing = { onPoint?: (netuid?: number) => void; onLeave?: (netuid?: number) => void }
-type Props = Pointing & { subnet: Subnet; axis: UpAxis; column: Column; caption?: string; showFlags?: boolean }
+type Props = Pointing & { subnet: Subnet; axis: UpAxis; column: Column; caption?: string; showFlags?: boolean; signals?: ReactNode }
 
 /** One subnet in a list, with one of its figures. */
-export function Item({ subnet, axis, column, caption, showFlags, onPoint, onLeave }: Props) {
+export function Item({ subnet, axis, column, caption, showFlags, signals, onPoint, onLeave }: Props) {
   const { netuid, name, figures, series } = subnet
   const [placed] = place([subnet], axis)
   // The mouse does not leave an item that goes from under it.
@@ -42,6 +42,7 @@ export function Item({ subnet, axis, column, caption, showFlags, onPoint, onLeav
         {caption && <small>{caption}</small>}
       </div>
       <Star subnet={subnet} />
+      {signals}
     </li>
   )
 }

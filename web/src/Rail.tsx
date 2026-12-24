@@ -4,17 +4,28 @@ import { COLUMNS } from './columns.ts'
 import { Item, type Pointing } from './Item.tsx'
 import { Link } from './Link.tsx'
 import type { UpAxis } from './market.ts'
-import type { Subnet } from './pass.ts'
+import type { Signal, Subnet } from './pass.ts'
 import { search } from './search.ts'
+import { Signals } from './Signals.tsx'
 import { go, setQuery, viewUrl } from './url.ts'
 import { useWatchlist } from './watchlist.ts'
 import './Rail.css'
 
 const TABS = ['Turning', 'Red signals', 'Changes', 'Watchlist'] as const
 type Tab = (typeof TABS)[number]
-// The other tabs have no data yet.
-const FIRST: Tab = 'Watchlist'
+const FIRST: Tab = 'Turning'
 const CHANGE = COLUMNS.find(({ name }) => name === 'change_7d')!
+
+const turning = (subnet: Subnet) => subnet.turning_points ?? []
+const reds = (subnet: Subnet) => subnet.red_signals ?? []
+
+/** The subnets with a signal, by how many they have. It is a count, never a score. The largest pool breaks a tie. */
+const mostFirst = (subnets: Subnet[], signalsOf: (subnet: Subnet) => Signal[]) => {
+  const pool = ({ figures }: Subnet) => figures?.pool_tao?.value ?? 0
+  return subnets
+    .filter((subnet) => signalsOf(subnet).length > 0)
+    .sort((a, b) => signalsOf(b).length - signalsOf(a).length || pool(b) - pool(a))
+}
 
 type Props = Pointing & { subnets: Subnet[]; axis: UpAxis; onUse?: () => void; focusSearch?: boolean }
 
@@ -25,6 +36,13 @@ export function Rail({ subnets, axis, onPoint, onLeave, onUse, focusSearch }: Pr
   const [text, setText] = useState(query.get('find') ?? '')
   const watched = useWatchlist().watched(subnets)
   const found = search(subnets, text)
+  // An older pass JSON has neither list.
+  const has = { Turning: subnets.some((s) => s.turning_points), 'Red signals': subnets.some((s) => s.red_signals) }
+  const lists = {
+    Turning: mostFirst(subnets, turning),
+    'Red signals': mostFirst(subnets, reds),
+    Watchlist: watched,
+  }
 
   const find = (next: string) => {
     setQuery('find', next || undefined)
@@ -37,7 +55,7 @@ export function Rail({ subnets, axis, onPoint, onLeave, onUse, focusSearch }: Pr
     find('')
   }
 
-  const list = (items: Subnet[]) => (
+  const list = (items: Subnet[], signalsOf?: (subnet: Subnet) => Signal[]) => (
     <ul className="items">
       {items.map((subnet) => (
         <Item
@@ -46,6 +64,7 @@ export function Rail({ subnets, axis, onPoint, onLeave, onUse, focusSearch }: Pr
           axis={axis}
           column={CHANGE}
           caption="7d"
+          signals={signalsOf && <Signals signals={signalsOf(subnet)} red={signalsOf === reds} />}
           onPoint={onPoint}
           onLeave={onLeave}
         />
@@ -83,15 +102,19 @@ export function Rail({ subnets, axis, onPoint, onLeave, onUse, focusSearch }: Pr
           onPick={pickTab}
           options={TABS.map((value) => ({
             value,
-            label: value === 'Watchlist' && watched.length ? `${value} ${watched.length}` : value,
+            label: value !== 'Changes' && lists[value].length ? `${value} ${lists[value].length}` : value,
           }))}
         />
       </div>
       <div className="rail-body">
         {text.trim() ? (
           found.length ? list(found) : <p>No subnet matches “{text.trim()}”.</p>
-        ) : tab !== 'Watchlist' ? (
+        ) : tab === 'Changes' || (tab !== 'Watchlist' && !has[tab]) ? (
           <p>{tab}: no data yet.</p>
+        ) : tab === 'Turning' ? (
+          lists.Turning.length ? list(lists.Turning, turning) : <p>No subnet has a Turning point in this pass.</p>
+        ) : tab === 'Red signals' ? (
+          lists[tab].length ? list(lists[tab], reds) : <p>No subnet has a Red signal in this pass.</p>
         ) : watched.length ? (
           list(watched)
         ) : (

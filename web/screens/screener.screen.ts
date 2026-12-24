@@ -21,6 +21,13 @@ test('Screener by Net flow', async ({ page }) => {
   await expect(page).toHaveScreenshot('screener-flow.png')
 })
 
+test('Red signals', async ({ page }, { project }) => {
+  test.skip(project.name === '390', 'the phone layout has its own tests')
+  await open(page, '/?list=Red+signals', 'pass.json')
+  await page.getByText('Why?').first().click()
+  await expect(page).toHaveScreenshot('red-signals.png')
+})
+
 test('Screener on an older pass JSON', async ({ page }) => {
   await open(page, '/', 'pass-older.json')
   await expect(page).toHaveScreenshot('screener-older.png')

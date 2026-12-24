@@ -1,0 +1,47 @@
+.signals {
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.items .signals p {
+  margin: 0;
+  padding: 0;
+}
+
+.signals .turn {
+  color: var(--ink);
+}
+
+.signals b {
+  font-weight: 500;
+}
+
+/* Above the link that covers the whole item. */
+.signals details {
+  position: relative;
+  z-index: 1;
+}
+
+.signals summary {
+  width: fit-content;
+  padding: 2px 0;
+  color: var(--faint);
+  text-decoration: underline;
+  cursor: pointer;
+  list-style: none;
+}
+
+.signals summary::-webkit-details-marker {
+  display: none;
+}
+
+.signals summary:hover {
+  color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .signals summary {
+    padding: 8px 12px 8px 0;
+  }
+}

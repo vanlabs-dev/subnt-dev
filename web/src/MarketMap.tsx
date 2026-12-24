@@ -143,7 +143,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
                   <a
                     href={`/sn/${mark.netuid}`}
                     className={[mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
-                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, ${AXES[axis].short.across} ${signed(mark.across)}, ${AXES[axis].short.up} ${signed(mark.up)}${mark.held.map((held) => `, ${heldText(held)}`).join('')}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
+                    aria-label={`${mark.name}, SN${mark.netuid}, ${quadrantOf(mark)}, ${AXES[axis].short.across} ${signed(mark.across)}, ${AXES[axis].short.up} ${signed(mark.up)}${mark.held.map((held) => `, ${heldText(held)}`).join('')}${redsOf(mark) ? `, ${redText(redsOf(mark))}` : ''}${isWatched(mark.subnet) ? ', on the Watchlist' : ''}`}
                     onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(mark.netuid, tip ? LINGER.cross : 0)}
                     onPointerLeave={() => setHovered(undefined, LINGER.leave)}
                     onPointerDown={() => (pressedOn.current = focused)}
@@ -162,6 +162,7 @@ export function MarketMap({ placed, axis, pointed }: Props) {
                   >
                     <circle className="hit" r={Math.max(mark.r, 9)} />
                     <circle className="disc" r={mark.r} />
+                    <RedSignals mark={mark} />
                     {mark.large && <text dy="0.35em">{mark.netuid}</text>}
                     {mark.pin && <path className="pin" d={ARROWS[mark.pin](mark.r + 4)} />}
                   </a>
@@ -193,6 +194,25 @@ export function MarketMap({ placed, axis, pointed }: Props) {
         </button>
       </div>
     </div>
+  )
+}
+
+const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
+const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
+
+/** An amber ring, and how many Red signals the subnet has. */
+function RedSignals({ mark }: { mark: Mark }) {
+  const count = redsOf(mark)
+  if (!count) return null
+  const at = (mark.r + 2) * Math.SQRT1_2
+  return (
+    <g className="reds">
+      <circle className="ring" r={mark.r + 2} />
+      <g transform={`translate(${(at + 2).toFixed(1)} ${(-at - 2).toFixed(1)})`}>
+        <circle className="count" r={5.5} />
+        <text dy="0.36em">{count}</text>
+      </g>
+    </g>
   )
 }
 
@@ -241,6 +261,7 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
           {heldText(held)}
         </p>
       ))}
+      {redsOf(mark) > 0 && <p className="red">{mark.subnet.red_signals!.map(({ label }) => label).join(', ')}</p>}
       <span
         className="tip-star"
         onPointerEnter={(event) => event.pointerType === 'mouse' && onHold(mark.netuid)}

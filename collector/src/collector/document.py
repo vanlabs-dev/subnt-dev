@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 
 from collector.files import utc_stamp
 from collector.flags import FLAGS
-from collector.model import CHARTED, INPUTS, PRECEDENCE, RAO, Figure, Pass, Subnet
+from collector.model import CHARTED, INPUTS, PRECEDENCE, RAO, Figure, Pass, SignalKind, Subnet
 from collector.windows import History
 
 VERSION = 1
@@ -49,6 +49,8 @@ def build(taken: Pass, history: History, registered: dict[int, int]) -> dict[str
                     {name: f for name, f in subnet.figures.items() if name not in FLAGS}
                 ),
                 "flags": _figures({name: subnet.figures[name] for name in FLAGS}),
+                "turning_points": _signals(subnet, "turning"),
+                "red_signals": _signals(subnet, "red"),
                 "series": {
                     step: {name: _series(history, step, name, subnet) for name in CHARTED}
                     for step in history.slots
@@ -96,6 +98,14 @@ def _series(history: History, step: str, name: str, subnet: Subnet) -> list[floa
     return [
         float(f"{values[slot_ms] / RAO:.5g}") if slot_ms in values else None
         for slot_ms in history.slots[step]
+    ]
+
+
+def _signals(subnet: Subnet, kind: SignalKind) -> list[dict[str, Any]]:
+    return [
+        {"name": s.name, "label": s.label, "rule": s.rule, "detail": s.detail}
+        for s in subnet.signals
+        if s.kind == kind
     ]
 
 

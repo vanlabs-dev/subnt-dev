@@ -60,8 +60,13 @@ export type Subnet = {
   }
   /** 1 when the flag applies. */
   flags?: Partial<Record<FlagName, Figure>>
+  turning_points?: Signal[]
+  red_signals?: Signal[]
   series?: { hourly?: Series; daily?: Series }
 }
+
+/** A Turning point or a Red signal that fired. `detail` holds the figures behind it, and a flag has none. */
+export type Signal = { name: string; label: string; rule: string; detail: string | null }
 
 export type FlagName =
   | 'owner_share_high'

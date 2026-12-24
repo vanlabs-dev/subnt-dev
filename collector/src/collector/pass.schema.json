@@ -122,6 +122,8 @@
         "name",
         "figures",
         "flags",
+        "turning_points",
+        "red_signals",
         "series"
       ],
       "properties": {
@@ -388,6 +390,16 @@
             }
           }
         },
+        "turning_points": {
+          "description": "The Turning points that fired. A subnet under 14 days old has none.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/signal" }
+        },
+        "red_signals": {
+          "description": "The Red signals that fired. Their number is a count, never a score.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/signal" }
+        },
         "series": {
           "type": "object",
           "additionalProperties": false,
@@ -408,6 +420,20 @@
         "pool_tao": { "type": "array", "items": { "type": ["number", "null"] } },
         "alpha_price": { "type": "array", "items": { "type": ["number", "null"] } },
         "owner_alpha": { "type": "array", "items": { "type": ["number", "null"] } }
+      }
+    },
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "rule", "detail"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "description": "The name in words.", "type": "string" },
+        "rule": { "description": "The published rule, with its thresholds.", "type": "string" },
+        "detail": {
+          "description": "The figures that made it fire, in words, or null for a flag.",
+          "type": ["string", "null"]
+        }
       }
     },
     "figure": {

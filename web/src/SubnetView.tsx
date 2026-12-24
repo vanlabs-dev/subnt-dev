@@ -83,6 +83,10 @@ type DetailsProps = Pick<Props, 'pass' | 'now'> & { subnet: Subnet; lead: RefObj
 
 function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
   const { netuid, name, figures = {}, registered_at, registered_time } = subnet
+  const listed = [
+    ...(subnet.turning_points ?? []).map((signal) => ({ ...signal, red: false })),
+    ...(subnet.red_signals ?? []).map((signal) => ({ ...signal, red: true })),
+  ]
   const [period, setPeriod] = useState<Period>('7d')
   const [at, setAt] = useState<number>()
   const { step, days } = PERIODS[period]
@@ -182,6 +186,22 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           </dd>
         </div>
       </dl>
+      {listed.length > 0 && (
+        <section>
+          <h3>Why it is listed</h3>
+          <ul className="flags">
+            {listed.map(({ name, label, detail, rule, red }) => (
+              <li key={name}>
+                <span>
+                  <span className={red ? 'red' : undefined}>{label}</span>
+                  {detail && ` ${detail}`}
+                </span>
+                <small>{rule}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {subnet.flags && <FlagList subnet={subnet} />}
       {groupsIn(COLUMNS, pass.subnets ?? []).map((group) => (
         <section key={group}>
