@@ -17,7 +17,7 @@ from bittensor._transport.rpc import _default_connect
 
 from collector import events, store
 from collector.chain import ARCHIVES, paced, read_block
-from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble, save
+from collector.collect import ENDPOINT_SECONDS, PassFailed, assemble, replace, save
 from collector.model import DAY_MS, HOUR_MS
 from collector.windows import DRAWDOWN_DAYS
 
@@ -54,21 +54,75 @@ def run(
     beat: Callable[[], None],
     now: Callable[[], float],
     connect_factory=None,
-) -> None:
+    slots: list[int] | None = None,
+) -> bool:
     """Read what is missing until nothing is left, no archive answers, or the time is `until`.
 
-    A pass cut short stores nothing.
+    `slots` are the passes to read, by default all that are missing. A pass cut short stores
+    nothing. False when the time ran out.
     """
-    slots = missing_slots(db, round(now() * 1000))
+    if slots is None:
+        slots = missing_slots(db, round(now() * 1000))
     if not slots and not store.undated_registrations(db) and not store.unread_blocks(db):
-        return
+        return True
     _log_missing(db, now, "to read")
     try:
         work = _try_archives(db, commit, slots, until, beat, now, connect_factory)
         asyncio.run(asyncio.wait_for(work, until - now()))
     except TimeoutError:
-        pass  # The next live pass is due.
-    _log_missing(db, now, "left")
+        return False  # The next live pass is due.
+    finally:
+        _log_missing(db, now, "left")
+    return now() < until
+
+
+def rerun(
+    db: sqlite3.Connection,
+    block: int,
+    commit: str,
+    until: float,
+    beat: Callable[[], None],
+    now: Callable[[], float],
+    connect_factory=None,
+) -> bool:
+    """Read a stored pass again from the first archive that has it, and replace its readings.
+
+    False when the time ran out. Raises when no archive could read it.
+    """
+    try:
+        asyncio.run(
+            asyncio.wait_for(
+                _try_rerun(db, block, commit, beat, now, connect_factory), until - now()
+            )
+        )
+    except TimeoutError:
+        return False
+    return True
+
+
+async def _try_rerun(db, block, commit, beat, now, connect_factory) -> None:
+    origin, block_hash = store.origin_of(db, block), store.hash_of(db, block)
+    fault: Exception | None = None
+    for endpoint in ARCHIVES:
+        beat()
+        try:
+            async with (
+                asyncio.timeout(ENDPOINT_SECONDS),
+                SubstrateConnection(
+                    endpoint, connect_factory=paced(connect_factory or _default_connect)
+                ) as connection,
+            ):
+                readings = await read_block(connection, block_hash, live=origin == "live")
+                taken = assemble(readings, commit, origin)
+        except Exception as error:
+            log.warning("archive failed: %s: %s: %s", endpoint, type(error).__name__, error)
+            fault = error
+        else:
+            with db:
+                replace(db, taken, readings)
+                store.mark_rerun(db, block, round(now() * 1000))
+            return
+    raise PassFailed(f"no archive read block {block}, last fault: {fault}") from fault
 
 
 def _log_missing(db: sqlite3.Connection, now: Callable[[], float], state: str) -> None:

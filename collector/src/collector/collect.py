@@ -100,6 +100,22 @@ def save(db: sqlite3.Connection, taken: Pass, readings: Readings, slot_ms: int |
     keeps its readings for the review."""
     review.mark_unreviewed(db, taken)
     store.save(db, taken, slot_ms)
+    _keep_unreviewed(db, taken, readings)
+
+
+def replace(db: sqlite3.Connection, taken: Pass, readings: Readings) -> None:
+    """Put other figures in a pass that is stored, in the caller's transaction."""
+    if taken.origin == "live":
+        windows.add_figures(db, taken)
+    review.mark_unreviewed(db, taken)
+    store.replace(db, taken)
+    _keep_unreviewed(db, taken, readings)
+    if taken.origin == "live":
+        signals.add_signals(db, taken)
+        store.save_signals(db, taken)
+
+
+def _keep_unreviewed(db: sqlite3.Connection, taken: Pass, readings: Readings) -> None:
     if taken.spec > review.REVIEWED_SPEC:
         store.keep_readings(db, taken.block, kept.dump(readings))
 
