@@ -7,6 +7,8 @@
 # In /srv/subnt-dev/ it keeps repo/, its clone, and deploy/, its state. A file named `hold` there
 # stops the timer's deploys.
 set -euo pipefail
+# The collector's user cannot open the folder of root, where the owner starts this.
+cd /
 
 export SUBNT_ROOT=${SUBNT_ROOT:-/srv/subnt-dev}
 REPO=$SUBNT_ROOT/repo
