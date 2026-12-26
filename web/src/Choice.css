@@ -3,7 +3,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--edge);
-  background: var(--panel);
+  background: transparent;
   color: var(--mute);
   font-size: 12px;
   line-height: 16px;
@@ -41,8 +41,8 @@
 }
 
 .choice label:has(:checked) {
-  background: var(--raised);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--map);
 }
 
 .choice label:has(:focus-visible) {
