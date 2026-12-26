@@ -102,7 +102,12 @@
   }
 
   .rail-head {
-    padding-top: 0;
+    gap: 6px;
+    padding: 0 12px 10px;
+  }
+
+  .rail-head .choice label {
+    padding: 6px 4px;
   }
 
   .handle {

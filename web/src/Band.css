@@ -81,9 +81,15 @@
 }
 
 /* The band must fit on desktop. Up to 1024 px it scrolls sideways instead. */
+@media (max-width: 1024px) {
+  .band {
+    height: 56px;
+  }
+}
+
 @media (min-width: 1025px) and (max-width: 1599px) {
   .band .cell {
-    padding: 0 10px;
+    padding: 0 8px;
   }
 }
 

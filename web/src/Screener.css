@@ -67,10 +67,18 @@
 @media (max-width: 1024px) {
   .screener {
     /* The handle, search and the tabs. */
-    --sheet-low: 108px;
+    --sheet-low: 122px;
     --sheet-high: calc(100% - 8px);
 
     flex-direction: column;
+  }
+
+  .strip {
+    padding: 8px 12px;
+  }
+
+  .key {
+    padding: 6px 12px;
   }
 
   .market {

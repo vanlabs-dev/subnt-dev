@@ -327,6 +327,11 @@ section.band .label {
   font-size: 15px;
 }
 
+.phone .items small,
+.phone .items .fact small {
+  font-size: 11px;
+}
+
 .phone .items li {
   grid-template-columns: 84px minmax(0, 1fr) auto 44px;
   padding: 8px 4px 8px 14px;
