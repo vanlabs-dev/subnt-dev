@@ -1,5 +1,6 @@
 .cross-check {
-  padding: 8px 12px;
+  padding: 10px 16px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
 }

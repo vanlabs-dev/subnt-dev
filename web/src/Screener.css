@@ -20,11 +20,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .strip .choice {
   width: fit-content;
+}
+
+.strip .choice span {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .key {
@@ -32,10 +39,11 @@
   flex-wrap: wrap;
   gap: 0 16px;
   margin: 0;
-  padding: 6px 12px;
-  border-top: 1px solid var(--rule);
+  padding: 8px 16px;
+  border-top: 1px solid var(--edge);
   color: var(--faint);
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
 }
 
 .key svg {
@@ -59,10 +67,18 @@
 @media (max-width: 1024px) {
   .screener {
     /* The handle, search and the tabs. */
-    --sheet-low: 108px;
+    --sheet-low: 122px;
     --sheet-high: calc(100% - 8px);
 
     flex-direction: column;
+  }
+
+  .strip {
+    padding: 8px 12px;
+  }
+
+  .key {
+    padding: 6px 12px;
   }
 
   .market {

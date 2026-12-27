@@ -7,22 +7,22 @@
 .items li {
   position: relative;
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto 28px;
+  grid-template-columns: 96px minmax(0, 1fr) auto 28px;
   align-items: center;
-  gap: 10px;
-  padding: 8px 8px 8px 12px;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
   border-bottom: 1px solid var(--rule);
   font-size: 13px;
   line-height: 18px;
 }
 
 .items li:hover {
-  background: var(--raised);
+  background: var(--panel);
 }
 
 .items .spark {
   grid-column: 1;
-  width: 84px;
+  width: 100%;
 }
 
 .items li > div {
@@ -47,7 +47,9 @@
   display: block;
   overflow: hidden;
   color: var(--ink);
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -69,6 +71,17 @@
 .items small {
   display: block;
   color: var(--faint);
-  font-size: 11px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
   line-height: 14px;
+  text-transform: uppercase;
+}
+
+.items .fact .figure {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.items .fact small {
+  font-size: 10px;
 }
