@@ -1,0 +1,170 @@
+{
+ "verdicts": {
+  "chain_buy": {
+   "meaning": "unchanged",
+   "why": "SubnetExcessTao is still the TAO the chain spent on the subnet's alpha in the block. Spec 603 changes credited flow and the Stage-1 price ramp, which can change how much emission a subnet gets, but not what this reading counts.",
+   "source": [
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447",
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370"
+   ],
+   "expected": {
+    "1": 1369622
+   }
+  },
+  "emission_off": {
+   "meaning": "unchanged",
+   "why": "Emission off is still whether SubnetEmissionEnabled is off. The spec 603 edits in these files do not change that switch.",
+   "source": [
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L600-L611"
+   ],
+   "expected": {
+    "1": 0
+   }
+  },
+  "flow_burn_bonus": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns burn_bonus_bps from the same storage. Spec 603 adds FlowPriceLiquidityK beside it and does not change this parameter.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "network": 0.0
+   }
+  },
+  "flow_cut_rank": {
+   "meaning": "unchanged",
+   "why": "bar_rank is still EmissionBarRank. The new pool-depth ramp does not change this setting.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "network": 48
+   }
+  },
+  "flow_decay": {
+   "meaning": "unchanged",
+   "why": "decay_rate is still FlowDecayRate. Spec 603 does not change how that parameter is stored or reported.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "network": 432000
+   }
+  },
+  "flow_gate_on": {
+   "meaning": "unchanged",
+   "why": "flow_gate_enabled is still FlowGateEnabled. It is off on the recorded pass, and spec 603 does not change the switch.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "network": 0
+   }
+  },
+  "flow_lock_bonus": {
+   "meaning": "unchanged",
+   "why": "flow_lock_bonus_bps is still FlowLockBonusBps. The cover-cap clamp and the new ramp do not change this bonus.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111",
+    "pallets/subtensor/src/coinbase/credited_flow.rs#L301-L313"
+   ],
+   "expected": {
+    "network": 0.0
+   }
+  },
+  "flow_maturity": {
+   "meaning": "unchanged",
+   "why": "maturity_rate is still FlowMaturityRate. Spec 603 changes what enters reported unmatured flow, not this rate.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "network": 216000
+   }
+  },
+  "flow_rank": {
+   "meaning": "changed",
+   "why": "Flow rank is still the place by credited flow R against pool size, but R changed: reported U is now withheld only, so pending short covers no longer subtract from R, and existing covers raised credited flow at the upgrade. A rank from before spec 603 and one from after do not compare. The collector still reports the rank the chain gives.",
+   "source": [
+    "pallets/subtensor/src/coinbase/credited_flow.rs#L217-L231",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L600-L611",
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370"
+   ],
+   "expected": {
+    "1": 53
+   }
+  },
+  "flow_temperature": {
+   "meaning": "unchanged",
+   "why": "temperature is still FlowGateTemperature. Spec 603 does not change this setting.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "network": 50.0
+   }
+  },
+  "gamma_diverted": {
+   "meaning": "unchanged",
+   "why": "Gamma diverted is still whether the subnet sends any emission share to another subnet's gamma. Spec 603 changes how the source sale debits credited flow, not the stored gamma shares.",
+   "source": [
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370"
+   ],
+   "expected": {
+    "44": 1
+   }
+  },
+  "gate_multiplier": {
+   "meaning": "unchanged",
+   "why": "Gate multiplier is still price_gate_mult times flow_gate_mult, the share kept after the emission gates. The pool-depth ramp scales Stage-1 effective price before those gates, and FlowPriceLiquidityK is 3000 TAO on the main chain, so weights can move, but the multiplier itself is still the gates' share.",
+   "source": [
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L553-L558"
+   ],
+   "expected": {
+    "1": 0.6253299311701631
+   }
+  },
+  "liquidation_ratio_chain": {
+   "meaning": "unchanged",
+   "why": "The liquidation ratio still splits the pool, longs and shorts over the alpha that is held. The gamma edit only changes the credited-flow debit of an emission gamma sale.",
+   "source": [
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370"
+   ],
+   "expected": {
+    "1": 268.9084397461169
+   }
+  },
+  "price_gate_on": {
+   "meaning": "unchanged",
+   "why": "price_gate_enabled is still PriceGateEnabled. Spec 603 does not change this switch.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "network": 1
+   }
+  },
+  "registration_off": {
+   "meaning": "unchanged",
+   "why": "Registration off is still whether NetworkRegistrationAllowed is off. Spec 603 does not change that switch.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L111"
+   ],
+   "expected": {
+    "1": 0
+   }
+  },
+  "sell_supply": {
+   "meaning": "unchanged",
+   "why": "Sell supply is still the day's emission alpha that is free to sell, from the emission weights, burns, gamma shares and locks. Spec 603 can change emission weights through credited flow and the pool-depth ramp, but not what this figure counts.",
+   "source": [
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447",
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370"
+   ],
+   "expected": {
+    "1": 0.13312489892519103
+   }
+  }
+ }
+}

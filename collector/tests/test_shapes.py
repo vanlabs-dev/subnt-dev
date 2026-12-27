@@ -32,7 +32,7 @@ def altered(responses: dict, old: str, new: str) -> dict:
         method, params = json.loads(request)
         text = json.dumps(answer)
         if method == "state_getRuntimeVersion":
-            text = text.replace(f'"specVersion": {SPEC}', f'"specVersion": {SPEC + 1}')
+            text = text.replace(f'"specVersion": {SPEC}', '"specVersion": 604')
         elif params[:1] == ["Metadata_metadata_at_version"]:
             assert old in text
             text = text.replace(old, new)
@@ -69,7 +69,7 @@ def values(figures: dict) -> dict:
 
 def test_the_committed_fingerprint_is_that_of_the_registry():
     """After a change to the registry, run `write-fingerprint` on the newest fixture."""
-    found = shapes.fingerprint(wire.runtime(FIXTURE))
+    found = shapes.fingerprint(wire.runtime(FIXTURE.with_name("spec-603.json.gz")))
     assert json.loads(json.dumps(found)) == shapes.FINGERPRINT
 
 
@@ -83,9 +83,9 @@ def test_a_spec_with_the_same_shapes_blanks_nothing(chain, collect, alerts):
     before = collect.run()
     chain.responses = altered(chain.responses, "", "")
     after = collect.run()
-    assert after["pass"]["spec"] == SPEC + 1
+    assert after["pass"]["spec"] == 604
     assert values(after["subnets"][3]["figures"]) == values(before["subnets"][3]["figures"])
-    assert alerts() == ["new spec 603 on the main chain: no shape changed"]
+    assert alerts() == ["new spec 604 on the main chain: no shape changed"]
 
 
 def test_a_changed_type_blanks_only_what_reads_it(chain, collect, alerts):
@@ -101,8 +101,8 @@ def test_a_changed_type_blanks_only_what_reads_it(chain, collect, alerts):
             if name not in blanked:
                 assert value == before[group][name]["value"], name
     assert alerts() == [
-        "new spec 603 on the main chain: changed SubnetInfoRuntimeApi.get_all_emission_gate_info",
-        f"figures blank on a shape change at spec 603: {', '.join(sorted(blanked))}",
+        "new spec 604 on the main chain: changed SubnetInfoRuntimeApi.get_all_emission_gate_info",
+        f"figures blank on a shape change at spec 604: {', '.join(sorted(blanked))}",
     ]
     # Each is said once.
     collect.run()
@@ -116,17 +116,17 @@ def test_a_removed_item_blanks_only_what_reads_it(chain, collect, alerts):
     assert subnet(document, 64)["figures"]["pool_tao"]["value"]
     first, second = alerts()
     assert first == (
-        "new spec 603 on the main chain:"
+        "new spec 604 on the main chain:"
         " removed SubtensorModule.MinerBurned; added SubtensorModule.MinerBurnee"
     )
-    assert second.startswith("figures blank on a shape change at spec 603: ")
+    assert second.startswith("figures blank on a shape change at spec 604: ")
 
 
 def test_an_added_item_is_only_recorded(chain, collect, alerts, tmp_path):
     # `TotalStake` is there already. To the fingerprint, its new name is an item that was added.
     chain.responses = altered(chain.responses, "TotalStake", "TotalStakf")
     assert shape_blanks(collect.run()) == set()
-    assert alerts() == ["new spec 603 on the main chain: added SubtensorModule.TotalStakf"]
+    assert alerts() == ["new spec 604 on the main chain: added SubtensorModule.TotalStakf"]
     [(differs,)] = rows(tmp_path, "SELECT differs FROM spec")
     assert json.loads(differs) == {
         "changed": [],
@@ -139,7 +139,7 @@ def test_a_pass_that_cannot_do_without_the_changed_read_still_alerts(chain, coll
     chain.responses = altered(chain.responses, "NetworksAdded", "NetworksAddee")
     with pytest.raises(Exception, match="cannot do without"):
         collect.run()
-    assert alerts()[0].startswith("new spec 603 on the main chain: removed SubtensorModule.Netw")
+    assert alerts()[0].startswith("new spec 604 on the main chain: removed SubtensorModule.Netw")
 
 
 def test_the_reviewed_spec_is_recorded_without_an_alert(collect, alerts, tmp_path):
@@ -233,11 +233,11 @@ def test_testnet_shows_an_upgrade_first_and_once(chain, collect, watch, alerts, 
     replay = Replay(altered(chain.responses, "effective_price", "effective_prise"))
     watch(replay)
     assert alerts() == [
-        "new spec 603 on testnet: changed SubnetInfoRuntimeApi.get_all_emission_gate_info"
+        "new spec 604 on testnet: changed SubnetInfoRuntimeApi.get_all_emission_gate_info"
     ]
     assert rows(tmp_path, "SELECT chain, spec FROM spec ORDER BY chain") == [
         ("main", 602),
-        ("testnet", 603),
+        ("testnet", 604),
     ]
 
     # Seen again, it asks for no metadata and says nothing.

@@ -378,7 +378,7 @@ def test_mismatch_outranks_unreviewed_and_stays_after_the_review(collect, chain,
     assert figure(document, "pool_tao")["status"] == "mismatch"
     assert figure(document, "pool_tao", 1)["status"] == "unreviewed"
 
-    monkeypatch.setattr(review, "REVIEWED_SPEC", 603)
+    monkeypatch.setattr(review, "REVIEWED_SPEC", 604)
     with store.open_store(collect.data / "store.sqlite3") as db:
         recompute.run(db, "later", lambda: None)
     sql = "SELECT netuid, status FROM figure WHERE figure = 'pool_tao' AND netuid IN (1, 64)"

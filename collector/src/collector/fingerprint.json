@@ -1,5 +1,5 @@
 {
- "spec": 602,
+ "spec": 603,
  "shapes": {
   "Timestamp.Now": "() -> u64, Default 0x0000000000000000",
   "SubtensorModule.NetworksAdded": "(Identity {u16}) -> bool, Default 0x00",
@@ -387,6 +387,7 @@
   "SubtensorModule.FlowNetLast",
   "SubtensorModule.FlowNormExponent",
   "SubtensorModule.FlowPendingCoverBps",
+  "SubtensorModule.FlowPriceLiquidityK",
   "SubtensorModule.FlowPriceMaturityLambda",
   "SubtensorModule.FlowShortMinHold",
   "SubtensorModule.FlowStartBlock",

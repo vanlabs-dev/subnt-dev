@@ -1,6 +1,6 @@
 """A PR that raises `reviewed_spec` goes in as git commits, the check's verdict comes out.
 
-`main` here is reviewed up to 601, and the PR reviews 602 with the real fixture.
+`main` here is reviewed up to 602, and the PR reviews 603 with the real fixture.
 """
 
 import json
@@ -17,8 +17,8 @@ import upgrade  # noqa: E402
 
 REVIEW = f"{PACKAGE}/review.json"
 PATHS = f"{PACKAGE}/paths.json"
-REVIEWS = "collector/reviews/602.json"
-FIXTURE = "collector/tests/fixtures/spec-602.json.gz"
+REVIEWS = "collector/reviews/603.json"
+FIXTURE = "collector/tests/fixtures/spec-603.json.gz"
 
 OWNER_KEYS = "pallets/subtensor/src/swap/swap_hotkey.rs"
 IDENTITY = "pallets/subtensor/src/utils/identity.rs"
@@ -38,12 +38,12 @@ def repo(tmp_path, monkeypatch):
         COLLECTOR / "src", tmp_path / "collector/src", ignore=shutil.ignore_patterns("__pycache__")
     )
     (tmp_path / "collector/tests/fixtures").mkdir(parents=True)
-    shutil.copy(COLLECTOR / "tests/fixtures/spec-602.json.gz", tmp_path / FIXTURE)
-    (tmp_path / REVIEW).write_text(json.dumps({"reviewed_spec": 601, "breaks": []}))
+    shutil.copy(COLLECTOR / "tests/fixtures/spec-603.json.gz", tmp_path / FIXTURE)
+    (tmp_path / REVIEW).write_text(json.dumps({"reviewed_spec": 602, "breaks": []}))
     repo.git("add", "--all")
     repo.git("commit", "--quiet", "--message=first")
     repo.git("branch", "pr")
-    repo.commit("pr", {REVIEW: review(602), REVIEWS: verdicts(contested=VERDICT)})
+    repo.commit("pr", {REVIEW: review(603), REVIEWS: verdicts(contested=VERDICT)})
     monkeypatch.chdir(tmp_path)
     return repo
 
@@ -51,7 +51,7 @@ def repo(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def subtensor(monkeypatch):
     """The files at each tag. The hash of a file is a letter here."""
-    trees = {601: {OWNER_KEYS: "a", IDENTITY: "a"}, 602: {OWNER_KEYS: "b", IDENTITY: "b"}}
+    trees = {602: {OWNER_KEYS: "a", IDENTITY: "a"}, 603: {OWNER_KEYS: "b", IDENTITY: "b"}}
 
     def fetch(spec: int) -> dict[str, str]:
         if spec not in trees:
@@ -84,9 +84,9 @@ def check(monkeypatch, capsys):
 
 
 def test_it_passes_at_once_when_the_reviewed_spec_stays(repo, check, monkeypatch):
-    repo.commit("pr", {REVIEW: review(601), REVIEWS: None})
+    repo.commit("pr", {REVIEW: review(602), REVIEWS: None})
     monkeypatch.setattr(tags, "fetch_files", None)  # It must not ask GitHub.
-    assert check() == (True, "upgrade check: ok, reviewed_spec stays 601\n")
+    assert check() == (True, "upgrade check: ok, reviewed_spec stays 602\n")
 
 
 def test_it_passes_on_a_full_review(repo, check):
@@ -94,10 +94,10 @@ def test_it_passes_on_a_full_review(repo, check):
 
 
 def test_it_fails_when_the_reviewed_spec_goes_down(repo, check):
-    repo.commit("pr", {REVIEW: review(600)})
+    repo.commit("pr", {REVIEW: review(601)})
     passed, output = check()
     assert not passed
-    assert "went down from 601 to 600" in output
+    assert "went down from 602 to 601" in output
 
 
 @pytest.mark.parametrize("missing", [REVIEWS, FIXTURE])
@@ -129,14 +129,14 @@ def test_it_fails_on_a_verdict_that_is_not_complete_or_not_true(repo, check, ver
 
 
 def test_it_fails_on_a_fixture_of_another_spec(repo, check, subtensor):
-    subtensor[603] = subtensor[602]
+    subtensor[604] = subtensor[603]
     old = (repo.root / FIXTURE).read_bytes()
     repo.commit(
-        "pr", {REVIEW: review(603), "collector/reviews/603.json": verdicts(contested=VERDICT)}
+        "pr", {REVIEW: review(604), "collector/reviews/604.json": verdicts(contested=VERDICT)}
     )
-    (repo.root / FIXTURE.replace("602", "603")).write_bytes(old)
+    (repo.root / FIXTURE.replace("603", "604")).write_bytes(old)
     repo.commit("pr", {})
-    assert check() == (False, "spec-603.json.gz was recorded at spec 602")
+    assert check() == (False, "spec-604.json.gz was recorded at spec 603")
 
 
 def test_it_fails_when_the_fingerprint_does_not_match(repo, check):
@@ -159,6 +159,6 @@ def test_a_pr_cannot_take_a_figure_out_of_the_check_by_its_own_map(repo, check):
 
 
 def test_it_fails_while_the_new_tag_is_missing(repo, check, subtensor):
-    del subtensor[602]
+    del subtensor[603]
     with pytest.raises(tags.NoTag):
         check()
