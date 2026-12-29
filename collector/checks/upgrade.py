@@ -66,7 +66,9 @@ def run_change(tree: str, spec: int) -> list[str]:
     """What the merged code itself says of its fingerprint and expected values."""
     with tempfile.TemporaryDirectory() as folder:
         archive = Path(folder) / "tree.tar"
-        git("archive", f"--output={archive}", tree, ":(top)collector")
+        # From the top, so that the paths keep collector/ when this runs inside collector/.
+        top = git("rev-parse", "--show-toplevel").strip()
+        git("-C", top, "archive", f"--output={archive}", tree, "collector")
         with tarfile.open(archive) as tar:
             tar.extractall(folder, filter="data")
         root = Path(folder) / "collector"

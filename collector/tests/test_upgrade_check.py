@@ -93,6 +93,11 @@ def test_it_passes_on_a_full_review(repo, check):
     assert check() == (True, "upgrade check: ok, 1 figures reviewed\n")
 
 
+def test_it_passes_on_a_full_review_from_inside_collector(repo, check, monkeypatch):
+    monkeypatch.chdir(repo.root / "collector")  # As CI runs it.
+    assert check() == (True, "upgrade check: ok, 1 figures reviewed\n")
+
+
 def test_it_fails_when_the_reviewed_spec_goes_down(repo, check):
     repo.commit("pr", {REVIEW: review(601)})
     passed, output = check()
