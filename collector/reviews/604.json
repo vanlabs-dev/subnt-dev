@@ -1,0 +1,769 @@
+{
+ "verdicts": {
+  "alpha_price": {
+   "meaning": "unchanged",
+   "why": "The alpha price is still the balancer price of the Pool's reserves. Spec 604 only classifies two more swap failures in impls.rs.",
+   "source": [
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/swap/src/pallet/impls.rs#L721-L731"
+   ],
+   "expected": {
+    "1": 0.004870236
+   }
+  },
+  "buy_depth": {
+   "meaning": "unchanged",
+   "why": "Depth still comes from the Pool's TAO, its weight and the swap fee. Spec 604 only changes the error for a zero-output swap step.",
+   "source": [
+    "pallets/swap/src/pallet/mod.rs#L190-L198",
+    "pallets/swap/src/pallet/swap_step.rs#L100-L113",
+    "pallets/swap/src/pallet/impls.rs#L721-L731",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 49.15984177189527
+   }
+  },
+  "chain_buy": {
+   "meaning": "unchanged",
+   "why": "SubnetExcessTao is still the TAO the chain spent on the subnet's alpha in the block. Spec 603's flow and pool-depth ramp changes can move how much emission a subnet gets, not what this counts. Spec 604 only changes the blocks_until_next_auto_epoch estimate in run_coinbase.rs.",
+   "source": [
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L275-L284",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/utils/misc.rs#L996-L1005",
+    "pallets/subtensor/src/subnets/subnet.rs#L648-L652"
+   ],
+   "expected": {
+    "1": 946344
+   }
+  },
+  "contested": {
+   "meaning": "unchanged",
+   "why": "Contested still compares the coldkey that owns subnet_king with SubnetOwner. Spec 604 tightens which hotkeys can be claimed and keeps an old hotkey's owner while stake or locks remain on it.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L1212-L1217",
+    "pallets/subtensor/src/staking/lock.rs#L1467-L1501",
+    "pallets/subtensor/src/staking/helpers.rs#L130-L156",
+    "pallets/subtensor/src/staking/account.rs#L7-L15",
+    "pallets/subtensor/src/swap/swap_hotkey.rs#L790-L815",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1432-L1450",
+    "pallets/subtensor/src/subnets/leasing.rs#L695-L701",
+    "pallets/subtensor/src/subnets/subnet.rs#L216-L234"
+   ],
+   "expected": {
+    "4": 1
+   }
+  },
+  "emission_burn_high": {
+   "meaning": "unchanged",
+   "why": "Emission burn still comes from SubnetEmissionWeights and MinerBurned. Spec 604 only changes the blocks_until_next_auto_epoch estimate in run_coinbase.rs.",
+   "source": [
+    "pallets/subtensor/src/subnets/emission_weights.rs#L291-L296",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L845-L852",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333"
+   ],
+   "expected": {
+    "3": 1
+   }
+  },
+  "emission_off": {
+   "meaning": "unchanged",
+   "why": "Emission off is still whether SubnetEmissionEnabled is off. Spec 603 did not change that switch, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L98-L104",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L596-L621"
+   ],
+   "expected": {
+    "95": 1
+   }
+  },
+  "flow_burn_bonus": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns FlowBurnBonusBps. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 0.0
+   }
+  },
+  "flow_cut_rank": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns EmissionBarRank. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 48
+   }
+  },
+  "flow_decay": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns FlowDecayRate. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 432000
+   }
+  },
+  "flow_gate_on": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns FlowGateEnabled. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 0
+   }
+  },
+  "flow_lock_bonus": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns FlowLockBonusBps. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 0.0
+   }
+  },
+  "flow_maturity": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns FlowMaturityRate. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 216000
+   }
+  },
+  "flow_rank": {
+   "meaning": "changed",
+   "why": "Since spec 603, pending short covers no longer subtract from Credited flow R, and cover credit is capped at the remaining opening debit. Ranks from before 603 and after do not compare. The collector still reports the chain's rank, and spec 604 did not change it.",
+   "source": [
+    "pallets/subtensor/src/coinbase/credited_flow.rs#L217-L231",
+    "pallets/subtensor/src/coinbase/credited_flow.rs#L326-L343",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L596-L621",
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370"
+   ],
+   "expected": {
+    "1": 50
+   }
+  },
+  "flow_temperature": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns FlowGateTemperature. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 50.0
+   }
+  },
+  "gamma_diverted": {
+   "meaning": "unchanged",
+   "why": "Gamma diverted is still whether SubnetGammaEmission sends a share to another subnet. Spec 603 changed only the credited-flow debit of the sale, and spec 604 only made a helper test-only.",
+   "source": [
+    "pallets/subtensor/src/subnets/gamma.rs#L331-L343",
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370",
+    "pallets/subtensor/src/subnets/gamma.rs#L952-L956",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333"
+   ],
+   "expected": {
+    "33": 1
+   }
+  },
+  "gate_multiplier": {
+   "meaning": "unchanged",
+   "why": "Gate multiplier is still price_gate_mult times flow_gate_mult. Spec 603's pool-depth ramp scales the effective price before the gates, so values can move, but the multiplier is still the share the gates leave. Spec 604 did not touch it.",
+   "source": [
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L706-L716",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L553-L558"
+   ],
+   "expected": {
+    "1": 0.492951504096784
+   }
+  },
+  "immune": {
+   "meaning": "unchanged",
+   "why": "Immune is still NetworkRegisteredAt plus NetworkImmunityPeriod. Spec 604 only changes what do_register_network returns and its system-account guard.",
+   "source": [
+    "pallets/subtensor/src/coinbase/root.rs#L394-L420",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/subnets/subnet.rs#L216-L234"
+   ],
+   "expected": {
+    "7": 1
+   }
+  },
+  "leverage_out": {
+   "meaning": "unchanged",
+   "why": "The closes of Buying longs and shorts are unchanged. Spec 604 only reorders the deposit on a long's default and fixes ShortSlowPrice rounding.",
+   "source": [
+    "pallets/lending/src/buy_longs.rs#L306-L330",
+    "pallets/lending/src/buy_longs.rs#L466-L486",
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": -1.3200176954683895
+   }
+  },
+  "liquidation_ratio_chain": {
+   "meaning": "unchanged",
+   "why": "Liquidation ratio still follows the dissolution split of the Pool over the held alpha. Spec 604 only clamps a payout to the subnet account's balance and fixes cleanup cursors, and spec 603 only changed a gamma flow debit.",
+   "source": [
+    "pallets/subtensor/src/staking/remove_stake.rs#L710-L715",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/lending/src/buy_longs.rs#L466-L486",
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370",
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 268.5296944379254
+   }
+  },
+  "locked": {
+   "meaning": "unchanged",
+   "why": "Locked is still the mass of lasting and decaying locks against circulating alpha. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L293-L310",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 12.738466265577408
+   }
+  },
+  "long_cap_used": {
+   "meaning": "unchanged",
+   "why": "market_view still gives long_cap_room from LongLiftTotal. Spec 604 only fixes ShortSlowPrice rounding on a flat pool.",
+   "source": [
+    "pallets/lending/src/views.rs#L346-L384",
+    "pallets/lending/src/pool.rs#L119-L137"
+   ],
+   "expected": {
+    "1": 3.335849
+   }
+  },
+  "long_held_premium": {
+   "meaning": "unchanged",
+   "why": "A Buying long still lifts TAO and alpha and returns them on close. Spec 604 only restores the Pool's alpha before a fallback sale when a long defaults.",
+   "source": [
+    "pallets/lending/src/buy_longs.rs#L306-L330",
+    "pallets/lending/src/buy_longs.rs#L466-L486",
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 1.3200176954683895
+   }
+  },
+  "new_subnet": {
+   "meaning": "unchanged",
+   "why": "A new subnet is still told by NetworkRegisteredAt. Spec 604 only changes what do_register_network returns and its system-account guard.",
+   "source": [
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/subnets/subnet.rs#L216-L234"
+   ],
+   "expected": {
+    "7": 1
+   }
+  },
+  "null_consensus": {
+   "meaning": "unchanged",
+   "why": "Null consensus is still whether SubnetEpochConsensus is Null. Spec 604 only widens the system-account guard of set_subnet_owner_hotkey_weighing in misc.rs.",
+   "source": [
+    "pallets/subtensor/src/utils/misc.rs#L887-L893",
+    "pallets/subtensor/src/utils/misc.rs#L996-L1005"
+   ],
+   "expected": {
+    "3": 1
+   }
+  },
+  "open_shorts": {
+   "meaning": "unchanged",
+   "why": "Open shorts are still the TAO of the open short positions against the Pool's TAO. Spec 604 only hardens edge cases in the files that move the Pool's reserves (basket write-offs, dissolution payouts, stake-transfer guards, epoch countdown), so the reserves mean the same.",
+   "source": [
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "2": 0.010361888244481771
+   }
+  },
+  "owner_alpha": {
+   "meaning": "unchanged",
+   "why": "Owner alpha is still the total stake_availability of SubnetOwner. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/rpc_info/stake_info.rs#L160-L210",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725"
+   ],
+   "expected": {
+    "1": 241981.067917673
+   }
+  },
+  "owner_auto_lock": {
+   "meaning": "unchanged",
+   "why": "Owner auto-lock is still OwnerCutAutoLockEnabled. Spec 604 only adds is_system_account beside it in subnet.rs.",
+   "source": [
+    "pallets/subtensor/src/subnets/subnet.rs#L762-L777",
+    "pallets/subtensor/src/staking/lock.rs#L2270-L2282",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981"
+   ],
+   "expected": {
+    "12": 1
+   }
+  },
+  "owner_exit_drop": {
+   "meaning": "unchanged",
+   "why": "Owner exit drop is still the price fall if the owner sold its Free alpha. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 10.981500396095111
+   }
+  },
+  "owner_free": {
+   "meaning": "unchanged",
+   "why": "Owner free is still the available part of stake_availability against the Pool's alpha. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 5.98877303079945
+   }
+  },
+  "owner_free_alpha_high": {
+   "meaning": "unchanged",
+   "why": "Owner free alpha high still tests the owner's Free alpha and Owner exit drop. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "2": 1
+   }
+  },
+  "owner_holds_long": {
+   "meaning": "unchanged",
+   "why": "Owner holds long is still whether SubnetOwner holds a Buying long. Spec 604 adds consent for a coldkey swap into an existing account and derives new lease keys as protocol accounts, but SubnetOwner still names the owner.",
+   "source": [
+    "pallets/lending/src/buy_longs.rs#L114-L190",
+    "pallets/lending/src/buy_longs.rs#L466-L486",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1432-L1450",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1011-L1117",
+    "pallets/subtensor/src/subnets/leasing.rs#L94-L110",
+    "pallets/subtensor/src/subnets/leasing.rs#L695-L701",
+    "pallets/subtensor/src/staking/lock.rs#L1467-L1501"
+   ],
+   "expected": {
+    "3": 1
+   }
+  },
+  "owner_lock_perpetual": {
+   "meaning": "unchanged",
+   "why": "Owner lock perpetual is still whether DecayingLock is false for SubnetOwner. Spec 604 adds consent for a coldkey swap into an existing account and derives new lease keys as protocol accounts, but SubnetOwner still names the owner.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L722-L727",
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/staking/stake_utils.rs#L2394-L2401",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1432-L1450",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1011-L1117",
+    "pallets/subtensor/src/subnets/leasing.rs#L94-L110",
+    "pallets/subtensor/src/subnets/leasing.rs#L695-L701",
+    "pallets/subtensor/src/staking/lock.rs#L1467-L1501"
+   ],
+   "expected": {
+    "2": 1
+   }
+  },
+  "owner_locked": {
+   "meaning": "unchanged",
+   "why": "Owner locked is still the locked part of stake_availability against the Pool's alpha. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "2": 31.16135620658641
+   }
+  },
+  "owner_locked_alpha": {
+   "meaning": "unchanged",
+   "why": "Owner locked alpha is still the locked part of stake_availability. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/rpc_info/stake_info.rs#L160-L210",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725"
+   ],
+   "expected": {
+    "2": 844988916271722
+   }
+  },
+  "owner_locked_share": {
+   "meaning": "unchanged",
+   "why": "Owner locked share is still locked over total of stake_availability. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/rpc_info/stake_info.rs#L160-L210",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725"
+   ],
+   "expected": {
+    "2": 66.86878636344052
+   }
+  },
+  "owner_share": {
+   "meaning": "unchanged",
+   "why": "Owner share is still the owner slot of SubnetEmissionWeights. Spec 604 only changes the blocks_until_next_auto_epoch estimate in run_coinbase.rs.",
+   "source": [
+    "pallets/subtensor/src/subnets/emission_weights.rs#L291-L296",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333"
+   ],
+   "expected": {
+    "1": 17.9995422293431
+   }
+  },
+  "owner_share_high": {
+   "meaning": "unchanged",
+   "why": "Owner share high still tests the owner slot of SubnetEmissionWeights. Spec 604 only changes the blocks_until_next_auto_epoch estimate in run_coinbase.rs.",
+   "source": [
+    "pallets/subtensor/src/subnets/emission_weights.rs#L291-L296",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333"
+   ],
+   "expected": {
+    "7": 1
+   }
+  },
+  "owner_unlock_30d": {
+   "meaning": "unchanged",
+   "why": "Owner unlock 30d is still the decay of the owner's lock over 30 days. Spec 604 adds consent for a coldkey swap into an existing account and derives new lease keys as protocol accounts, but SubnetOwner still names the owner.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L722-L727",
+    "pallets/subtensor/src/staking/lock.rs#L293-L310",
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1432-L1450",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1011-L1117",
+    "pallets/subtensor/src/subnets/leasing.rs#L94-L110",
+    "pallets/subtensor/src/subnets/leasing.rs#L695-L701",
+    "pallets/subtensor/src/staking/lock.rs#L1467-L1501",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "7": 0.1338372794655899
+   }
+  },
+  "owner_unlock_7d": {
+   "meaning": "unchanged",
+   "why": "Owner unlock 7d is still the decay of the owner's lock over 7 days. Spec 604 adds consent for a coldkey swap into an existing account and derives new lease keys as protocol accounts, but SubnetOwner still names the owner.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L722-L727",
+    "pallets/subtensor/src/staking/lock.rs#L293-L310",
+    "pallets/subtensor/src/staking/lock.rs#L796-L815",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1432-L1450",
+    "pallets/subtensor/src/swap/swap_coldkey.rs#L1011-L1117",
+    "pallets/subtensor/src/subnets/leasing.rs#L94-L110",
+    "pallets/subtensor/src/subnets/leasing.rs#L695-L701",
+    "pallets/subtensor/src/staking/lock.rs#L1467-L1501",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "7": 0.03404911722661683
+   }
+  },
+  "pool_alpha": {
+   "meaning": "unchanged",
+   "why": "SubnetAlphaIn is still the alpha in the Pool. Spec 604 only hardens edge cases in the files that move the Pool's reserves (basket write-offs, dissolution payouts, stake-transfer guards, epoch countdown), so the reserves mean the same.",
+   "source": [
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 4040578373453078
+   }
+  },
+  "pool_tao": {
+   "meaning": "unchanged",
+   "why": "SubnetTAO is still the TAO in the Pool. Spec 604 only hardens edge cases in the files that move the Pool's reserves (basket write-offs, dissolution payouts, stake-transfer guards, epoch countdown), so the reserves mean the same.",
+   "source": [
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 19678.571598334
+   }
+  },
+  "price_gate_on": {
+   "meaning": "unchanged",
+   "why": "get_flow_params still returns PriceGateEnabled. Spec 603 added FlowPriceLiquidityK beside it, and spec 604 did not touch these files.",
+   "source": [
+    "pallets/subtensor/src/rpc_info/flow_info.rs#L94-L112",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "network": 1
+   }
+  },
+  "prune_rank": {
+   "meaning": "unchanged",
+   "why": "Prune rank still follows get_network_to_prune: the lowest moving price first, the oldest on a tie. Spec 604 only adds guards in stake_utils.rs and subnet.rs.",
+   "source": [
+    "pallets/subtensor/src/coinbase/root.rs#L394-L420",
+    "pallets/subtensor/src/staking/stake_utils.rs#L120-L127",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/subnets/subnet.rs#L216-L234"
+   ],
+   "expected": {
+    "1": 75
+   }
+  },
+  "registration_off": {
+   "meaning": "unchanged",
+   "why": "Registration off is still whether NetworkRegistrationAllowed is off. Spec 604 only widens the system-account guard of set_subnet_owner_hotkey_weighing in misc.rs.",
+   "source": [
+    "pallets/subtensor/src/utils/misc.rs#L705-L710",
+    "pallets/subtensor/src/utils/misc.rs#L996-L1005",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447"
+   ],
+   "expected": {
+    "1": 0
+   }
+  },
+  "sell_depth": {
+   "meaning": "unchanged",
+   "why": "Depth still comes from the Pool's TAO and its weight. Spec 604 only classifies two more swap failures.",
+   "source": [
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/swap/src/pallet/impls.rs#L721-L731",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 49.258079478901216
+   }
+  },
+  "sell_supply": {
+   "meaning": "unchanged",
+   "why": "Sell supply is still the day's emission alpha that is free to sell. Spec 603 can move emission weights between subnets, and spec 604 only hardens edge cases in the source files.",
+   "source": [
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L408-L440",
+    "pallets/subtensor/src/subnets/emission_weights.rs#L291-L296",
+    "pallets/subtensor/src/coinbase/subnet_emissions.rs#L417-L447",
+    "pallets/subtensor/src/subnets/gamma.rs#L367-L370",
+    "pallets/subtensor/src/subnets/gamma.rs#L952-L956",
+    "pallets/subtensor/src/utils/misc.rs#L996-L1005",
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 0.1400536124986349
+   }
+  },
+  "short_cap_used": {
+   "meaning": "unchanged",
+   "why": "market_view still gives cap_room from the same short cap count. Spec 604 only fixes ShortSlowPrice rounding on a flat pool.",
+   "source": [
+    "pallets/lending/src/views.rs#L346-L384",
+    "pallets/lending/src/pool.rs#L119-L137"
+   ],
+   "expected": {
+    "1": 3.937014
+   }
+  },
+  "short_held_discount": {
+   "meaning": "unchanged",
+   "why": "A short's buy-back is unchanged. Spec 604 only stops rounding drift in ShortSlowPrice on a flat pool.",
+   "source": [
+    "pallets/swap/src/pallet/impls.rs#L37-L48",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "2": 0.010361888244481143
+   }
+  },
+  "short_rate": {
+   "meaning": "unchanged",
+   "why": "base_rate_bps still comes from short_rate_bps. Spec 604 only fixes ShortSlowPrice rounding on a flat pool.",
+   "source": [
+    "pallets/lending/src/views.rs#L346-L384",
+    "pallets/lending/src/pool.rs#L119-L137"
+   ],
+   "expected": {
+    "1": 51.49
+   }
+  },
+  "subnet_limit": {
+   "meaning": "unchanged",
+   "why": "Subnet limit is still SubnetLimit. Spec 604 only widens the system-account guard of set_subnet_owner_hotkey_weighing in misc.rs.",
+   "source": [
+    "pallets/subtensor/src/utils/misc.rs#L1064-L1066",
+    "pallets/subtensor/src/utils/misc.rs#L996-L1005"
+   ],
+   "expected": {
+    "network": 160
+   }
+  },
+  "top_long_holder": {
+   "meaning": "unchanged",
+   "why": "A Buying long's lifted TAO is unchanged. Spec 604 only reorders the deposit on a long's default.",
+   "source": [
+    "pallets/lending/src/buy_longs.rs#L114-L190",
+    "pallets/lending/src/buy_longs.rs#L466-L486"
+   ],
+   "expected": {
+    "1": 99.27766599638157
+   }
+  },
+  "unlock_30d": {
+   "meaning": "unchanged",
+   "why": "Unlock 30d is still the decay of decaying locks over 30 days. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L293-L310",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981",
+    "pallets/lending/src/pool.rs#L119-L137",
+    "pallets/subtensor/src/staking/claim_root.rs#L2552-L2568",
+    "pallets/subtensor/src/staking/stake_utils.rs#L1713-L1725",
+    "pallets/subtensor/src/staking/remove_stake.rs#L1009-L1022",
+    "pallets/subtensor/src/coinbase/run_coinbase.rs#L1309-L1333",
+    "pallets/subtensor/src/subnets/subnet.rs#L446-L480",
+    "pallets/subtensor/src/staking/order_swap.rs#L240-L242"
+   ],
+   "expected": {
+    "1": 0.0007802601243751781
+   }
+  },
+  "unlock_blocks": {
+   "meaning": "unchanged",
+   "why": "Unlock blocks is still UnlockRate. Spec 604 only changes how locks follow a hotkey swap and who may take over a subnet; lock mass and decay are unchanged.",
+   "source": [
+    "pallets/subtensor/src/staking/lock.rs#L695-L698",
+    "pallets/subtensor/src/staking/lock.rs#L293-L310",
+    "pallets/subtensor/src/staking/lock.rs#L1918-L1981"
+   ],
+   "expected": {
+    "network": 934866
+   }
+  }
+ }
+}

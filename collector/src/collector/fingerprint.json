@@ -1,5 +1,5 @@
 {
- "spec": 602,
+ "spec": 604,
  "shapes": {
   "Timestamp.Now": "() -> u64, Default 0x0000000000000000",
   "SubtensorModule.NetworksAdded": "(Identity {u16}) -> bool, Default 0x00",
@@ -315,6 +315,8 @@
   "SubtensorModule.ColdkeyMinerCollateral",
   "SubtensorModule.ColdkeyRoot",
   "SubtensorModule.ColdkeySuccessor",
+  "SubtensorModule.ColdkeySwapAllowedFrom",
+  "SubtensorModule.ColdkeySwapAllowedFromSet event",
   "SubtensorModule.ColdkeySwapAnnounced event",
   "SubtensorModule.ColdkeySwapAnnouncementDelay",
   "SubtensorModule.ColdkeySwapAnnouncementDelaySet event",
@@ -387,6 +389,7 @@
   "SubtensorModule.FlowNetLast",
   "SubtensorModule.FlowNormExponent",
   "SubtensorModule.FlowPendingCoverBps",
+  "SubtensorModule.FlowPriceLiquidityK",
   "SubtensorModule.FlowPriceMaturityLambda",
   "SubtensorModule.FlowShortMinHold",
   "SubtensorModule.FlowStartBlock",
