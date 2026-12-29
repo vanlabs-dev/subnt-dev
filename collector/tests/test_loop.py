@@ -288,7 +288,7 @@ def test_a_review_is_applied_at_startup_before_any_pass(collector, chain, monkey
     marks = "SELECT DISTINCT status FROM figure WHERE value IS NOT NULL"
     assert rows(collector.data, marks) == [("unreviewed",)]
 
-    monkeypatch.setattr("collector.review.REVIEWED_SPEC", 603)
+    monkeypatch.setattr("collector.review.REVIEWED_SPEC", 605)
     collector.dials.clear()
     collector.run("19:05:00", "19:06:00")
     assert rows(collector.data, marks) == [("ok",)]
