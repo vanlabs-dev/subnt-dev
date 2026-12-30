@@ -62,12 +62,13 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 >
 > - Both containers, on a Raspberry Pi 5. The host deploys each commit of `main` by itself, and goes back when one is not healthy.
 > - The public site, which reads each pass from a public bucket.
+> - **Grokbot**, which checks the platform every hour and opens the review of each **Upgrade**.
 >
-> **Next:** the last [go-live checks](https://github.com/vanlabs-dev/subnt-dev/issues/71), and the start of **Grokbot**. The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
+> The [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) lists every part.
 
 ## How it works
 
-The collector takes a **Pass**: one reading of every subnet at one block. It stores the pass, works out the figures and writes one JSON file. The web app is static files that read that JSON, so a visitor never touches the store. The dashed line is built, and waits for the owner to start **Grokbot**.
+The collector takes a **Pass**: one reading of every subnet at one block. It stores the pass, works out the figures and writes one JSON file. The web app is static files that read that JSON, so a visitor never touches the store. **Grokbot** reads the running platform through `edge`.
 
 ```mermaid
 flowchart LR
@@ -80,7 +81,7 @@ flowchart LR
   json --> site["Public site<br/>Cloudflare R2 and Vercel"]
   json --> edge["Edge<br/>private tailnet"]
   store --> edge
-  grokbot["Grokbot<br/>three Routines"] -.-> edge
+  grokbot["Grokbot<br/>three Routines"] --> edge
 ```
 
 | Path | Content |
@@ -96,9 +97,9 @@ flowchart LR
 
 In the open, and mostly by agents. The design was argued through before the code, using [Matt Pocock's skills](https://github.com/mattpocock/skills). That gave the [planning map](https://github.com/vanlabs-dev/subnt-dev/issues/1), the [decision records](docs/adr/), the [v1 spec](https://github.com/vanlabs-dev/subnt-dev/issues/39) and one issue for each slice of work.
 
-**Grokbot**, a team of Grok Bot agents, will look after the running platform. Its shell, its **Requests** and its [**Routines**](grokbot/) are built. It has no access until the owner [starts it](host/README.md#start-grokbot). Its limits do not rely on its good behaviour:
+**Grokbot**, a team of Grok Bot agents, looks after the running platform. It has a shell, three **Requests** and three [**Routines**](grokbot/). The owner can [cut it off](host/README.md#cut-off-grokbot) at any time. Its limits do not rely on its good behaviour:
 
-| Grokbot will | Only the owner can |
+| Grokbot can | Only the owner can |
 |---|---|
 | Report each **Alert** and send a daily sign of life | Merge to `main` ([ADR 0004](docs/adr/0004-public-repo-with-rulesets-for-grokbot.md)) |
 | Read the data and logs through a shell that cannot change them ([ADR 0003](docs/adr/0003-grokbot-limits-enforced-by-subnt-dev.md)) | Create a tag, or a branch outside `grokbot/**` |
