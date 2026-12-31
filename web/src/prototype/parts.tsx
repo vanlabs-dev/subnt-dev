@@ -68,7 +68,7 @@ export function MoveChart({ item, now, hours, height, fillTo }: { item: Listed; 
       {band && <rect className="usual" x={Math.max(0, x(now - DAY))} width={1000 - Math.max(0, x(now - DAY))} y={y(band.high)} height={Math.max(1, y(band.low) - y(band.high))} />}
       {from && <line className="from" x1={Math.max(0, x(now - DAY))} x2={1000} y1={y(from)} y2={y(from)} />}
       {older.length > 1 && <polyline points={line(older)} stroke="var(--older, var(--faint))" />}
-      <polyline points={line(recent)} stroke={isUp ? 'var(--up)' : 'var(--down)'} />
+      <polyline points={line(recent)} stroke={isUp ? 'var(--line-up, var(--up))' : 'var(--line-down, var(--down))'} />
     </svg>
   )
 }

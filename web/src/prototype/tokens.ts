@@ -6,11 +6,28 @@ type Skin = { name: string; radius: 0 | 6; fillTo?: 'floor' | 'start'; vars: Rec
 
 const shared = { warn: '#e4ac59', focus: '#70b8ff' }
 
+// Round 2: the owner found Charcoal flat, "no real depth and 'pop' anywhere". These start from it. All values are mine.
+const deep = {
+  ...shared,
+  page: '#2a2a2a', map: '#1f1f1f', low: 'transparent', panel: '#3a3a3a', raised: '#4a4a4a',
+  rule: '#4a4a4a', edge: '#5a5a5a', ring: '#8c8c8c', disc: '#474747',
+  ink: '#f6f6f6', mute: '#d2d2d2', faint: '#b4b4b4',
+  up: '#7ad3a7', down: '#f4a3a4', 'fill-up': '#3f8f68', 'fill-down': '#a8565a', 'line-up': '#b4f0d1', 'line-down': '#ffd0d0', older: '#8c8c8c',
+  accent: '#f4f4f4',
+  turning: '#8fbdf5', lending: '#c0a9f7', owner: '#eba6d2', red: '#e4ac59',
+}
+const light = {
+  lit: 'linear-gradient(#444444, #353535)',
+  lift: 'inset 0 1px 0 #5e5e5e, 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 18px rgb(0 0 0 / 0.35)',
+  well: 'inset 0 2px 10px rgb(0 0 0 / 0.55), 0 1px 0 #414141',
+  drop: 'drop-shadow(0 3px 4px rgb(0 0 0 / 0.6))',
+}
+
 export const SKINS = {
   today: { name: 'Today', radius: 0, vars: { ...tokens, page: tokens.map, disc: tokens.rule } },
   charcoal: {
     name: 'Charcoal',
-    radius: 0,
+    radius: 6,
     fillTo: 'floor',
     vars: {
       ...shared,
@@ -67,6 +84,23 @@ export const SKINS = {
       'paper-up': '#17633f', 'paper-down': '#a12f33', 'paper-fill-up': '#c3cec3', 'paper-fill-down': '#d9c5c1',
     },
   },
+  raised: { name: 'Raised', radius: 6, fillTo: 'floor', vars: { ...deep, ...light } },
+  blocks: {
+    name: 'Blocks',
+    radius: 6,
+    fillTo: 'floor',
+    vars: deep,
+  },
+  stage: {
+    name: 'Stage',
+    radius: 6,
+    fillTo: 'floor',
+    vars: {
+      ...deep, ...light,
+      'lead-up': '#58bd8b', 'lead-down': '#ea8486', 'lead-flat': '#c4c4c4', 'lead-ink': '#0f1713',
+      'lead-fill-up': '#3d9a6c', 'lead-fill-down': '#cc6063',
+    },
+  },
 } satisfies Record<string, Skin>
 export type SkinKey = keyof typeof SKINS
 
@@ -82,3 +116,6 @@ export function wear(key: SkinKey, radius: number) {
     delete root.dataset.skin
   }
 }
+
+/** What the arrows step through in this round. The rest stay open by ?variant=. */
+export const ROUND: SkinKey[] = ['today', 'charcoal', 'raised', 'blocks', 'stage']

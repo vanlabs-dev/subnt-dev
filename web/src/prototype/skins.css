@@ -94,3 +94,66 @@
   [data-skin='paper'] .board li:first-child { grid-row: span 2; }
   [data-skin='paper'] .board li:first-child .move-chart { flex: 1; min-height: 84px; }
 }
+
+/* Round 2. The chart is the floor of the tile, edge to edge, so every chart in a row lines up. */
+:is([data-skin='raised'], [data-skin='blocks'], [data-skin='stage']) {
+  & .band, & .look .more, & .look.b .map-pane, & .b-starred, & .b-starred li, & .look .news, & .band .cell { border: 0; }
+  & .board { gap: 12px; padding: 4px 16px; border: 0; }
+  & .board li { overflow: hidden; border: 0; background: var(--panel); }
+  & .board li .what { order: 1; margin-bottom: 8px; }
+  & .board li .move-chart { order: 2; width: calc(100% + 28px); height: auto; min-height: 104px; flex: 1 1 104px; margin: auto -14px -12px; }
+  & .board .move { flex-wrap: wrap; gap: 0 8px; }
+  & .board .move b { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 34px; }
+  & .move-chart polyline { stroke-width: 2.25; }
+  & .tile-logo { width: 34px; height: 34px; line-height: 34px; }
+  & .look .reason b { font-weight: 600; }
+  & .look .reason.owner b { color: var(--owner); }
+  & .look .reason.lending b { color: var(--lending); }
+  & .look .reason.turning b { color: var(--turning); }
+  & .look .tag { border: 0; background: var(--raised); }
+  & .look .find input, & .choice, & .controls { border: 0; background: var(--panel); }
+  & .tip, & .look .rules { border: 0; background: var(--raised); }
+  & .choice label, & .controls button + button { border: 0; }
+  & .look.b .map-pane { padding: 0 16px 16px; }
+  & .look.b .strip { padding-inline: 0; }
+  & .map .grid { stroke: var(--disc); opacity: 0.5; }
+}
+
+/* Raised and Stage: light from above. Tiles stand up, the map is sunk, its logos stand on it. */
+:is([data-skin='raised'], [data-skin='stage']) {
+  & .band { position: relative; z-index: 1; background: var(--lit); box-shadow: var(--lift); }
+  & .board li, & .choice, & .controls { background: var(--lit); box-shadow: var(--lift); }
+  & .board li:hover { background: var(--lit); }
+  & .tip, & .look .rules { box-shadow: var(--lift); }
+  & .look .find input { background: var(--map); box-shadow: var(--well); }
+  & .map > svg { box-shadow: var(--well); }
+  & .map .face { filter: var(--drop); }
+  & .tile-logo { box-shadow: var(--lift); }
+}
+
+/* Stage: the first tile is one solid colour, twice as wide. */
+[data-skin='stage'] {
+  & .board { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  & .board li:first-child {
+    --tile: var(--lead-flat); --ink: var(--lead-ink); --mute: var(--lead-ink); --faint: var(--lead-ink); --ring: var(--lead-ink);
+    --up: var(--lead-ink); --down: var(--lead-ink); --focus: var(--lead-ink); --older: var(--lead-ink);
+    --fill-up: var(--lead-fill-up); --fill-down: var(--lead-fill-down); --line-up: var(--lead-ink); --line-down: var(--lead-ink);
+    grid-column: span 2; background: var(--tile); color: var(--ink);
+  }
+  & .board li[data-way='up']:first-child { --tile: var(--lead-up); }
+  & .board li[data-way='down']:first-child { --tile: var(--lead-down); }
+  & .board li:first-child .move b { font-size: 56px; line-height: 58px; }
+  & .board li:first-child .name a { font-size: 20px; }
+  & .board li:first-child .reason b { color: var(--ink); }
+  & .board li:first-child .reason.red b { padding: 0 5px; background: var(--warn); outline: 1px solid var(--ink); }
+  & .board li:first-child .tag { background: var(--lead-ink); color: var(--lead-flat); }
+  & .board li:first-child .move-chart polyline { stroke-width: 3; }
+}
+@media (max-width: 1024px) {
+  [data-skin='stage'] .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-skin='stage'] .board li:first-child { grid-row: span 2; }
+  [data-skin='stage'] .board li:first-child .move-chart { flex: 1; min-height: 104px; }
+}
+@media (min-width: 1025px) and (max-width: 1279px) {
+  :is([data-skin='raised'], [data-skin='blocks'], [data-skin='stage']) .board li:not([data-skin='stage'] li:first-child) .move b { font-size: 24px; line-height: 30px; }
+}

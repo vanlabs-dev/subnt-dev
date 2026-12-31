@@ -47,7 +47,7 @@ export function VariantB({ look, fillTo }: { look: Look; fillTo?: 'floor' | 'sta
 }
 
 const Tile = ({ item, look, on, fillTo }: { item: Listed; look: Look; on: On; fillTo?: 'floor' | 'start' }) => (
-  <li data-kind={item.reasons[0].kind} {...on(item.subnet.netuid)}>
+  <li data-kind={item.reasons[0].kind} data-way={direction(item.move)} {...on(item.subnet.netuid)}>
     <div className="top">
       <Logo item={item} />
       <Name item={item} />
