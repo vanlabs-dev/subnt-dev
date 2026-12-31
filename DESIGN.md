@@ -2,6 +2,8 @@
 
 Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
+The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. It is not built yet: until it is, `web/src/tokens.ts` and `check:design` still hold the old values. The build changes both.
+
 ## How design is decided
 
 - **Never apply a stock theme: no editorial serif look, no generic SaaS dark cards.** A new visual direction starts with `emil:ui-research` measuring real products, then `/emil:prototype` variants the owner picks from.
@@ -16,26 +18,29 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 
 ## Color
 
-- **Chrome is neutral gray with no hue. Colour appears only on data.**
-  - Map `#111111`, lower half `#141414`.
-  - Panels `#191919`; raised (tooltip, sheet) `#222222`.
-  - Rules `#2a2a2a` inside panels, `#3a3a3a` on edges and axes.
-  - Text `#eeeeee`, `#b4b4b4`, `#808080`.
-  - Up `#50b584`, down `#dd7577`, warning `#e4ac59`.
+- **Chrome is a true grey with no tint. Colour appears only on data and on the four map quadrants.**
+  - Page and floating panels `#262626`, controls `#2f2f2f`, raised (selected row, pressed) `#3a3a3a`.
+  - Rules `#3f3f3f` inside panels, `#565656` on edges.
+  - Text `#f7f7f7`, `#cfcfcf`, `#a8a8a8`.
+  - Up `#86dcb0`, down `#ffa596`, warning `#e4ac59`.
   - Focus `#70b8ff`.
-  - Never use a glow, halo, gradient, blur, or drop or text shadow.
+  - Quadrants: Strong `#2d433b`, Weak `#443436`, Turning up `#2d3a3f`, Turning down `#3b3936`.
+  - Never fill a surface with the up or down colour.
   - Write colour values only in the tokens file.
-  Why: the earlier palette was "too neon". The page must "look modern and professional without looking like the general SaaS app".
-  <!-- 2026-12-22: "I do find the colors overall to be too neon though, I want this to still look modern and professional without looking like the general SaaS app." -->
+  Why: the near-black look was gloomy, and a grey that leans green swallows green ink. The owner rejected "green background with green on it".
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **A shadow is only for what floats over the map: the panel, its menus and the map's logos. Never use a glow, halo, gradient, blur or text shadow.**
+  Why: the owner likes "how everything there seems to be floating above the map".
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 - **Amber (`#e4ac59`) means a red signal only, never information.** A frequent condition (owner free alpha high on 75 subnets, owner share high on 19) is not a red signal.
   Why (*inferred*): amber stops standing out when it is common.
   <!-- 2026-12-22: "drop owner share from red signals" -->
 
 ## Surfaces
 
-- **Corner radius is 0 on panels, tabs, inputs, chips and buttons.** Key caps get 2px. Circles (50%) are only for data marks: logo discs and risk badges.
-  Why: rounded corners feel "very old design".
-  <!-- 2026-12-22: "I am also not the biggest fan of the rounded corners look, it feels very old design." -->
+- **Corners are 6px on panels, controls, inputs and selected rows.** Circles (50%) are only for data marks: logo discs and risk badges. A post image has square corners.
+  Why: "i actually like the subtle 6px rounded corners here". This replaces the square corners of 2026-12-22.
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 
 ## Typography
 
@@ -46,30 +51,35 @@ Rules from the owner's corrections while prototyping the screener (issue #15). E
 ## Map marks
 
 - **A subnet is marked by its chain logo, clipped to a disc.**
-  - The logo sits on a `#2a2a2a` disc with a 1px `#6e6e6e` ring.
-  - A subnet with no logo gets a `#222222` disc showing its netuid.
+  - A subnet with no logo gets a `#3f3f3f` disc showing its netuid.
   - Never mark a subnet with a coloured or glowing dot.
-  - On the map, logos show only for subnets the rail lists (turning, red signal, 24h change, watchlist) and the 12 largest pools. Every other subnet is a plain 8px disc.
-  Why: the owner wants the subnet's logo, not "neon glow dots". The owner picked the notable-logos version. *Inferred*: a logo means "worth a look", and it keeps the crowded Weak quadrant readable.
+  - Logos show only for the subnets the lists name and the 12 largest pools. Every other subnet is a plain grey dot.
+  Why: the owner wants the subnet's logo, not "neon glow dots". *Inferred*: a logo means "worth a look", and it keeps the crowded Weak quadrant readable.
   <!-- 2026-12-22: "the dots on the map should be the subnet's logos instead of just neon glow dots which I dont like" / "keep notable logos" -->
+- **A Red signal is an amber ring with no count. A leverage line shows only on the subnet the viewer points at.**
+  Why (*inferred*): standing conditions drew more ink than the changes.
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 
 ## Interaction
 
-- **Hovering a rail item flies the map to that subnet at about 1.5x zoom.** The fly can be interrupted, and the map returns when the pointer leaves. Keep this whenever the map or the rail is rebuilt.
+- **Hovering a list item flies the map to that subnet at about 1.5x zoom.** The fly can be interrupted, and the map returns when the pointer leaves. Keep this whenever the map or the list is rebuilt.
   Why: the owner called it "perfect".
   <!-- 2026-12-22: "THe little zoom on I is also perfect I like it." -->
 
 ## Responsive layout
 
-- **Up to 1024 px wide, the screener uses the sheet layout: the map fills the width and the rail is a bottom sheet.** Above 1024 the rail sits on the right. A phone gets the phone layout instead (see Phone layout).
-  Why (*inferred*): beside a 384 px rail, a tablet's map got about 410 px and its text collided.
-  <!-- 2026-12-23: owner picked "Sheet up to 1024" over a narrower rail. -->
-- **The network band never runs off the right edge on desktop.** Below 1600 px it drops Last change, which the Changes tab carries. Below 1440 px it also drops Lending term and Long rate, and below 1280 px Gates and Subnets. On the sheet layout it scrolls sideways.
-  Why (*inferred*): a cut-off cell reads as broken.
-  <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
-- **The up-axis picker has its own strip above the map on every width.**
-  Why (*inferred*): centred over the map it covered the quadrant names, and phones had no picker at all.
-  <!-- 2026-12-23: signed off with the polish pass (issue #27). -->
+- **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width.
+  Why: the owner picked Map floor, then "go with no bar". *Inferred*: the old band dropped figures on narrow screens.
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **Up to 1024 px wide, the panel sits below the map and the page scrolls.** A phone gets the phone layout instead (see Phone layout).
+  Why (*inferred*): beside the panel, a tablet's map is too narrow and its text collides.
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **The page is drawn for about 1680 x 1000. A larger window shows the same page, scaled up as one, to at most 2.4 times. A smaller one is never scaled down.**
+  Why: the pages looked "quite different on my 4k screen compared to my smaller laptop screen".
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **The up-axis picker floats at the top centre of the map.** Quadrant names keep clear of it.
+  Why (*inferred*): its own strip took height from a map that now fills the window.
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 
 ## Map text
 
@@ -105,13 +115,24 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 - **A subnet on a phone puts its name, price and chart inside the first 300 px. Each period button carries its own change, and a compact name and price bar slides in once the price scrolls away.**
   Why (*inferred*): a reader arriving from a link on X sees the subnet first (research #29).
   <!-- 2026-12-23: signed off with variant G; the subnet page was shared by every variant. -->
-- **Share opens a post view: a clean frame with the title, the pass time and a `subnt.dev` watermark in `#808080`, no controls. The owner screenshots it.** On the home screen it frames the current quadrant on a zoomed map.
+- **Share opens a post view: a clean frame with the title, the pass time and a `subnt.dev` watermark, no controls. The owner screenshots it.** On the phone home screen it frames the current quadrant on a zoomed map. The desktop rules are under Post view.
   Why (*inferred*): people post screenshots, and a watermark keeps the source when cropped (research #29).
   <!-- 2026-12-23: signed off with variant G. -->
 - **Phone inputs are 16 px and phone text 11 px or more.**
   Why (*inferred*): iOS zooms the page into a smaller input, and smaller text is unreadable at arm's length.
   <!-- 2026-12-23: signed off with variant G. -->
 
+## Post view
+
+- **A post is a 1200 x 675 frame on the page's grey, the same for up and down.** The move is in white with an arrow in the up or down colour. Beyond that, only lines and small figures take those colours.
+  Why: "the post view just doesn't look good with the all green or all red look, it can have some accents".
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **One subnet, or all changed subnets on one scale with a name at each line's end.** On one subnet, numbered marks on the line match short notes under it.
+  Why: the owner called the first "very good screenshot material" and likes that "all the lines are showing".
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **Text in a post is about 16 px or more.** A day with many subnets may go smaller in the list of names.
+  Why (*inferred*): a phone shows the image at about a third of its size.
+  <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 
 ## All subnets
 
