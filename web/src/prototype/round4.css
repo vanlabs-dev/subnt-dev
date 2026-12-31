@@ -7,6 +7,7 @@ html:has(.merged) #root { height: calc(100dvh / var(--scale, 1)); min-height: 0;
 .merged .title > b { margin-left: auto; font-size: 32px; font-weight: 500; letter-spacing: -0.03em; line-height: 36px; }
 .merged .reasons { margin: 4px 0 2px; overflow: hidden; }
 .merged .reasons .reason { overflow: hidden; font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.merged .opened .lines polygon { display: none; }
 .merged .opened .lines { margin: 0 -8px 0 -14px; }
 .merged .foot { display: flex; justify-content: space-between; margin: 2px 0 0; color: var(--faint); font-size: 12.5px; }
 .merged .foot button { padding: 0; border: 0; background: none; color: var(--mute); text-decoration: underline; text-decoration-color: var(--ring); text-underline-offset: 3px; }
@@ -61,10 +62,7 @@ html:has(.merged) #root { height: calc(100dvh / var(--scale, 1)); min-height: 0;
 .r4-post { max-width: none; max-height: none; margin: auto; padding: 0; overflow: visible; border: 0; background: none; color: var(--ink); }
 .r4-post::backdrop { background: rgb(12 15 15 / 0.82); }
 /* The frame is read on a phone at about a third of its size, so nothing in it is under 16 px. */
-.r4-post .card {
-  /* A true grey. The page's own ground leans green, which green ink then sinks into. */
-  --page: #262626; --raised: #3a3a3a; --disc: #3f3f3f; --ring: #9b9b9b; --ink: #f7f7f7; --mute: #cfcfcf; --faint: #a8a8a8;
-  position: relative; box-sizing: border-box; padding: 40px 48px; background: var(--page); font-size: 18px; line-height: 24px; }
+.r4-post .card { position: relative; box-sizing: border-box; padding: 40px 48px; background: var(--page); font-size: 18px; line-height: 24px; }
 .r4-post .card p { margin: 0; }
 .look .r4-post .card h2 { margin: 0; padding: 0; color: var(--ink); font-size: 38px; font-weight: 600; letter-spacing: -0.022em; line-height: 42px; }
 .r4-post .card footer { position: absolute; right: 48px; bottom: 32px; left: 48px; display: flex; align-items: baseline; gap: 28px; color: var(--faint); font-size: 16px; line-height: 20px; }
