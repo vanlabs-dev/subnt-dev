@@ -80,7 +80,7 @@ export function PhoneHome({ subnets, time }: { subnets: Subnet[]; time?: string 
   )
 }
 
-function Row({ mark, axis }: { mark: Placed; axis: UpAxis }) {
+export function Row({ mark, axis }: { mark: Placed; axis: UpAxis }) {
   const { netuid, name, across, subnet } = mark
   const { figures, series } = subnet
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { AllSubnets } from './AllSubnets.tsx'
 import { Band } from './Band.tsx'
 import { CrossCheck } from './CrossCheck.tsx'
@@ -7,6 +7,7 @@ import { PhoneHome } from './PhoneHome.tsx'
 import { PhoneLists } from './PhoneLists.tsx'
 import { PhoneAllSubnets } from './PhoneAllSubnets.tsx'
 import { FirstLook } from './prototype/FirstLook.tsx'
+import { PhoneFirst, wearPhone } from './prototype/PhoneFirst.tsx'
 import { Screener } from './Screener.tsx'
 import { SubnetView } from './SubnetView.tsx'
 import { usePage } from './url.ts'
@@ -23,6 +24,7 @@ const NONE: Subnet[] = []
 export default function App() {
   const { page, opened } = usePage()
   const phone = usePhone()
+  useLayoutEffect(() => (phone ? wearPhone() : undefined), [phone])
   const [pass, setPass] = useState<Pass>()
   const [failed, setFailed] = useState(false)
 
@@ -48,6 +50,8 @@ export default function App() {
   const subnets = pass.subnets ?? NONE
   // PROTOTYPE (issue 124): the desktop front page. `/?view=lists` still opens the current one.
   if (page.view === 'screener' && !phone) return <FirstLook pass={pass} />
+  // PROTOTYPE (issue 125): the phone home, and All subnets with its filters.
+  if (phone && page.view !== 'subnet') return <PhoneFirst pass={pass} view={page.view === 'all' ? 'all' : 'home'} />
   const hasRail = page.view === 'lists' || (page.view === 'screener' && !phone)
   return (
     <>

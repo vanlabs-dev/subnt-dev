@@ -19,16 +19,16 @@ import './round4.css'
 const KEYS = ROUND
 const CORNERS = { own: 'Its own corners', square: 'Square', round: 'Rounded, 6 px' } as const
 type Corners = keyof typeof CORNERS
-const STARS = { none: 'No stars', some: '5 stars, some changed', calm: '5 stars, none changed' } as const
-type Stars = keyof typeof STARS
+export const STARS = { none: 'No stars', some: '5 stars, some changed', calm: '5 stars, none changed' } as const
+export type Stars = keyof typeof STARS
 
-const asked = <T extends string>(name: string, from: Record<T, unknown>, first: T): T => {
+export const asked = <T extends string>(name: string, from: Record<T, unknown>, first: T): T => {
   const value = new URLSearchParams(location.search).get(name)
   return value && Object.hasOwn(from, value) ? (value as T) : first
 }
 
 /** The subnets each choice stars. One that changed is small, or far down the list, when there is one. */
-function starsFor({ all, main, pass }: Look, stars: Stars): Subnet[] {
+export function starsFor({ all, main, pass }: Look, stars: Stars): Subnet[] {
   if (stars === 'none') return []
   const calm = pass.subnets!.filter((subnet) => !all.some((item) => item.subnet === subnet)).slice(8, 13)
   if (stars === 'calm') return calm

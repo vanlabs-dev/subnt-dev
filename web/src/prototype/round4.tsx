@@ -112,7 +112,7 @@ export function Merged({ look, brand, strip }: { look: Look; brand?: ReactNode; 
 type LinesProps = { items: Listed[]; lead: Listed; now: number; width: number; height: number; names?: number }
 
 /** Every changed subnet from its price 24 hours ago, on one scale. The lead is in front, in colour. */
-function Lines({ items, lead, now, width, height, names = 0 }: LinesProps) {
+export function Lines({ items, lead, now, width, height, names = 0 }: LinesProps) {
   const row = names ? Math.min(38, (height - 8) / Math.max(1, items.length)) : 27
   const start = now - 24 * HOUR
   const lines = items.flatMap((item) =>
