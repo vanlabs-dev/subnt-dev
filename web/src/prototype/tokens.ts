@@ -1,0 +1,84 @@
+// PROTOTYPE, throwaway (issue 129). The values of the four directions, from docs/research/lighter-dark-look.md
+// on branch research/lighter-dark-look. Values that file does not give (low, usual, news) are marked.
+import { tokens } from '../tokens.ts'
+
+type Skin = { name: string; radius: 0 | 6; fillTo?: 'floor' | 'start'; vars: Record<string, string> }
+
+const shared = { warn: '#e4ac59', focus: '#70b8ff' }
+
+export const SKINS = {
+  today: { name: 'Today', radius: 0, vars: { ...tokens, page: tokens.map, disc: tokens.rule } },
+  charcoal: {
+    name: 'Charcoal',
+    radius: 0,
+    fillTo: 'floor',
+    vars: {
+      ...shared,
+      page: '#2c2c2c', map: '#313131', low: '#363636' /* mine */, panel: '#393939', raised: '#474747',
+      rule: '#474747', edge: '#5a5a5a' /* mine */, ring: '#8c8c8c', disc: '#474747',
+      ink: '#f4f4f4', mute: '#d0d0d0', faint: '#b0b0b0',
+      up: '#7ad3a7', down: '#f4a3a4', 'fill-up': '#45554d', 'fill-down': '#5b4c4c', older: '#8c8c8c',
+      accent: '#f4f4f4',
+    },
+  },
+  dusk: {
+    name: 'Dusk',
+    radius: 6,
+    fillTo: 'floor',
+    vars: {
+      ...shared,
+      page: '#1e2130', map: '#232738', low: '#272b3d' /* mine */, panel: '#2a2e40', raised: '#363b50',
+      rule: '#363b50', edge: '#4a5069' /* mine */, ring: '#7d86a3', disc: '#363b50',
+      ink: '#eef0f7', mute: '#bcc2d6', faint: '#a3aac0',
+      up: '#6cc99b', down: '#ee9496', 'fill-up': '#364a50', 'fill-down': '#4d404f', older: '#7d86a3',
+      accent: '#9db4e8',
+    },
+  },
+  fields: {
+    name: 'Colour fields',
+    radius: 0,
+    fillTo: 'floor',
+    vars: {
+      ...shared,
+      focus: '#f0f0f0',
+      page: '#171717', map: '#1b1b1b', low: '#1f1f1f' /* mine */, panel: '#232323', raised: '#2e2e2e',
+      rule: '#2e2e2e', edge: '#3c3c3c', ring: '#6e6e6e', disc: '#2e2e2e',
+      ink: '#f0f0f0', mute: '#c6c6c6', faint: '#adadad',
+      up: '#6cc99b', down: '#ee9496', 'fill-up': '#3c3c3c', 'fill-down': '#3c3c3c', older: '#adadad',
+      accent: '#f0f0f0',
+      turning: '#7fb2f0', 'turning-tile': '#323a44', 'turning-fill': '#3e4c5e',
+      lending: '#b095f2', 'lending-tile': '#3a3544', 'lending-fill': '#4c435e',
+      owner: '#e79bcb', 'owner-tile': '#42363e', 'owner-fill': '#5b4553',
+      red: '#e4ac59', 'red-tile': '#42392c', 'red-fill': '#5a4a33',
+    },
+  },
+  paper: {
+    name: 'Paper window',
+    radius: 0,
+    fillTo: 'start',
+    vars: {
+      ...shared,
+      page: '#1c1c1c', map: '#202020', low: '#232323' /* mine */, panel: '#262626', raised: '#323232',
+      rule: '#323232', edge: '#444444' /* mine */, ring: '#7a7a7a', disc: '#323232',
+      ink: '#f0f0f0', mute: '#bdbdbd', faint: '#a0a0a0',
+      up: '#50b584', down: '#e78789', 'fill-up': '#2e4037', 'fill-down': '#473435', older: '#7a7a7a',
+      accent: '#e4e2dc',
+      paper: '#e4e2dc', 'paper-rule': '#c9c6be', 'paper-ink': '#1c1c1c', 'paper-mute': '#4d4b46', 'paper-faint': '#5c5954',
+      'paper-up': '#17633f', 'paper-down': '#a12f33', 'paper-fill-up': '#c3cec3', 'paper-fill-down': '#d9c5c1',
+    },
+  },
+} satisfies Record<string, Skin>
+export type SkinKey = keyof typeof SKINS
+
+/** Puts one direction on the document. Returns what takes it off. */
+export function wear(key: SkinKey, radius: number) {
+  const root = document.documentElement
+  const vars = { ...SKINS[key].vars, radius: `${radius}px` }
+  for (const [name, value] of Object.entries(vars)) root.style.setProperty(`--${name}`, value)
+  root.dataset.skin = key
+  return () => {
+    for (const name of Object.keys(vars)) root.style.removeProperty(`--${name}`)
+    for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--${name}`, value)
+    delete root.dataset.skin
+  }
+}

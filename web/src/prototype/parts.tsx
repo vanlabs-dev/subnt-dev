@@ -1,10 +1,11 @@
 // PROTOTYPE, throwaway (issue 124). Small parts that the three variants share. Each variant has its own layout.
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { AxisChoice } from '../AxisChoice.tsx'
 import { useDelayed } from '../delay.ts'
 import { direction, signed, utcMinute } from '../format.ts'
 import { Link } from '../Link.tsx'
 import { MarketMap } from '../MarketMap.tsx'
+import { logoUrl } from '../pass.ts'
 import { Star } from '../Star.tsx'
 import { useUpAxis } from '../useUpAxis.ts'
 import { go, viewUrl } from '../url.ts'
@@ -41,7 +42,7 @@ export function useStarred({ all, pass }: Look) {
 }
 
 /** Prices as a line. The last 24 hours are in colour, and the band is the subnet's Usual move round its price 24 hours ago. */
-export function MoveChart({ item, now, hours, height }: { item: Listed; now: number; hours: number; height: number }) {
+export function MoveChart({ item, now, hours, height, fillTo }: { item: Listed; now: number; hours: number; height: number; fillTo?: 'floor' | 'start' }) {
   const { points, from, usual, move } = item
   const start = now - hours * HOUR
   const inside = points.filter(({ time }) => time >= start - HOUR)
@@ -56,12 +57,18 @@ export function MoveChart({ item, now, hours, height }: { item: Listed; now: num
   const cut = now - DAY - HOUR / 2
   const recent = inside.filter(({ time }) => time >= cut)
   const older = inside.slice(0, inside.length - recent.length + 1)
+  // The area runs to the chart's floor, or to the price 24 hours ago.
+  const base = fillTo === 'start' && from ? y(from) : height
+  const isUp = (move ?? 0) >= 0
   return (
     <svg className="move-chart" viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" height={height} role="img" aria-label={`Price, ${hours === 24 ? '24 hours' : '7 days'}`}>
+      {fillTo && recent.length > 1 && (
+        <polygon className="area" points={`${x(recent[0].time)},${base} ${line(recent)} ${x(recent.at(-1)!.time)},${base}`} fill={isUp ? 'var(--fill-up)' : 'var(--fill-down)'} />
+      )}
       {band && <rect className="usual" x={Math.max(0, x(now - DAY))} width={1000 - Math.max(0, x(now - DAY))} y={y(band.high)} height={Math.max(1, y(band.low) - y(band.high))} />}
       {from && <line className="from" x1={Math.max(0, x(now - DAY))} x2={1000} y1={y(from)} y2={y(from)} />}
-      {older.length > 1 && <polyline points={line(older)} stroke="var(--faint)" />}
-      <polyline points={line(recent)} stroke={(move ?? 0) >= 0 ? 'var(--up)' : 'var(--down)'} />
+      {older.length > 1 && <polyline points={line(older)} stroke="var(--older, var(--faint))" />}
+      <polyline points={line(recent)} stroke={isUp ? 'var(--up)' : 'var(--down)'} />
     </svg>
   )
 }
@@ -87,6 +94,13 @@ export const Name = ({ item: { subnet, tag } }: { item: Listed }) => (
     {tag && <span className="tag">{tag}</span>}
   </div>
 )
+
+export function Logo({ item: { subnet } }: { item: Listed }) {
+  const [failed, setFailed] = useState(false)
+  const url = logoUrl(subnet)
+  if (!url || failed) return <span className="tile-logo">{subnet.netuid}</span>
+  return <img className="tile-logo" src={url} alt="" onError={() => setFailed(true)} />
+}
 
 export const ItemStar = ({ item }: { item: Listed }) => <Star subnet={item.subnet} />
 

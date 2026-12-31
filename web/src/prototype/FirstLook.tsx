@@ -1,19 +1,19 @@
-// PROTOTYPE, throwaway (issue 124): how should the desktop first look appear?
-// Three variants of the front page, switchable with ?variant=, on real days with ?day= and with ?stars=.
-import { useEffect, useMemo, useRef, useState } from 'react'
+// PROTOTYPE, throwaway (issue 129): which look replaces the near-black, monochrome one?
+// The chosen chart board (issue 124) in four directions and as it is today, with ?variant=, ?day=, ?stars= and ?corners=.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Band } from '../Band.tsx'
 import type { Pass, Subnet } from '../pass.ts'
 import { setQuery } from '../url.ts'
 import { toggleStar, useWatchlist } from '../watchlist.ts'
 import { DAYS, look as lookAt, type Day, type Look } from './days.ts'
-import { VariantA } from './VariantA.tsx'
 import { VariantB } from './VariantB.tsx'
-import { VariantC } from './VariantC.tsx'
+import { SKINS, wear, type SkinKey } from './tokens.ts'
 import './FirstLook.css'
+import './skins.css'
 
-const VARIANTS = { A: ['List beside map', VariantA], B: ['Chart board', VariantB], C: ['One clock', VariantC] } as const
-type Key = keyof typeof VARIANTS
-const KEYS = Object.keys(VARIANTS) as Key[]
+const KEYS = Object.keys(SKINS) as SkinKey[]
+const CORNERS = { own: 'Its own corners', square: 'Square', round: 'Rounded, 6 px' } as const
+type Corners = keyof typeof CORNERS
 const STARS = { none: 'No stars', some: '5 stars, some changed', calm: '5 stars, none changed' } as const
 type Stars = keyof typeof STARS
 
@@ -32,11 +32,16 @@ function starsFor({ all, main, pass }: Look, stars: Stars): Subnet[] {
 }
 
 export function FirstLook({ pass }: { pass: Pass }) {
-  const [variant, setVariant] = useState<Key>(() => asked<Key>('variant', VARIANTS, 'A'))
+  const [variant, setVariant] = useState<SkinKey>(() => asked<SkinKey>('variant', SKINS, 'charcoal'))
+  const [corners, setCorners] = useState<Corners>(() => asked('corners', CORNERS, 'own'))
   const [day, setDay] = useState<Day>(() => asked('day', DAYS, 'today'))
   const [stars, setStars] = useState<Stars>(() => asked('stars', STARS, 'some'))
   const look = useMemo(() => lookAt(pass, day), [pass, day])
   const { watched } = useWatchlist()
+
+  const skin = SKINS[variant]
+  const radius = corners === 'own' ? skin.radius : corners === 'round' ? 6 : 0
+  useLayoutEffect(() => wear(variant, radius), [variant, radius])
 
   const seeded = useRef('')
   useEffect(() => {
@@ -64,16 +69,23 @@ export function FirstLook({ pass }: { pass: Pass }) {
     return () => removeEventListener('keydown', onKey)
   })
 
-  const [name, Variant] = VARIANTS[variant]
+  const hues = look.all.filter(({ reasons }) => ['owner', 'lending', 'turning'].includes(reasons[0].kind))
   return (
     <>
       <Band pass={look.pass} now={look.now + 12 * 60_000} phone={false} />
-      <Variant key={`${variant}${day}`} look={look} />
+      {/* On the map, a listed subnet's ring takes the hue of its tile. An amber ring is there already. */}
+      {variant === 'fields' && (
+        <style>{hues.map(({ subnet, reasons }) => `.map .marks a[href="/sn/${subnet.netuid}"] :is(.disc, .edge) { stroke: var(--${reasons[0].kind}); stroke-width: 2.5; }`).join('\n')}</style>
+      )}
+      <VariantB key={day} look={look} fillTo={'fillTo' in skin ? skin.fillTo : undefined} />
       {import.meta.env.DEV && (
         <div className="switcher">
           <button type="button" aria-label="Previous variant" onClick={() => step(-1)}>←</button>
-          <strong>{variant} ({name})</strong>
+          <strong>{KEYS.indexOf(variant)} ({skin.name})</strong>
           <button type="button" aria-label="Next variant" onClick={() => step(1)}>→</button>
+          <select aria-label="Corners" value={corners} onChange={(event) => { setQuery('corners', event.target.value); setCorners(event.target.value as Corners) }}>
+            {Object.entries(CORNERS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+          </select>
           <select aria-label="Day" value={day} onChange={(event) => { setQuery('day', event.target.value); setDay(event.target.value as Day) }}>
             {Object.entries(DAYS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
           </select>

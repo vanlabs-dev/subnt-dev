@@ -1,0 +1,96 @@
+/* PROTOTYPE, throwaway (issue 129). One layout, four directions. `today` gets nothing from here but the logo rule. */
+.tile-logo { flex: none; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; background: var(--disc); object-fit: cover; color: var(--mute); font-size: 10px; line-height: 28px; text-align: center; }
+[data-skin='today'] .tile-logo { display: none; }
+.board .top .name { flex: 1; }
+.move-chart .area { stroke: none; }
+.look.b .board .tag { flex: 0 1 auto; white-space: normal; }
+
+/* Shared by the four. */
+[data-skin]:not([data-skin='today']) {
+  & body, & .band { background: var(--page); }
+  & .band { border-bottom: 1px solid var(--rule); }
+  & .map > svg { background: var(--map); }
+  & .map .disc, & .map .face:has(image) .disc { fill: var(--disc); }
+  & .move-chart .usual { fill: var(--ink); opacity: 0.09; }
+  & .choice label:has(:checked) { background: var(--accent); color: var(--page); }
+  & .look li:hover { background: none; }
+  & .board li:hover { background: var(--tile, var(--panel)); outline: 1px solid var(--ring); outline-offset: -1px; }
+  /* Held up by longs is no longer a Red signal (issue 122), so it is no longer amber. */
+  & .map .longs { stroke: var(--mute); }
+  & .tip .longs { color: var(--mute); }
+  & .board li, & .find input, & .choice, & .controls, & .tip, & .look .rules, & .look .tag, & .map > svg { border-radius: var(--radius); }
+  & .choice, & .controls { overflow: hidden; }
+}
+
+/* 1. Flat slabs on a lighter grey. Gaps in place of lines. */
+[data-skin='charcoal'] {
+  & .band, & .look .more, & .look.b .map-pane, & .b-starred, & .b-starred li, & .look .news { border: 0; }
+  & .band .cell { border: 0; }
+  & .board { gap: 8px; padding: 0 8px; border: 0; }
+  & .board li { border: 0; background: var(--panel); }
+  & .board .move b { font-size: 28px; line-height: 32px; }
+  & .move-chart polyline { stroke-width: 2; }
+  & .look .find input, & .choice, & .controls, & .tip, & .look .rules { border: 0; background: var(--panel); }
+  & .tip, & .look .rules { background: var(--raised); }
+  & .choice label, & .controls button + button { border: 0; }
+  & .look .tag { border: 0; background: var(--raised); }
+  & .look.b .map-pane { padding: 0 8px 8px; }
+  & .map .grid { stroke: var(--panel); }
+}
+
+/* 2. Blue-violet greys and one calm accent. */
+[data-skin='dusk'] {
+  & .look .more, & .look.b .map-pane, & .b-starred, & .b-starred li, & .look .news { border: 0; }
+  & .board { gap: 10px; padding: 0 12px; border: 0; }
+  & .board li { border: 0; background: var(--panel); }
+  & .move-chart polyline { stroke-width: 1.75; }
+  & .look .find input { border-color: transparent; background: var(--panel); }
+  & .quiet, & .look-head summary, & .look .more { color: var(--accent); }
+  & .star[aria-pressed='true'] { color: var(--accent); }
+  & .look .tag { border-color: transparent; background: var(--raised); }
+  & .look.b .map-pane { padding: 0 12px 12px; }
+  & .map .grid { stroke: var(--panel); }
+  & .map .watched .disc { stroke: var(--accent); }
+}
+
+/* 3. The tile's tint is its first reason. */
+[data-skin='fields'] {
+  & .look .more, & .look.b .map-pane, & .b-starred, & .b-starred li { border: 0; }
+  & .board { gap: 4px; padding: 0 4px; border: 0; }
+  & .board li { border: 0; background: var(--tile, var(--panel)); }
+  & .board li[data-kind='owner'] { --tile: var(--owner-tile); --fill-up: var(--owner-fill); --fill-down: var(--owner-fill); }
+  & .board li[data-kind='red'] { --tile: var(--red-tile); --fill-up: var(--red-fill); --fill-down: var(--red-fill); }
+  & .board li[data-kind='lending'] { --tile: var(--lending-tile); --fill-up: var(--lending-fill); --fill-down: var(--lending-fill); }
+  & .board li[data-kind='turning'] { --tile: var(--turning-tile); --fill-up: var(--turning-fill); --fill-down: var(--turning-fill); }
+  & .move-chart polyline { stroke-width: 2; }
+  & .look .reason b { font-size: 13px; font-weight: 600; }
+  & .look .reason.owner b { color: var(--owner); }
+  & .look .reason.red b { color: var(--red); }
+  & .look .reason.lending b { color: var(--lending); }
+  & .look .reason.turning b { color: var(--turning); }
+  & .look .tag { border-color: var(--ring); }
+  & .look.b .map-pane { padding: 0 4px 4px; }
+}
+
+/* 4. One pale lead tile, and the tooltip and the chosen tab in the same paper. */
+[data-skin='paper'] {
+  & .board { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  & .board li { background: var(--panel); }
+  & .board .move b { font-size: 22px; line-height: 28px; }
+  & .board li:first-child, & .tip {
+    --ink: var(--paper-ink); --mute: var(--paper-mute); --faint: var(--paper-faint); --ring: var(--paper-faint);
+    --up: var(--paper-up); --down: var(--paper-down); --fill-up: var(--paper-fill-up); --fill-down: var(--paper-fill-down);
+    --edge: var(--paper-faint); --older: var(--paper-faint); --focus: var(--paper-ink); --disc: var(--paper-rule);
+    background: var(--paper); color: var(--ink);
+  }
+  & .board li:first-child { grid-column: span 2; }
+  & .board li:first-child .move b { font-size: 40px; font-weight: 500; line-height: 44px; }
+  & .board li:first-child .move-chart polyline { stroke-width: 2; }
+  & .board li:first-child .reason.red b, & .tip .red { width: fit-content; padding: 0 5px; border: 1px solid var(--ink); background: var(--warn); color: var(--ink); }
+  & .tip { border-color: var(--paper); }
+}
+@media (max-width: 1024px) {
+  [data-skin='paper'] .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-skin='paper'] .board li:first-child { grid-row: span 2; }
+  [data-skin='paper'] .board li:first-child .move-chart { flex: 1; min-height: 84px; }
+}
