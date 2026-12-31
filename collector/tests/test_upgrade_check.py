@@ -1,6 +1,6 @@
 """A PR that raises `reviewed_spec` goes in as git commits, the check's verdict comes out.
 
-`main` here is reviewed up to 606, and the PR reviews 607 with the real fixture.
+`main` here is reviewed up to 607, and the PR reviews 608 with the real fixture.
 """
 
 import json
@@ -17,8 +17,8 @@ import upgrade  # noqa: E402
 
 REVIEW = f"{PACKAGE}/review.json"
 PATHS = f"{PACKAGE}/paths.json"
-REVIEWS = "collector/reviews/607.json"
-FIXTURE = "collector/tests/fixtures/spec-607.json.gz"
+REVIEWS = "collector/reviews/608.json"
+FIXTURE = "collector/tests/fixtures/spec-608.json.gz"
 
 OWNER_KEYS = "pallets/subtensor/src/swap/swap_hotkey.rs"
 IDENTITY = "pallets/subtensor/src/utils/identity.rs"
@@ -38,12 +38,12 @@ def repo(tmp_path, monkeypatch):
         COLLECTOR / "src", tmp_path / "collector/src", ignore=shutil.ignore_patterns("__pycache__")
     )
     (tmp_path / "collector/tests/fixtures").mkdir(parents=True)
-    shutil.copy(COLLECTOR / "tests/fixtures/spec-607.json.gz", tmp_path / FIXTURE)
-    (tmp_path / REVIEW).write_text(json.dumps({"reviewed_spec": 606, "breaks": []}))
+    shutil.copy(COLLECTOR / "tests/fixtures/spec-608.json.gz", tmp_path / FIXTURE)
+    (tmp_path / REVIEW).write_text(json.dumps({"reviewed_spec": 607, "breaks": []}))
     repo.git("add", "--all")
     repo.git("commit", "--quiet", "--message=first")
     repo.git("branch", "pr")
-    repo.commit("pr", {REVIEW: review(607), REVIEWS: verdicts(contested=VERDICT)})
+    repo.commit("pr", {REVIEW: review(608), REVIEWS: verdicts(contested=VERDICT)})
     monkeypatch.chdir(tmp_path)
     return repo
 
@@ -51,7 +51,7 @@ def repo(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def subtensor(monkeypatch):
     """The files at each tag. The hash of a file is a letter here."""
-    trees = {606: {OWNER_KEYS: "a", IDENTITY: "a"}, 607: {OWNER_KEYS: "b", IDENTITY: "b"}}
+    trees = {607: {OWNER_KEYS: "a", IDENTITY: "a"}, 608: {OWNER_KEYS: "b", IDENTITY: "b"}}
 
     def fetch(spec: int) -> dict[str, str]:
         if spec not in trees:
@@ -84,9 +84,9 @@ def check(monkeypatch, capsys):
 
 
 def test_it_passes_at_once_when_the_reviewed_spec_stays(repo, check, monkeypatch):
-    repo.commit("pr", {REVIEW: review(606), REVIEWS: None})
+    repo.commit("pr", {REVIEW: review(607), REVIEWS: None})
     monkeypatch.setattr(tags, "fetch_files", None)  # It must not ask GitHub.
-    assert check() == (True, "upgrade check: ok, reviewed_spec stays 606\n")
+    assert check() == (True, "upgrade check: ok, reviewed_spec stays 607\n")
 
 
 def test_it_passes_on_a_full_review(repo, check):
@@ -102,7 +102,7 @@ def test_it_fails_when_the_reviewed_spec_goes_down(repo, check):
     repo.commit("pr", {REVIEW: review(604)})
     passed, output = check()
     assert not passed
-    assert "went down from 606 to 604" in output
+    assert "went down from 607 to 604" in output
 
 
 @pytest.mark.parametrize("missing", [REVIEWS, FIXTURE])
@@ -134,14 +134,14 @@ def test_it_fails_on_a_verdict_that_is_not_complete_or_not_true(repo, check, ver
 
 
 def test_it_fails_on_a_fixture_of_another_spec(repo, check, subtensor):
-    subtensor[608] = subtensor[607]
+    subtensor[609] = subtensor[608]
     old = (repo.root / FIXTURE).read_bytes()
     repo.commit(
-        "pr", {REVIEW: review(608), "collector/reviews/608.json": verdicts(contested=VERDICT)}
+        "pr", {REVIEW: review(609), "collector/reviews/609.json": verdicts(contested=VERDICT)}
     )
-    (repo.root / FIXTURE.replace("607", "608")).write_bytes(old)
+    (repo.root / FIXTURE.replace("608", "609")).write_bytes(old)
     repo.commit("pr", {})
-    assert check() == (False, "spec-608.json.gz was recorded at spec 607")
+    assert check() == (False, "spec-609.json.gz was recorded at spec 608")
 
 
 def test_it_fails_when_the_fingerprint_does_not_match(repo, check):
@@ -164,6 +164,6 @@ def test_a_pr_cannot_take_a_figure_out_of_the_check_by_its_own_map(repo, check):
 
 
 def test_it_fails_while_the_new_tag_is_missing(repo, check, subtensor):
-    del subtensor[607]
+    del subtensor[608]
     with pytest.raises(tags.NoTag):
         check()

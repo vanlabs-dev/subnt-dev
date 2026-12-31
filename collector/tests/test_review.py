@@ -1,6 +1,6 @@
 """An upgrade past the Reviewed spec puts figures in doubt, and a merged review clears them.
 
-The runtime of spec 608 here is the recorded one of 602 with another number.
+The runtime of spec 609 here is the recorded one of 602 with another number.
 """
 
 import sqlite3
@@ -57,7 +57,7 @@ def statuses(document: dict) -> dict[str, set[str]]:
 
 def test_a_reviewed_spec_leaves_every_figure_as_it_is(collect):
     document = collect.run()
-    assert document["pass"]["reviewed_spec"] == 607
+    assert document["pass"]["reviewed_spec"] == 608
     assert document["pass"]["unreviewed"] == 0
     assert {status for found in statuses(document).values() for status in found} == {"ok"}
 
@@ -69,12 +69,12 @@ def test_every_figure_is_unreviewed_while_the_new_spec_has_no_tag(collect, chain
 
     found = statuses(document)
     assert set(map(frozenset, found.values())) == {frozenset({"unreviewed"})}
-    assert document["pass"]["reviewed_spec"] == 607
+    assert document["pass"]["reviewed_spec"] == 608
     assert document["pass"]["unreviewed"] == len(found)
     # They still show, and still make signals.
     now = figure(document, "pool_tao")
     assert now["value"] == figure(before, "pool_tao")["value"]
-    assert now["reason"] == "The changes of upgrade 608 are not known yet."
+    assert now["reason"] == "The changes of upgrade 609 are not known yet."
     assert subnet(document, 3)["red_signals"] == subnet(before, 3)["red_signals"]
 
 
@@ -87,7 +87,7 @@ def test_with_a_tag_only_the_figures_whose_source_changed_are_unreviewed(
     collect, upgrade, watch_tags
 ):
     collect.run()
-    watch_tags(lambda old, new: [GATES] if (old, new) == (607, 608) else [])
+    watch_tags(lambda old, new: [GATES] if (old, new) == (608, 609) else [])
     document = collect.run()
 
     found = statuses(document)
@@ -110,14 +110,14 @@ def test_a_tag_that_is_missing_is_asked_for_again(collect, upgrade, watch_tags, 
     collect.run()
 
     def no_tag(old, new):
-        raise tags.NoTag("Subtensor has no tag v608")
+        raise tags.NoTag("Subtensor has no tag v609")
 
     watch_tags(no_tag)
-    assert "no tag v608" in caplog.text
+    assert "no tag v609" in caplog.text
     asked = []
     watch_tags(lambda *specs: asked.append(specs) or [GATES])
     watch_tags(lambda *specs: asked.append(specs) or [GATES])
-    assert asked == [(607, 608)]
+    assert asked == [(608, 609)]
 
 
 def test_the_tag_diff_sees_added_edited_and_removed_pallet_files():
@@ -139,10 +139,10 @@ def test_the_tag_diff_sees_added_edited_and_removed_pallet_files():
 
 @pytest.fixture
 def merge_review(tmp_path, chain, monkeypatch):
-    """Raise the Reviewed spec to 608 and start the collector on the same store."""
+    """Raise the Reviewed spec to 609 and start the collector on the same store."""
 
     def run() -> None:
-        monkeypatch.setattr(review, "REVIEWED_SPEC", 608)
+        monkeypatch.setattr(review, "REVIEWED_SPEC", 609)
         chain.requests.clear()
         with store.open_store(tmp_path / "store.sqlite3") as db:
             recompute.run(db, "fix", lambda: None)
@@ -176,7 +176,7 @@ def test_past_passes_get_the_formula_that_the_review_added(
     collect, upgrade, merge_review, monkeypatch, tmp_path
 ):
     collect.run()
-    fixed = (*flow.FORMULAS["flow_rank"], Version(608, lambda subnet: 1000 + subnet.netuid))
+    fixed = (*flow.FORMULAS["flow_rank"], Version(609, lambda subnet: 1000 + subnet.netuid))
     monkeypatch.setitem(flow.FORMULAS, "flow_rank", fixed)
     merge_review()
     assert rows(
@@ -188,7 +188,7 @@ def test_a_read_that_a_kept_pass_did_not_make_blanks_only_its_figure(
     collect, upgrade, merge_review, monkeypatch, tmp_path
 ):
     collect.run()
-    fixed = (*flow.FORMULAS["flow_rank"], Version(608, lambda subnet: subnet["new_read"]))
+    fixed = (*flow.FORMULAS["flow_rank"], Version(609, lambda subnet: subnet["new_read"]))
     monkeypatch.setitem(flow.FORMULAS, "flow_rank", fixed)
     merge_review()
     found = (
