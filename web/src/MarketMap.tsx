@@ -46,11 +46,11 @@ function grouped(moved: Moved[]): Group[] {
   })
 }
 
-type EdgeProps = { groups: Group[]; left: number; height: number; lit?: Group; onLit: (group?: Group) => void }
+type EdgeProps = { groups: Group[]; left: number; height: number; lit?: Group; named: boolean; onLit: (group?: Group) => void }
 
 /** PROTOTYPE (issue 129). Every bar is the same number of subnets, so the height of a colour is its true share of the
  * market. Its length is how far they moved. It does not follow the zoom: it is always the whole market. */
-function Edge({ groups, left, height, lit, onLit }: EdgeProps) {
+function Edge({ groups, left, height, lit, named, onLit }: EdgeProps) {
   const top = 56
   const gap = 8
   const all = groups.flatMap(({ members }) => members)
@@ -71,12 +71,14 @@ function Edge({ groups, left, height, lit, onLit }: EdgeProps) {
         const mean = group.members.reduce((sum, { up }) => sum + Math.abs(up), 0) / group.members.length
         const length = 6 + Math.min(1, Math.sqrt(mean / far)) * (CARD - 22)
         const [high, low] = [group.members[0].up, group.members[group.members.length - 1].up].sort((a, b) => b - a)
+        // Beside the map's buttons, the range stands to the left of them.
+        const isByButtons = at + tall / 2 - 12 < CONTROLS.inset + CONTROLS.height
         const text = signed(high) === signed(low) ? signed(high) : `${signed(high)} to ${signed(low)}`
         return (
           <g key={group.members[0].netuid} className={`${group.way} ${group === lit ? 'lit' : ''}`} onPointerEnter={() => onLit(group)}>
             <rect className="bar" x={right - length} y={at + 1} width={length} height={Math.max(1, tall - 2)} rx={2} />
             <rect className="hit" x={left} y={at} width={CARD} height={tall} />
-            {group === lit && <text className="count range" x={left - 10} y={at + tall / 2 + 5} textAnchor="end">{text}</text>}
+            {named && group === lit && <text className="count range" x={left - 10 - (isByButtons ? CONTROLS.inset + CONTROLS.width : 0)} y={at + tall / 2 + 5} textAnchor="end">{text}</text>}
           </g>
         )
       })}
@@ -223,7 +225,7 @@ export function MarketMap({ placed, axis, pointed, post, edge }: Props) {
                 </g>
               ))}
             </g>
-            {groups && <Edge groups={groups} left={size.width} height={size.height} lit={picked ?? groups.find(({ members }) => members.some(({ netuid }) => netuid === (hovered ?? pointed)))} onLit={setPicked} />}
+            {groups && <Edge groups={groups} left={size.width} height={size.height} lit={picked ?? groups.find(({ members }) => members.some(({ netuid }) => netuid === (hovered ?? pointed)))} named={picked !== undefined} onLit={setPicked} />}
             <g className="marks">
               {map.marks.map((mark) => (
                 <g key={mark.netuid} className={isDim(mark.netuid) ? 'dim' : undefined} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>

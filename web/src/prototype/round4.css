@@ -206,7 +206,6 @@ body:has(.merged) .switcher:is(:hover, :focus-within) { transform: translateX(-5
 
 /* Edge: the whole market, one bar for four subnets. */
 .edge-bars .gutter { fill: #262626; stroke: var(--rule); filter: drop-shadow(0 8px 20px rgb(0 0 0 / 0.35)); }
-.edge-bars .range { paint-order: stroke; stroke: #262626; stroke-width: 5px; stroke-linejoin: round; }
 .edge-bars .bar { transition: none; opacity: 0.85; }
 .edge-bars .up .bar { fill: var(--up); }
 .edge-bars .down .bar { fill: var(--down); }
