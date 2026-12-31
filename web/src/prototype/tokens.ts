@@ -101,6 +101,46 @@ export const SKINS = {
       'lead-fill-up': '#3d9a6c', 'lead-fill-down': '#cc6063',
     },
   },
+  // Round 3: three layouts, each with its own ground. All values are mine.
+  floor: {
+    name: 'Map floor',
+    radius: 6,
+    vars: {
+      ...shared,
+      page: '#2b3031', map: '#2b3031', low: 'transparent', panel: '#343a3b', raised: '#41484a',
+      rule: '#434b4c', edge: '#566062', ring: '#93a09f', disc: '#434b4c',
+      ink: '#f3f5f3', mute: '#cdd4d1', faint: '#a9b3b0',
+      up: '#86dcb0', down: '#ffa596', accent: '#f3f5f3', older: '#93a09f',
+      'fill-up': '#3f6655', 'fill-down': '#77504b',
+      glass: 'rgb(39 44 45 / 0.78)', 'glass-edge': 'rgb(255 255 255 / 0.13)',
+      cast: '0 2px 5px rgb(0 0 0 / 0.22), 0 18px 44px rgb(0 0 0 / 0.3)',
+      strong: '#2d433b', weak: '#443436', 'turning-up': '#2d3a3f', 'turning-down': '#3b3936',
+    },
+  },
+  record: {
+    name: 'One at a time',
+    radius: 6,
+    vars: {
+      ...shared,
+      page: '#2d2825', map: '#2d2825', low: '#322c29', panel: '#38322e', raised: '#463f3a',
+      rule: '#453d38', edge: '#5d534c', ring: '#a0948a', disc: '#463f3a',
+      ink: '#f6f0e7', mute: '#d3c9bd', faint: '#b0a599',
+      up: '#93d9a9', down: '#f7a08a', accent: '#f6f0e7', older: '#a0948a',
+      'fill-up': '#435544', 'fill-down': '#6b443a',
+    },
+  },
+  onechart: {
+    name: 'One chart',
+    radius: 6,
+    vars: {
+      ...shared,
+      page: '#24313a', map: '#24313a', low: '#28363f', panel: '#2d3c46', raised: '#3a4b56',
+      rule: '#364651', edge: '#4d606c', ring: '#8ba0ac', disc: '#3a4b56',
+      ink: '#eff5f7', mute: '#c6d3da', faint: '#a2b3bd',
+      up: '#83e3b6', down: '#ffa38f', accent: '#eff5f7', older: '#8ba0ac',
+      'fill-up': '#33564f', 'fill-down': '#5c4a4c',
+    },
+  },
 } satisfies Record<string, Skin>
 export type SkinKey = keyof typeof SKINS
 
@@ -118,4 +158,4 @@ export function wear(key: SkinKey, radius: number) {
 }
 
 /** What the arrows step through in this round. The rest stay open by ?variant=. */
-export const ROUND: SkinKey[] = ['today', 'charcoal', 'raised', 'blocks', 'stage']
+export const ROUND: SkinKey[] = ['floor', 'record', 'onechart', 'today']

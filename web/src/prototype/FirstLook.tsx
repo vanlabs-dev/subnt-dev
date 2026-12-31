@@ -6,10 +6,12 @@ import type { Pass, Subnet } from '../pass.ts'
 import { setQuery } from '../url.ts'
 import { toggleStar, useWatchlist } from '../watchlist.ts'
 import { DAYS, look as lookAt, type Day, type Look } from './days.ts'
+import { MapFloor, OneAtATime, OneChart } from './round3.tsx'
 import { VariantB } from './VariantB.tsx'
 import { ROUND, SKINS, wear, type SkinKey } from './tokens.ts'
 import './FirstLook.css'
 import './skins.css'
+import './round3.css'
 
 const KEYS = ROUND
 const CORNERS = { own: 'Its own corners', square: 'Square', round: 'Rounded, 6 px' } as const
@@ -32,7 +34,7 @@ function starsFor({ all, main, pass }: Look, stars: Stars): Subnet[] {
 }
 
 export function FirstLook({ pass }: { pass: Pass }) {
-  const [variant, setVariant] = useState<SkinKey>(() => asked<SkinKey>('variant', SKINS, 'raised'))
+  const [variant, setVariant] = useState<SkinKey>(() => asked<SkinKey>('variant', SKINS, 'floor'))
   const [corners, setCorners] = useState<Corners>(() => asked('corners', CORNERS, 'own'))
   const [day, setDay] = useState<Day>(() => asked('day', DAYS, 'today'))
   const [stars, setStars] = useState<Stars>(() => asked('stars', STARS, 'some'))
@@ -77,11 +79,14 @@ export function FirstLook({ pass }: { pass: Pass }) {
       {['fields', 'raised', 'blocks', 'stage'].includes(variant) && (
         <style>{hues.map(({ subnet, reasons }) => `.map .marks a[href="/sn/${subnet.netuid}"] :is(.disc, .edge) { stroke: var(--${reasons[0].kind}); stroke-width: 2.5; }`).join('\n')}</style>
       )}
-      <VariantB key={day} look={look} fillTo={'fillTo' in skin ? skin.fillTo : undefined} />
+      {variant === 'floor' ? <MapFloor key={day} look={look} />
+        : variant === 'record' ? <OneAtATime key={day} look={look} />
+        : variant === 'onechart' ? <OneChart key={day} look={look} />
+        : <VariantB key={day} look={look} fillTo={'fillTo' in skin ? skin.fillTo : undefined} />}
       {import.meta.env.DEV && (
         <div className="switcher">
           <button type="button" aria-label="Previous variant" onClick={() => step(-1)}>←</button>
-          <strong>{KEYS.includes(variant) && KEYS.indexOf(variant)} ({skin.name})</strong>
+          <strong>{KEYS.includes(variant) && KEYS.indexOf(variant) + 1} ({skin.name})</strong>
           <button type="button" aria-label="Next variant" onClick={() => step(1)}>→</button>
           <select aria-label="Corners" value={corners} onChange={(event) => { setQuery('corners', event.target.value); setCorners(event.target.value as Corners) }}>
             {Object.entries(CORNERS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}

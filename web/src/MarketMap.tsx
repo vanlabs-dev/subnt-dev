@@ -108,6 +108,13 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
         {map && size && (
           <>
             <rect className="low" y={map.centre.y} width={size.width} height={Math.max(0, size.height - map.centre.y)} />
+            {/* PROTOTYPE (issue 129): a ground for each quadrant. */}
+            <g className="grounds">
+              <rect className="turning-up" x={map.centre.x - 6000} y={map.centre.y - 6000} width={6000} height={6000} />
+              <rect className="strong" x={map.centre.x} y={map.centre.y - 6000} width={6000} height={6000} />
+              <rect className="weak" x={map.centre.x - 6000} y={map.centre.y} width={6000} height={6000} />
+              <rect className="turning-down" x={map.centre.x} y={map.centre.y} width={6000} height={6000} />
+            </g>
             <g className="grid">
               {map.verticals.map(({ tick, x }) => (
                 <line key={tick} x1={x} x2={x} y2={size.height} />
