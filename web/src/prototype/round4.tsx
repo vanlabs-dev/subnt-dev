@@ -5,7 +5,7 @@ import { direction, signed, utcMinute } from '../format.ts'
 import { Link } from '../Link.tsx'
 import type { Listed, Look } from './days.ts'
 import { Empty, Find, Head, ItemStar, keyOf, Logo, MapPane, NewsLine, ReasonText, SHOWN, usePointing } from './parts.tsx'
-import { clock, nameOf, Record, Starred, timesText } from './round3.tsx'
+import { clock, nameOf, Starred, timesText } from './round3.tsx'
 
 const HOUR = 3_600_000
 
@@ -108,7 +108,7 @@ type LinesProps = { items: Listed[]; lead: Listed; now: number; width: number; h
 
 /** Every changed subnet from its price 24 hours ago, on one scale. The lead is in front, in colour. */
 function Lines({ items, lead, now, width, height, names = 0 }: LinesProps) {
-  const row = 27
+  const row = names ? Math.min(38, (height - 8) / Math.max(1, items.length)) : 27
   const start = now - 24 * HOUR
   const lines = items.flatMap((item) =>
     item.from
@@ -117,10 +117,10 @@ function Lines({ items, lead, now, width, height, names = 0 }: LinesProps) {
   )
   const all = lines.flatMap(({ steps }) => steps.map(({ by }) => by))
   const [low, high] = [Math.min(-5, ...all), Math.max(5, ...all)]
-  const gutter = 44
+  const gutter = names ? 64 : 44
   const right = names ? width - names - 34 : width - 8
   const x = (time: number) => gutter + ((time - start) / (24 * HOUR)) * (right - gutter)
-  const y = (by: number) => 10 + ((high - by) / (high - low)) * (height - 34)
+  const y = (by: number) => 10 + ((high - by) / (high - low)) * (height - (names ? 48 : 34))
   const step = high - low > (names ? 60 : 30) ? 20 : 10
   const ticks = Array.from({ length: 21 }, (_, i) => (i - 10) * step).filter((tick) => tick >= low && tick <= high)
   const path = (steps: { time: number; by: number }[]) => steps.map(({ time, by }) => `${x(time).toFixed(1)},${y(by).toFixed(1)}`).join(' ')
@@ -136,7 +136,7 @@ function Lines({ items, lead, now, width, height, names = 0 }: LinesProps) {
         {ticks.map((tick) => (
           <g key={tick} className={tick ? 'tick' : 'tick zero'}>
             <line x1={gutter} x2={right} y1={y(tick)} y2={y(tick)} />
-            <text x={gutter - 8} y={y(tick) + 4} textAnchor="end">{tick > 0 ? '+' : tick ? '−' : ''}{Math.abs(tick)}%</text>
+            <text x={gutter - 8} y={y(tick) + (names ? 6 : 4)} textAnchor="end">{tick > 0 ? '+' : tick ? '−' : ''}{Math.abs(tick)}%</text>
           </g>
         ))}
         <g className="tick">
@@ -148,15 +148,15 @@ function Lines({ items, lead, now, width, height, names = 0 }: LinesProps) {
         ))}
         {front && (
           <g className={`main ${direction(lead.move) ?? ''}`}>
-            <polygon points={`${gutter},${y(0)} ${path(front.steps)} ${right},${y(0)}`} />
+            {!names && <polygon points={`${gutter},${y(0)} ${path(front.steps)} ${right},${y(0)}`} />}
             <polyline points={path(front.steps)} />
             {leader(ends.find(({ item }) => item === lead)!)}
-            <circle cx={right} cy={y(front.steps.at(-1)!.by)} r={4} />
+            <circle cx={right} cy={y(front.steps.at(-1)!.by)} r={names ? 6 : 4} />
           </g>
         )}
       </svg>
       {names > 0 && ends.map(({ item, row: at }) => (
-        <p key={keyOf(item)} className={item === lead ? 'end-name on' : 'end-name'} style={{ left: right + 36, top: at - row / 2, height: row }}>
+        <p key={keyOf(item)} className={item === lead ? 'end-name on' : 'end-name'} style={{ left: right + 36, top: at - row / 2, height: row, width: names - 2, fontSize: Math.min(19, row * 0.62) }}>
           <Logo item={item} /> <strong>{nameOf(item)}</strong> <b className={direction(item.move)}>{signed(item.move)}</b>
         </p>
       ))}
@@ -176,23 +176,140 @@ function Post({ look, lead, scale, onClose }: { look: Look; lead: Listed; scale:
   const count = look.main.length
   return (
     <dialog ref={dialog} className="r4-post" aria-label="Post view" onClose={onClose} onClick={(event) => event.target === dialog.current && dialog.current!.close()}>
-      <div className="card" data-way={all ? undefined : direction(lead.move)} style={{ ...CARD, zoom: fit }}>
+      <div className="card" style={{ ...CARD, zoom: fit }}>
         {all ? (
           <>
-            <h2>{count} {count === 1 ? 'subnet' : 'subnets'} changed in the last 24 hours</h2>
-            <Lines items={look.main} lead={lead} now={look.now} width={CARD.width - 96} height={510} names={230} />
+            <header className="post-all">
+              <h2>{count} {count === 1 ? 'subnet' : 'subnets'} changed in 24 hours</h2>
+              <p>Price: {look.main.filter(({ move = 0 }) => move > 0).length} up, {look.main.filter(({ move = 0 }) => move < 0).length} down</p>
+            </header>
+            <Lines items={look.main} lead={lead} now={look.now} width={CARD.width - 96} height={484} names={286} />
           </>
         ) : (
-          <Record item={lead} now={look.now} tall={440 - lead.reasons.length * 26} figure={130} />
+          <PostOne item={lead} now={look.now} />
         )}
-        <footer><span>{utcMinute(new Date(look.now).toISOString())}</span><strong>subnt.dev</strong></footer>
+        <footer>
+          <span>{utcMinute(new Date(look.now).toISOString())}</span>
+          {!all && lead.usual !== undefined && lead.from && <span className="band-key">usual day, ±{lead.usual.toFixed(1)}%</span>}
+          <strong>subnt.dev</strong>
+        </footer>
       </div>
       <div className="bar">
-        <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>{nameOf(lead)}</button>
-        <button type="button" aria-pressed={all} onClick={() => setAll(true)}>All {count} together</button>
+        <div className="pick">
+          <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>{nameOf(lead)}</button>
+          <button type="button" aria-pressed={all} onClick={() => setAll(true)}>All {count} together</button>
+        </div>
         <button type="button" onClick={() => dialog.current!.close()}>Close</button>
         <span>Prototype: most event times are placeholders. Do not post yet.</span>
       </div>
     </dialog>
   )
 }
+
+const WIDE = CARD.width - 96
+const AXIS = 62
+
+/** One subnet's day. The ground stays neutral: only the line, its wash and the figure say up or down. */
+function PostOne({ item, now }: { item: Listed; now: number }) {
+  const start = now - 24 * HOUR
+  const right = WIDE - AXIS
+  const points = item.points.filter(({ time }) => time >= start - HOUR / 2)
+  const from = item.from ?? points[0]?.price
+  const x = (time: number) => Math.min(1, Math.max(0, (time - start) / (24 * HOUR))) * right
+  const by = (price: number) => (price / from! - 1) * 100
+
+  // Reasons close together in time share one mark, so that no two marks cover each other.
+  const timed = item.reasons.filter(({ hoursAgo }) => hoursAgo !== undefined).sort((a, b) => b.hoursAgo! - a.hoursAgo!)
+  const groups: { at: number; reasons: typeof timed }[] = []
+  for (const reason of timed) {
+    const at = now - reason.hoursAgo! * HOUR
+    const last = groups.at(-1)
+    if (last && x(at) - x(last.at) < 34) last.reasons.push(reason)
+    else groups.push({ at, reasons: [reason] })
+  }
+  // A Red signal colours its mark, so it is the first thing the mark's note says.
+  for (const { reasons } of groups) reasons.sort((a, b) => Number(b.kind === 'red') - Number(a.kind === 'red'))
+  const untimed = item.reasons.filter(({ hoursAgo }) => hoursAgo === undefined)
+  const most = Math.max(untimed.length, ...groups.map(({ reasons }) => reasons.length))
+  const height = most > 2 ? 230 : most > 1 ? 276 : most ? 322 : 420
+
+  const values = points.map(({ price }) => by(price))
+  const usual = item.from ? (item.usual ?? 0) : 0
+  const low = Math.min(0, -usual, ...values)
+  const high = Math.max(0, usual, ...values)
+  const step = [0.5, 1, 2, 5, 10, 20, 50, 100, 200].find((one) => (high - low) / one <= 4) ?? 500
+  const ticks = Array.from({ length: 13 }, (_, i) => (i - 6) * step).filter((tick) => tick >= low && tick <= high)
+  const y = (value: number) => 18 + ((high - value) / (high - low || 1)) * (height - 36)
+  const line = points.map(({ time, price }) => `${x(time).toFixed(1)},${y(by(price)).toFixed(1)}`).join(' ')
+  const valueAt = (time: number) => {
+    const next = points.findIndex((point) => point.time >= time)
+    if (next <= 0) return by(points[next < 0 ? points.length - 1 : 0].price)
+    const [a, b] = [points[next - 1], points[next]]
+    return by(a.price + (b.price - a.price) * ((time - a.time) / (b.time - a.time)))
+  }
+  const last = points.at(-1)
+  return (
+    <article className="post-one">
+      <header>
+        <Logo item={item} />
+        <div>
+          <h2>{nameOf(item)}</h2>
+          <p>Subnet {item.subnet.netuid}{item.tag && `. ${item.tag}`}</p>
+        </div>
+        <div className="figure">
+          <b className={direction(item.move)}>{signed(item.move)}</b>
+          <p>price in 24 hours, {timesText(item)}</p>
+        </div>
+      </header>
+      {last && points.length > 1 && (
+        <svg width={WIDE} height={height + 26} className={direction(item.move)} role="img" aria-label={`${nameOf(item)}, price change over 24 hours`}>
+          {usual > 0 && <rect className="usual" width={right} y={y(usual)} height={Math.max(3, y(-usual) - y(usual))} />}
+          {ticks.map((tick) => (
+            <g key={tick} className={tick ? 'grid' : 'grid base'}>
+              <line x2={right} y1={y(tick)} y2={y(tick)} />
+              <text x={WIDE} y={y(tick) + 6} textAnchor="end">{signedTick(tick)}</text>
+            </g>
+          ))}
+          <polygon points={`${x(points[0].time)},${y(0)} ${line} ${right},${y(0)}`} />
+          {groups.map(({ at, reasons }) => (
+            <line key={at} className={reasons.some(({ kind }) => kind === 'red') ? 'stem red' : 'stem'} x1={x(at)} x2={x(at)} y1={y(valueAt(at))} y2={height} />
+          ))}
+          <polyline points={line} />
+          <circle className="end" cx={x(last.time)} cy={y(by(last.price))} r={6} />
+          {groups.map(({ at, reasons }, i) => (
+            <g key={at} className={reasons.some(({ kind }) => kind === 'red') ? 'mark red' : 'mark'} transform={`translate(${x(at)} ${y(valueAt(at))})`}>
+              <circle r={13} />
+              <text y={5.5} textAnchor="middle">{i + 1}</text>
+            </g>
+          ))}
+          {[24, 18, 12, 6, 0].map((ago) => (
+            <text key={ago} x={x(now - ago * HOUR)} y={height + 22} textAnchor={ago === 24 ? 'start' : ago ? 'middle' : 'end'}>{ago ? clock(now - ago * HOUR) : 'now'}</text>
+          ))}
+        </svg>
+      )}
+      <ol>
+        {groups.map(({ at, reasons }, i) => (
+          <li key={at}>
+            <span className={reasons.some(({ kind }) => kind === 'red') ? 'number red' : 'number'}>{i + 1}</span>
+            <div>
+              {reasons.map((reason) => (
+                <div key={reason.label} className="note">
+                  <ReasonText {...reason} detail={undefined} /> <time>{clock(now - reason.hoursAgo! * HOUR)}</time>
+                  {/* The key at the foot already gives the usual day. */}
+                  {reason.detail && !reason.detail.startsWith('usual day') && <p>{reason.detail}</p>}
+                </div>
+              ))}
+            </div>
+          </li>
+        ))}
+        {untimed.length > 0 && (
+          <li>
+            <div>{untimed.map((reason) => <div key={reason.label} className="note"><ReasonText {...reason} detail={undefined} />{reason.detail && <p>{reason.detail}</p>}</div>)}</div>
+          </li>
+        )}
+      </ol>
+    </article>
+  )
+}
+
+const signedTick = (tick: number) => `${tick > 0 ? '+' : tick ? '−' : ''}${Math.abs(tick)}%`
