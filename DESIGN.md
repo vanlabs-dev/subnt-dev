@@ -29,7 +29,7 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
   - Write colour values only in the tokens file.
   Why: the near-black look was gloomy, and a grey that leans green swallows green ink. The owner rejected "green background with green on it".
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
-- **A shadow is only for what floats over the map: the panel, its menus and the map's logos. Never use a glow, halo, gradient, blur or text shadow.**
+- **A shadow is only for what floats over the map: the panel, its menus, the breadth card and the map's logos. Never use a glow, halo, gradient, blur or text shadow.**
   Why: the owner likes "how everything there seems to be floating above the map".
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 - **Amber (`#e4ac59`) means a red signal only, never information.** A frequent condition (owner free alpha high on 75 subnets, owner share high on 19) is not a red signal.
@@ -71,6 +71,12 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width.
   Why: the owner picked Map floor, then "go with no bar". *Inferred*: the old band dropped figures on narrow screens.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **The breadth card floats at the map's right edge: one bar for every four subnets, risers above fallers, largest moves at the outer ends.**
+  - The height of a colour is its true share of the market. The length of a bar is how far its subnets moved.
+  - It counts every subnet with the picked up figure, also those too new for the map. It ignores zoom.
+  - Pointing at a bar dims every other subnet on the map and shows the bar's range, clear of the map's buttons. Pointing at a list row lights its bar.
+  Why: bars level with the map's own scale looked like "an even split at 50/50 while thats not the case".
+  <!-- 2026-12-31: "this is good", issue #129. -->
 - **Up to 1024 px wide, the panel sits below the map and the page scrolls.** A phone gets the phone layout instead (see Phone layout).
   Why (*inferred*): beside the panel, a tablet's map is too narrow and its text collides.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
