@@ -129,8 +129,16 @@ A subnet whose latest move runs against its trend by a published rule: the **Lon
 _Avoid_: Signal, opportunity, setup
 
 **Red signal**:
-One published risk on a subnet: a risk flag, shorts at the **Lending cap**, a large **Long-held premium**, a **Prune rank** near the front, the **Gate multiplier** falling below 0.9, or **Owner sold**. Subnets are ordered by how many apply, a count and never a score. **Owner share high** and **Owner free alpha high** are not red signals, because they are too common to stand out.
+One published risk on a subnet: a risk flag, a **Prune rank** near the front, the **Gate multiplier** falling below 0.9, or **Owner sold**. Subnets are ordered by how many apply, a count and never a score. **Owner share high** and **Owner free alpha high** are not red signals, because they are too common to stand out. Neither is **Standing leverage**, which can last for months.
 _Avoid_: Red flag score, risk score, alert
+
+**Usual move**:
+A subnet's median daily price change over 30 days, up or down. A 24h price move is judged against it, because a small **Pool** moves far more often than a deep one.
+_Avoid_: Volatility, normal, baseline
+
+**Network event**:
+One cause, such as an **Upgrade** or a **Parameter change**, that sets or clears the same signal on many subnets in one **Pass**. It is news about the network, not about any one of those subnets.
+_Avoid_: Mass signal, burst
 
 **Watchlist**:
 The subnets a viewer has starred, kept in that viewer's browser only. **subnt-dev** never shows a wallet or holdings.
@@ -255,6 +263,10 @@ _Avoid_: Squeeze potential, short pressure
 **Shorts-out price**:
 The alpha price with every open short bought back: the price plus its **Short-held discount**. The price does not tend to return to it: a short's close lifts the price in one block, and the lift fades within a day.
 _Avoid_: Real price, fair price, squeeze price
+
+**Standing leverage**:
+Open shorts or **Buying longs** large enough to move a subnet's price 5% or more if every one closed. The subnet is "held up by longs" or "held down by shorts". It is a condition, not news and not a **Red signal**.
+_Avoid_: Squeeze, leverage warning, shorts at the cap
 
 **Cap used**:
 How much of its **Lending cap** a subnet has taken on one side, as the chain counts it. The short side can stay high for weeks after shorts close.
