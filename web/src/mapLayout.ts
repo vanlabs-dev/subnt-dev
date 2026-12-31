@@ -63,7 +63,7 @@ const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low
 const spread = (n: number, by: number) => Math.sign(n) * Math.log1p(Math.abs(n) / by)
 
 /** Half of the frame that holds the cloud at zoom 1. A low map gives up the room for its names. */
-export function frame({ width, height }: Size) {
+function frame({ width, height }: Size) {
   const narrow = width <= NARROW
   return { halfWidth: width / 2 - (narrow ? 64 : 84), halfHeight: Math.max(height / 2 - 64, height / 4) }
 }

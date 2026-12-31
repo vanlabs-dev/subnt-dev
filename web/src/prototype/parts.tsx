@@ -1,10 +1,11 @@
 // PROTOTYPE, throwaway (issue 124). Small parts that the three variants share. Each variant has its own layout.
-import { useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { AxisChoice } from '../AxisChoice.tsx'
 import { useDelayed } from '../delay.ts'
 import { direction, signed, utcMinute } from '../format.ts'
 import { Link } from '../Link.tsx'
 import { MarketMap } from '../MarketMap.tsx'
+import { AXES } from '../market.ts'
 import { logoUrl } from '../pass.ts'
 import { Star } from '../Star.tsx'
 import { useUpAxis } from '../useUpAxis.ts'
@@ -173,6 +174,13 @@ export const Find = () => (
 
 export function MapPane({ look, pointed, picker = true, edge }: { look: Look; pointed?: number; picker?: boolean; edge?: boolean }) {
   const { axis, has, pick, placed } = useUpAxis(look.pass.subnets ?? [])
+  const moved = useMemo(
+    () => (look.pass.subnets ?? []).flatMap(({ netuid, figures }) => {
+      const up = figures?.[AXES[axis].up]?.value
+      return netuid === undefined || up == null ? [] : [{ netuid, up }]
+    }),
+    [look.pass, axis],
+  )
   return (
     <div className="map-pane">
       {picker && (
@@ -180,7 +188,7 @@ export function MapPane({ look, pointed, picker = true, edge }: { look: Look; po
           <AxisChoice axis={axis} has={has} onPick={pick} />
         </div>
       )}
-      <MarketMap placed={placed} axis={axis} pointed={pointed} edge={edge} />
+      <MarketMap placed={placed} axis={axis} pointed={pointed} edge={edge ? moved : undefined} />
     </div>
   )
 }

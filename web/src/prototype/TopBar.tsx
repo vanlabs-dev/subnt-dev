@@ -1,5 +1,5 @@
 // PROTOTYPE, throwaway (issue 129, round 4). The Network band has no bar: it heads the panel.
-// The week's breadth has four shapes. Edge is on the map itself (MarketMap.tsx), after seaborn's joint plot. Histogram is
+// The week's breadth has four shapes. Edge is a card beside the map (MarketMap.tsx), one bar for four subnets. Histogram is
 // after Binance's price change distribution. Split is one line in the panel. Sorted is the first try, kept to compare.
 import { type ReactNode, useState } from 'react'
 import { Late } from '../Band.tsx'

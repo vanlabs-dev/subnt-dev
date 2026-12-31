@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useDelayed, type SetLater } from './delay.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, frame, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
+import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
 import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
 import { logoUrl, type Subnet } from './pass.ts'
@@ -23,48 +23,65 @@ type Props = {
   pointed?: number
   /** For a post: what to frame. No buttons, no lines that need a key, and nothing of the viewer's own Watchlist. */
   post?: Framed
-  /** PROTOTYPE (issue 129): count the subnets at each height, in a gutter that the page keeps free on the right. */
-  edge?: boolean
+  /** PROTOTYPE (issue 129): every subnet that has the up figure, also those too new for the map. Drawn in a gutter that
+   * the page keeps free on the right. */
+  edge?: Moved[]
 }
 
-const LEVELS = 16
-const GUTTER = 92
+const CARD = 80
+const EACH = 4
 
-/** The step above or below the middle that a mark is in: 1 is the first above it, -1 the first below. */
-const levelOf = ({ up, y }: Mark, centre: number, step: number) => {
-  const way = direction(up)
-  return way ? (way === 'up' ? 1 : -1) * Math.min(LEVELS, Math.floor(Math.abs(centre - y) / step + 0.001) + 1) : 0
+export type Moved = { netuid: number; up: number }
+type Group = { way: 'up' | 'down'; members: Moved[] }
+
+/** The subnets that moved, best first, in groups of four. The last group of each side holds what is left. */
+function grouped(moved: Moved[]): Group[] {
+  const sorted = [...moved].sort((a, b) => b.up - a.up)
+  return (['up', 'down'] as const).flatMap((way) => {
+    const side = sorted.filter(({ up }) => direction(up) === way)
+    // Cut from the outside in, so that the short group is beside the split.
+    const from = way === 'up' ? side : [...side].reverse()
+    const groups = Array.from({ length: Math.ceil(side.length / EACH) }, (_, i) => ({ way, members: from.slice(i * EACH, (i + 1) * EACH) }))
+    return way === 'up' ? groups : groups.reverse()
+  })
 }
 
-type EdgeProps = { marks: Mark[]; centre: number; step: number; right: number; level?: number; onLevel: (level?: number) => void }
+type EdgeProps = { groups: Group[]; left: number; height: number; lit?: Group; onLit: (group?: Group) => void }
 
-/** PROTOTYPE (issue 129). The map seen from its side. It shares the map's own axis, so it needs no scale of its own. */
-function Edge({ marks, centre, step, right, level, onLevel }: EdgeProps) {
-  const counts = new Map<number, number>()
-  for (const mark of marks) {
-    const at = levelOf(mark, centre, step)
-    counts.set(at, (counts.get(at) ?? 0) + 1)
-  }
-  counts.delete(0)
-  const thick = Math.min(18, step * 0.72)
-  const most = Math.max(1, ...counts.values())
-  const total = (way: number) => [...counts].reduce((sum, [at, count]) => (Math.sign(at) === way ? sum + count : sum), 0)
-  const end = LEVELS * step
+/** PROTOTYPE (issue 129). Every bar is the same number of subnets, so the height of a colour is its true share of the
+ * market. Its length is how far they moved. It does not follow the zoom: it is always the whole market. */
+function Edge({ groups, left, height, lit, onLit }: EdgeProps) {
+  const top = 56
+  const gap = 8
+  const all = groups.flatMap(({ members }) => members)
+  const row = (height - 2 * top - gap) / Math.max(1, all.length)
+  const sizes = all.map(({ up }) => Math.abs(up)).sort((a, b) => a - b)
+  const far = sizes[Math.floor(0.9 * (sizes.length - 1))] || 1
+  const total = (way: string) => groups.reduce((sum, group) => (group.way === way ? sum + group.members.length : sum), 0)
+  const right = left + CARD - 8
+  let y = top
   return (
-    <g className="edge-bars" onPointerLeave={() => onLevel(undefined)}>
-      {[...counts].map(([at, count]) => {
-        const length = Math.max(2, (count / most) * (GUTTER - 28))
-        const y = at > 0 ? centre - at * step : centre - (at + 1) * step
+    <g className="edge-bars" onPointerLeave={() => onLit(undefined)}>
+      <rect className="gutter" x={left} y={16} width={CARD} height={height - 32} rx={6} />
+      {groups.map((group, i) => {
+        if (i > 0 && groups[i - 1].way !== group.way) y += gap
+        const at = y
+        const tall = group.members.length * row
+        y += tall
+        const mean = group.members.reduce((sum, { up }) => sum + Math.abs(up), 0) / group.members.length
+        const length = 6 + Math.min(1, Math.sqrt(mean / far)) * (CARD - 22)
+        const [high, low] = [group.members[0].up, group.members[group.members.length - 1].up].sort((a, b) => b - a)
+        const text = signed(high) === signed(low) ? signed(high) : `${signed(high)} to ${signed(low)}`
         return (
-          <g key={at} className={`${at > 0 ? 'up' : 'down'} ${at === level ? 'lit' : ''}`} onPointerEnter={() => onLevel(at)}>
-            <rect className="bar" x={right - length} y={y + (step - thick) / 2} width={length + 6} height={thick} rx={3} />
-            <rect className="hit" x={right - GUTTER + 8} y={y} width={GUTTER} height={step} />
-            {at === level && <text className="count" x={right - length - 8} y={y + step / 2 + 5} textAnchor="end">{count}</text>}
+          <g key={group.members[0].netuid} className={`${group.way} ${group === lit ? 'lit' : ''}`} onPointerEnter={() => onLit(group)}>
+            <rect className="bar" x={right - length} y={at + 1} width={length} height={Math.max(1, tall - 2)} rx={2} />
+            <rect className="hit" x={left} y={at} width={CARD} height={tall} />
+            {group === lit && <text className="count range" x={left - 10} y={at + tall / 2 + 5} textAnchor="end">{text}</text>}
           </g>
         )
       })}
-      <text x={right - 16} y={centre - end - 18} textAnchor="end"><tspan className="count">{total(1)}</tspan> up</text>
-      <text x={right - 16} y={centre + end + 36} textAnchor="end"><tspan className="count">{total(-1)}</tspan> down</text>
+      <text x={right} y={top - 13} textAnchor="end"><tspan className="count">{total('up')}</tspan> up</text>
+      <text x={right} y={height - top + 23} textAnchor="end"><tspan className="count">{total('down')}</tspan> down</text>
     </g>
   )
 }
@@ -77,7 +94,8 @@ export function MarketMap({ placed, axis, pointed, post, edge }: Props) {
   const [hovered, setHovered] = useDelayed<number>()
   const watchlist = useWatchlist()
   const isWatched = post ? never : watchlist.isWatched
-  const [level, setLevel] = useState<number>()
+  const [picked, setPicked] = useState<Group>()
+  const groups = useMemo(() => edge && grouped(edge), [edge])
   const [focused, setFocused] = useState<number>()
 
   useEffect(() => {
@@ -127,11 +145,7 @@ export function MarketMap({ placed, axis, pointed, post, edge }: Props) {
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
 
-  const levelStep = size ? (view.zoom * frame(size).halfHeight) / LEVELS : 1
-  const isDim = (netuid: number) => {
-    const mark = level === undefined ? undefined : map?.marks.find((one) => one.netuid === netuid)
-    return mark !== undefined && levelOf(mark, map!.centre.y, levelStep) !== level
-  }
+  const isDim = (netuid: number) => picked !== undefined && !picked.members.some((one) => one.netuid === netuid)
 
   const target = map?.marks.find((mark) => mark.netuid === pointed)
   const flyTo = useEffectEvent(() => {
@@ -174,12 +188,12 @@ export function MarketMap({ placed, axis, pointed, post, edge }: Props) {
                 <line key={tick} x1={x} x2={x} y2={size.height} />
               ))}
               {map.horizontals.map(({ tick, y }) => (
-                <line key={tick} y1={y} y2={y} x2={size.width + (edge ? GUTTER : 0)} />
+                <line key={tick} y1={y} y2={y} x2={size.width} />
               ))}
             </g>
             <g className="axis">
               <line x1={map.centre.x} x2={map.centre.x} y2={size.height} />
-              <line y1={map.centre.y} y2={map.centre.y} x2={size.width + (edge ? GUTTER : 0)} />
+              <line y1={map.centre.y} y2={map.centre.y} x2={size.width} />
             </g>
             <g className="ticks">
               {(post ? map.ticks : [...map.ticks, map.title]).map(({ text, x, y, anchor }) => (
@@ -209,7 +223,7 @@ export function MarketMap({ placed, axis, pointed, post, edge }: Props) {
                 </g>
               ))}
             </g>
-            {edge && <Edge marks={map.marks} centre={map.centre.y} step={levelStep} right={size.width + GUTTER} level={level} onLevel={setLevel} />}
+            {groups && <Edge groups={groups} left={size.width} height={size.height} lit={picked ?? groups.find(({ members }) => members.some(({ netuid }) => netuid === (hovered ?? pointed)))} onLit={setPicked} />}
             <g className="marks">
               {map.marks.map((mark) => (
                 <g key={mark.netuid} className={isDim(mark.netuid) ? 'dim' : undefined} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>

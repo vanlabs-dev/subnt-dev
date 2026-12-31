@@ -187,7 +187,7 @@ figure.breadth { display: flex; flex: 1; align-items: center; gap: 14px; min-wid
 @media (min-width: 1025px) {
   .look.merged:has(.panel-head) .map-pane { top: 0; }
   .look.with-hist .map-pane, .look.with-sorted .map-pane { bottom: 78px; }
-  .look.with-edge .map-pane { right: 92px; }
+  .look.with-edge .map-pane { right: 96px; }
   .merged:has(.panel-head) .sheet { top: 16px; max-height: calc(100% - 32px); }
 }
 @media (max-width: 1024px) { .look.merged .map-pane { top: auto; } .merged .sheet { top: auto; max-height: none; } }
@@ -204,7 +204,9 @@ figure.breadth { display: flex; flex: 1; align-items: center; gap: 14px; min-wid
 :has(> #root .merged) .switcher, body:has(.merged) .switcher { transform: translateX(-50%) translateY(calc(100% + 4px)); }
 body:has(.merged) .switcher:is(:hover, :focus-within) { transform: translateX(-50%); }
 
-/* Edge: the map from its side. */
+/* Edge: the whole market, one bar for four subnets. */
+.edge-bars .gutter { fill: #262626; stroke: var(--rule); filter: drop-shadow(0 8px 20px rgb(0 0 0 / 0.35)); }
+.edge-bars .range { paint-order: stroke; stroke: #262626; stroke-width: 5px; stroke-linejoin: round; }
 .edge-bars .bar { transition: none; opacity: 0.85; }
 .edge-bars .up .bar { fill: var(--up); }
 .edge-bars .down .bar { fill: var(--down); }
@@ -236,5 +238,5 @@ figure.split { margin: 0 0 6px; }
 @media (max-height: 800px) and (min-width: 1025px) { figure.split { margin: 0; } .with-split .look-head details { display: none; } }
 @media (max-width: 1024px) {
   .look.merged > .hist { right: auto; justify-content: center; }
-  .look.with-edge .map-pane { width: auto; margin-right: 92px; overflow: visible; }
+  .look.with-edge .map-pane { width: auto; margin-right: 96px; overflow: visible; }
 }
