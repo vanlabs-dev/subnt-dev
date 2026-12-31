@@ -26,7 +26,7 @@ def test_pass_json_carries_the_pass_and_every_subnet(collect):
         "time": "2026-12-23T18:59:24Z",
         "spec": 602,
         "commit": "abc1234",
-        "reviewed_spec": 607,
+        "reviewed_spec": 608,
         "unreviewed": 0,
         "cross_checked": None,
     }
