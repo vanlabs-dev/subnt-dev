@@ -128,23 +128,47 @@ html:has(.merged) #root { height: calc(100dvh / var(--scale, 1)); min-height: 0;
 .r3 .post-one .figure b svg { flex: none; width: 30px; height: 26px; }
 .post-one .figure path { fill: var(--line); }
 
-/* The Network band. Names are quiet, figures are not, and space parts the groups. */
-.top { position: relative; z-index: 3; display: flex; flex: none; align-items: center; height: 56px; padding: 0 16px 0 20px; background: var(--page); white-space: nowrap; }
-.top h1, .top p, .top dl, .top dd, .top h2 { margin: 0; }
-.top h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; line-height: 24px; }
-.top .fresh { margin-left: 12px; color: var(--faint); font-size: 13px; line-height: 24px; }
-.top > .late { margin-left: 12px; padding: 2px 7px; border-radius: 4px; font-size: 12px; }
-.top .now { display: flex; margin-left: auto; }
-.top .group { display: flex; gap: 26px; padding: 0 26px; }
-.top .group + .group { border-left: 1px solid var(--rule); }
-.top .now dt { color: var(--faint); font-size: 12px; line-height: 15px; }
-.top .now dd { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.005em; line-height: 20px; }
-.top small { color: var(--faint); font-size: 12px; font-weight: 400; letter-spacing: 0; }
-.top .off { color: var(--faint); }
+/* The Network band, in three shapes. */
+.top { position: relative; z-index: 3; display: flex; flex: none; align-items: center; gap: 24px; height: 56px; padding: 0 16px 0 20px; background: var(--page); white-space: nowrap; }
+.network dl, .network dd, .network h2, .top p, .top figure, .brand h1, .brand p { margin: 0; }
+.brand { display: flex; flex: none; align-items: baseline; gap: 12px; }
+.brand h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; line-height: 24px; }
+.brand p { color: var(--faint); font-size: 13px; }
+.top > .late { padding: 2px 7px; border-radius: 4px; font-size: 12px; }
+.network small { color: var(--faint); font-size: 12px; font-weight: 400; }
+.network .off { color: var(--faint); }
+.top b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.tao { color: var(--mute); font-size: 14px; }
+.tao b:not(.up, .down) { color: var(--ink); }
+
+/* 1. Every subnet's week, drawn. */
+figure.breadth { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; color: var(--mute); font-size: 14px; }
+figure.breadth b { color: var(--ink); }
+figure.breadth p { margin-left: 12px; }
+figure.breadth svg { flex: 0 1 584px; min-width: 0; height: 40px; }
+figure.breadth line { stroke: var(--rule); vector-effect: non-scaling-stroke; }
+figure.breadth .bar { fill: var(--faint); }
+figure.breadth .up .bar { fill: var(--up); }
+figure.breadth .down .bar { fill: var(--down); }
+figure.breadth .hit { fill: transparent; }
+figure.breadth .median { fill: var(--ink); }
+@media (hover: hover) { figure.breadth g:hover .bar.bar { fill: var(--ink); } }
+
+/* 2. No bar: the map takes the whole window, and the network heads the panel. */
+.panel-head { display: flex; align-items: center; gap: 12px; margin: -4px -6px 4px 0; padding-bottom: 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.panel-head p { margin: 0; }
+.panel-head .tao { margin-left: auto; }
+.panel-head .tao b { font-weight: 500; }
+@media (min-width: 1025px) { .panel-head .network { inset: 16px auto auto 484px; max-height: calc(100dvh / var(--scale, 1) - 32px); } }
+@media (min-width: 1025px) and (max-width: 1439px) { .panel-head .network { left: 424px; } }
+
+/* 3. In words. */
+.words { overflow: hidden; margin-left: auto !important; color: var(--faint); font-size: 15px; text-overflow: ellipsis; }
+.words b:not(.up, .down) { color: var(--ink); }
 .all-network { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 0; border-radius: var(--radius); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
 .all-network svg { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .all-network:active { transform: scale(0.97); }
-.top:has(.network:popover-open) .all-network { background: var(--raised); }
+:has(> .network:popover-open) > .all-network { background: var(--raised); }
 @media (hover: hover) and (pointer: fine) { .all-network:hover { background: var(--raised); } }
 .network { position: fixed; inset: 68px 16px auto auto; box-sizing: border-box; width: 320px; max-height: calc(100dvh / var(--scale, 1) - 84px); margin: 0; padding: 16px 18px 18px; overflow-y: auto; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: var(--page); box-shadow: var(--cast); color: var(--ink); font-size: 14px; }
 .network h2 { padding: 0; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 20px; }
@@ -154,8 +178,13 @@ html:has(.merged) #root { height: calc(100dvh / var(--scale, 1)); min-height: 0;
 .network dd { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 .look.merged .map-pane { top: 56px; }
-.merged .sheet { top: 68px; max-height: calc(100% - 84px); }
-@media (max-width: 960px) { .top .gates { display: none; } }
+.merged .sheet { top: 68px; max-height: calc(100% - 78px); }
+@media (min-width: 1025px) {
+  .look.merged:has(.panel-head) .map-pane { top: 0; }
+  .merged:has(.panel-head) .sheet { top: 16px; max-height: calc(100% - 32px); }
+}
+@media (max-width: 1240px) { .most-words, figure.breadth p { display: none; } }
+@media (max-width: 960px) { .more-words { display: none; } }
 @media (max-width: 1024px) { .look.merged .map-pane { top: auto; } .merged .sheet { top: auto; max-height: none; } }
-@media (max-width: 760px) { .top .group { gap: 16px; padding: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { .all-network { transition: none; } }
+@media (max-height: 800px) and (min-width: 1025px) { .panel-head { margin: -8px -6px 0 0; padding-bottom: 6px; } }

@@ -1,6 +1,6 @@
 // PROTOTYPE, throwaway (issue 129, round 4). Map floor, with every line in one chart that flips to the open subnet,
 // a post view to screenshot, and one scale for a laptop and a 4K screen.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { direction, signed, utcMinute } from '../format.ts'
 import { Link } from '../Link.tsx'
 import type { Listed, Look } from './days.ts'
@@ -13,7 +13,7 @@ const HOUR = 3_600_000
 const scaleOf = () => Math.min(2.4, Math.max(1, Math.min(innerWidth / 1680, innerHeight / 1000)))
 
 function useScale() {
-  const sizeOf = () => ({ scale: scaleOf(), chart: { width: innerWidth < 1440 ? 390 : 458, height: innerHeight <= 800 ? 122 : 150 } })
+  const sizeOf = () => ({ scale: scaleOf(), chart: { width: innerWidth <= 1024 ? innerWidth - 60 : innerWidth < 1440 ? 390 : 458, height: innerHeight <= 800 ? 122 : 150 } })
   const [size, setSize] = useState(sizeOf)
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -31,7 +31,7 @@ function useScale() {
   return size
 }
 
-export function Merged({ look }: { look: Look }) {
+export function Merged({ look, brand }: { look: Look; brand?: ReactNode }) {
   const { scale, chart } = useScale()
   const [more, setMore] = useState(false)
   const [picked, setPicked] = useState<string>()
@@ -54,6 +54,7 @@ export function Merged({ look }: { look: Look }) {
     <main className="look r3 floor merged">
       <MapPane look={look} pointed={pointed ?? (picked ? (lead?.subnet.netuid ?? undefined) : undefined)} />
       <section className="sheet">
+        {brand}
         <Head look={look} />
         <NewsLine look={look} />
         <Starred look={look} />

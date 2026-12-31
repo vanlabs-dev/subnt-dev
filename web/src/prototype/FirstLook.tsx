@@ -8,7 +8,7 @@ import { toggleStar, useWatchlist } from '../watchlist.ts'
 import { DAYS, look as lookAt, type Day, type Look } from './days.ts'
 import { MapFloor, OneAtATime, OneChart } from './round3.tsx'
 import { Merged } from './round4.tsx'
-import { TopBar } from './TopBar.tsx'
+import { PanelHead, STRIPS, type Strip, TopBar } from './TopBar.tsx'
 import { VariantB } from './VariantB.tsx'
 import { ROUND, SKINS, wear, type SkinKey } from './tokens.ts'
 import './FirstLook.css'
@@ -41,6 +41,7 @@ export function FirstLook({ pass }: { pass: Pass }) {
   const [corners, setCorners] = useState<Corners>(() => asked('corners', CORNERS, 'own'))
   const [day, setDay] = useState<Day>(() => asked('day', DAYS, 'today'))
   const [stars, setStars] = useState<Stars>(() => asked('stars', STARS, 'some'))
+  const [strip, setStrip] = useState<Strip>(() => asked('strip', STRIPS, 'breadth'))
   const look = useMemo(() => lookAt(pass, day), [pass, day])
   const { watched } = useWatchlist()
 
@@ -60,6 +61,12 @@ export function FirstLook({ pass }: { pass: Pass }) {
   }, [look, day, stars])
 
   const step = (by: number) => {
+    if (variant === 'merged') {
+      const strips = Object.keys(STRIPS) as Strip[]
+      const next = strips[(strips.indexOf(strip) + by + strips.length) % strips.length]
+      setQuery('strip', next)
+      return setStrip(next)
+    }
     const next = KEYS[(Math.max(0, KEYS.indexOf(variant)) + by + KEYS.length) % KEYS.length]
     setQuery('variant', next)
     setVariant(next)
@@ -77,12 +84,12 @@ export function FirstLook({ pass }: { pass: Pass }) {
   const hues = look.all.filter(({ reasons }) => ['owner', 'lending', 'turning'].includes(reasons[0].kind))
   return (
     <>
-      {variant === 'merged' ? <TopBar pass={look.pass} now={look.now + 12 * 60_000} /> : <Band pass={look.pass} now={look.now + 12 * 60_000} phone={false} />}
+      {variant === 'merged' ? strip !== 'float' && <TopBar pass={look.pass} now={look.now + 12 * 60_000} strip={strip} /> : <Band pass={look.pass} now={look.now + 12 * 60_000} phone={false} />}
       {/* On the map, a listed subnet's ring takes the hue of its tile. An amber ring is there already. */}
       {['fields', 'raised', 'blocks', 'stage'].includes(variant) && (
         <style>{hues.map(({ subnet, reasons }) => `.map .marks a[href="/sn/${subnet.netuid}"] :is(.disc, .edge) { stroke: var(--${reasons[0].kind}); stroke-width: 2.5; }`).join('\n')}</style>
       )}
-      {variant === 'merged' ? <Merged key={day} look={look} />
+      {variant === 'merged' ? <Merged key={day} look={look} brand={strip === 'float' && <PanelHead pass={look.pass} now={look.now + 12 * 60_000} />} />
         : variant === 'floor' ? <MapFloor key={day} look={look} />
         : variant === 'record' ? <OneAtATime key={day} look={look} />
         : variant === 'onechart' ? <OneChart key={day} look={look} />
@@ -90,7 +97,7 @@ export function FirstLook({ pass }: { pass: Pass }) {
       {import.meta.env.DEV && (
         <div className="switcher">
           <button type="button" aria-label="Previous variant" onClick={() => step(-1)}>←</button>
-          <strong>{KEYS.includes(variant) && KEYS.indexOf(variant) + 1} ({skin.name})</strong>
+          <strong>{variant === 'merged' ? `Strip ${Object.keys(STRIPS).indexOf(strip) + 1} (${STRIPS[strip]})` : skin.name}</strong>
           <button type="button" aria-label="Next variant" onClick={() => step(1)}>→</button>
           <select aria-label="Corners" value={corners} onChange={(event) => { setQuery('corners', event.target.value); setCorners(event.target.value as Corners) }}>
             {Object.entries(CORNERS).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
