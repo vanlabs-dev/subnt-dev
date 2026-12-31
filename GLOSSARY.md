@@ -101,7 +101,7 @@ The network-wide figures across the top of the **Screener**: the live **Spec** a
 _Avoid_: Strip, header, vitals
 
 **All subnets**:
-The table of every subnet's figures, one link away from the **Screener**. It is for checking, not for the first look.
+The table of every subnet's figures, one link away from the **Screener**. It can be narrowed to the subnets with a **Red signal** or to the **Watchlist**. It is for checking, not for the first look.
 _Avoid_: Table view, grid, list
 
 **Market map**:
@@ -129,7 +129,7 @@ A subnet whose latest move runs against its trend by a published rule: the **Lon
 _Avoid_: Signal, opportunity, setup
 
 **Red signal**:
-One published risk on a subnet: a risk flag, a **Prune rank** near the front, the **Gate multiplier** falling below 0.9, or **Owner sold**. Subnets are ordered by how many apply, a count and never a score. **Owner share high** and **Owner free alpha high** are not red signals, because they are too common to stand out. Neither is **Standing leverage**, which can last for months.
+One published risk on a subnet: a risk flag, a **Prune rank** near the front, the **Gate multiplier** falling below 0.9, or **Owner sold**. It is never turned into a score. **Owner share high** and **Owner free alpha high** are not red signals, because they are too common to stand out. Neither is **Standing leverage**, which can last for months.
 _Avoid_: Red flag score, risk score, alert
 
 **Usual move**:
