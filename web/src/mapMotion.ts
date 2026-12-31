@@ -70,13 +70,15 @@ export function useDrag(
     // Not on the press: a captured pointer sends its click to the map, not to the mark.
     if (!map.hasPointerCapture(event.pointerId)) map.setPointerCapture(event.pointerId)
     const corner = map.getBoundingClientRect()
+    // PROTOTYPE (issue 129): the page can be zoomed for a large screen. Pointer px are not map px then.
+    const zoom = map.currentCSSZoom ?? 1
     const factor = before.apart && after.apart ? after.apart / before.apart : 1
     setView((from) =>
       zoomed(
-        panned(from, after.x - before.x, after.y - before.y, size),
+        panned(from, (after.x - before.x) / zoom, (after.y - before.y) / zoom, size),
         factor,
-        after.x - corner.left,
-        after.y - corner.top,
+        (after.x - corner.left) / zoom,
+        (after.y - corner.top) / zoom,
         size,
       ),
     )

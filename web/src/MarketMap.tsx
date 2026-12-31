@@ -63,7 +63,10 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
       if (!size) return
       takeOver()
       const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.012 : 0.0016))
-      setView((from) => zoomed(from, factor, event.offsetX, event.offsetY, size))
+      // PROTOTYPE (issue 129): map px, also when the page is zoomed for a large screen.
+      const scale = element.currentCSSZoom ?? 1
+      const corner = element.getBoundingClientRect()
+      setView((from) => zoomed(from, factor, (event.clientX - corner.left) / scale, (event.clientY - corner.top) / scale, size))
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)

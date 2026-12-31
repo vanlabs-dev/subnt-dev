@@ -6,11 +6,11 @@ import type { Listed, Look, Reason } from './days.ts'
 import { Empty, Find, Head, ItemStar, keyOf, Logo, MapPane, MoveChart, NewsLine, ReasonText, SHOWN, usePointing, useStarred } from './parts.tsx'
 
 const HOUR = 3_600_000
-const nameOf = ({ subnet }: Listed) => subnet.name || `SN${subnet.netuid}`
-const clock = (time: number) => new Date(time).toISOString().slice(11, 16)
-const timesText = ({ times }: Listed) => (times === undefined ? 'no usual move yet' : `${times < 10 ? times.toFixed(1) : times.toFixed(0)}× its usual day`)
+export const nameOf = ({ subnet }: Listed) => subnet.name || `SN${subnet.netuid}`
+export const clock = (time: number) => new Date(time).toISOString().slice(11, 16)
+export const timesText = ({ times }: Listed) => (times === undefined ? 'no usual move yet' : `${times < 10 ? times.toFixed(1) : times.toFixed(0)}× its usual day`)
 
-function Starred({ look }: { look: Look }) {
+export function Starred({ look }: { look: Look }) {
   const { count, changed } = useStarred(look)
   if (!count || look.since === undefined) return null
   return (
@@ -85,8 +85,6 @@ export function MapFloor({ look }: { look: Look }) {
   )
 }
 
-const TALL = 400
-const FIGURE = 214
 type Event = Reason & { at: number }
 
 /** 2. One subnet fills the page. Its figure takes the corner that its own price leaves empty. */
@@ -141,7 +139,7 @@ export function OneAtATime({ look }: { look: Look }) {
   )
 }
 
-function Record({ item, now }: { item: Listed; now: number }) {
+export function Record({ item, now, tall: TALL = 400, figure: FIGURE = 214 }: { item: Listed; now: number; tall?: number; figure?: number }) {
   const { from, usual, move = 0 } = item
   const start = now - 24 * HOUR
   const points = item.points.filter(({ time }) => time >= start - HOUR / 2)

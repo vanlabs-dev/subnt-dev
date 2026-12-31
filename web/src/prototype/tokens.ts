@@ -2,7 +2,7 @@
 // on branch research/lighter-dark-look. Values that file does not give (low, usual, news) are marked.
 import { tokens } from '../tokens.ts'
 
-type Skin = { name: string; radius: 0 | 6; fillTo?: 'floor' | 'start'; vars: Record<string, string> }
+type Skin = { name: string; css?: string; radius: 0 | 6; fillTo?: 'floor' | 'start'; vars: Record<string, string> }
 
 const shared = { warn: '#e4ac59', focus: '#70b8ff' }
 
@@ -102,6 +102,22 @@ export const SKINS = {
     },
   },
   // Round 3: three layouts, each with its own ground. All values are mine.
+  merged: {
+    name: 'Map floor, merged',
+    css: 'floor',
+    radius: 6,
+    vars: {
+      ...shared,
+      page: '#2b3031', map: '#2b3031', low: 'transparent', panel: '#343a3b', raised: '#41484a',
+      rule: '#434b4c', edge: '#566062', ring: '#93a09f', disc: '#434b4c',
+      ink: '#f3f5f3', mute: '#cdd4d1', faint: '#a9b3b0',
+      up: '#86dcb0', down: '#ffa596', accent: '#f3f5f3', older: '#93a09f',
+      'fill-up': '#3f6655', 'fill-down': '#77504b',
+      glass: 'rgb(39 44 45 / 0.78)', 'glass-edge': 'rgb(255 255 255 / 0.13)',
+      cast: '0 2px 5px rgb(0 0 0 / 0.22), 0 18px 44px rgb(0 0 0 / 0.3)',
+      strong: '#2d433b', weak: '#443436', 'turning-up': '#2d3a3f', 'turning-down': '#3b3936',
+    },
+  },
   floor: {
     name: 'Map floor',
     radius: 6,
@@ -149,7 +165,8 @@ export function wear(key: SkinKey, radius: number) {
   const root = document.documentElement
   const vars = { ...SKINS[key].vars, radius: `${radius}px` }
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(`--${name}`, value)
-  root.dataset.skin = key
+  const skin: Skin = SKINS[key]
+  root.dataset.skin = skin.css ?? key
   return () => {
     for (const name of Object.keys(vars)) root.style.removeProperty(`--${name}`)
     for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--${name}`, value)
@@ -158,4 +175,4 @@ export function wear(key: SkinKey, radius: number) {
 }
 
 /** What the arrows step through in this round. The rest stay open by ?variant=. */
-export const ROUND: SkinKey[] = ['floor', 'record', 'onechart', 'today']
+export const ROUND: SkinKey[] = ['merged', 'floor', 'record', 'onechart']
