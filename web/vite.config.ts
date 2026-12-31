@@ -27,5 +27,7 @@ const localData: Plugin = {
 
 export default defineConfig({
   plugins: [react(), localData],
+  // PROTOTYPE: node_modules can be a link to the main checkout.
+  server: { fs: { strict: false } },
   test: { environment: 'jsdom' },
 })

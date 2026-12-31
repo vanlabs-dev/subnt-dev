@@ -131,7 +131,8 @@ const DATA_URL = import.meta.env.VITE_DATA_URL ?? '/pass.json'
 export const logoUrl = ({ logo }: Subnet) => (logo ? new URL(logo, new URL(DATA_URL, location.href)).href : undefined)
 
 export async function loadPass(): Promise<Pass> {
-  const response = await fetch(DATA_URL)
+  // PROTOTYPE: one frozen pass. The logos still come from DATA_URL.
+  const response = await fetch('/prototype/pass.json')
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.json()
 }

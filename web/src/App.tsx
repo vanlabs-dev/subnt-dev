@@ -6,6 +6,7 @@ import { loadPass, type Pass, type Subnet } from './pass.ts'
 import { PhoneHome } from './PhoneHome.tsx'
 import { PhoneLists } from './PhoneLists.tsx'
 import { PhoneAllSubnets } from './PhoneAllSubnets.tsx'
+import { FirstLook } from './prototype/FirstLook.tsx'
 import { Screener } from './Screener.tsx'
 import { SubnetView } from './SubnetView.tsx'
 import { usePage } from './url.ts'
@@ -45,6 +46,8 @@ export default function App() {
   if (!pass) return <p className="message">Loading the latest pass</p>
 
   const subnets = pass.subnets ?? NONE
+  // PROTOTYPE (issue 124): the desktop front page. `/?view=lists` still opens the current one.
+  if (page.view === 'screener' && !phone) return <FirstLook pass={pass} />
   const hasRail = page.view === 'lists' || (page.view === 'screener' && !phone)
   return (
     <>
