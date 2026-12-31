@@ -61,25 +61,27 @@ html:has(.merged) #root { height: calc(100dvh / var(--scale, 1)); min-height: 0;
 .r4-post { max-width: none; max-height: none; margin: auto; padding: 0; overflow: visible; border: 0; background: none; color: var(--ink); }
 .r4-post::backdrop { background: rgb(12 15 15 / 0.82); }
 /* The frame is read on a phone at about a third of its size, so nothing in it is under 16 px. */
-.r4-post .card { position: relative; box-sizing: border-box; padding: 40px 48px; background: var(--page); font-size: 18px; line-height: 24px; }
+.r4-post .card {
+  /* A true grey. The page's own ground leans green, which green ink then sinks into. */
+  --page: #262626; --raised: #3a3a3a; --disc: #3f3f3f; --ring: #9b9b9b; --ink: #f7f7f7; --mute: #cfcfcf; --faint: #a8a8a8;
+  position: relative; box-sizing: border-box; padding: 40px 48px; background: var(--page); font-size: 18px; line-height: 24px; }
 .r4-post .card p { margin: 0; }
 .look .r4-post .card h2 { margin: 0; padding: 0; color: var(--ink); font-size: 38px; font-weight: 600; letter-spacing: -0.022em; line-height: 42px; }
 .r4-post .card footer { position: absolute; right: 48px; bottom: 32px; left: 48px; display: flex; align-items: baseline; gap: 28px; color: var(--faint); font-size: 16px; line-height: 20px; }
 .r4-post .card footer strong { margin-left: auto; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
-.r4-post .band-key::before { display: inline-block; width: 22px; height: 10px; margin-right: 9px; background: rgb(243 245 243 / 0.14); content: ''; }
+.r4-post .band-key::before { display: inline-block; width: 22px; height: 10px; margin-right: 9px; background: rgb(255 255 255 / 0.12); content: ''; }
 
 .post-one header { display: flex; align-items: center; gap: 18px; height: 88px; margin-bottom: 18px; }
 .r3 .post-one header .tile-logo { flex: none; width: 68px; height: 68px; font-size: 22px; line-height: 68px; }
 .post-one header p { color: var(--mute); }
 .post-one .figure { margin-left: auto; text-align: right; }
-.post-one .figure b { display: block; margin-right: -0.02em; font-size: 72px; font-weight: 500; letter-spacing: -0.045em; line-height: 62px; }
+.post-one .figure b { display: flex; align-items: center; justify-content: flex-end; gap: 16px; color: var(--ink); margin-right: -0.02em; font-size: 72px; font-weight: 500; letter-spacing: -0.045em; line-height: 62px; }
 .post-one .figure p { margin-top: 4px; }
 .post-one svg { display: block; overflow: visible; }
 .post-one svg text { fill: var(--faint); font-size: 16px; font-variant-numeric: tabular-nums; }
 .post-one .up { --line: var(--up); }
 .post-one .down { --line: var(--down); }
-.post-one polygon { fill: var(--line, var(--ink)); opacity: 0.11; }
-.post-one polyline { fill: none; stroke: var(--line, var(--ink)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.post-one polyline { fill: none; stroke: var(--line, var(--ink)); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .post-one .usual { fill: var(--ink); opacity: 0.1; }
 .post-one .grid line { stroke: var(--ink); opacity: 0.08; }
 .post-one .grid.base line { opacity: 0.5; stroke-dasharray: 6 4; }
@@ -123,3 +125,7 @@ html:has(.merged) #root { height: calc(100dvh / var(--scale, 1)); min-height: 0;
 .r4-post .bar > span { margin-left: auto; }
 .r4-post .bar button:active, .merged .foot button:active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) { .r4-post .bar button { transition: none; } }
+/* Up or down, once beside the figure and once in the line. The figure itself stays in ink. */
+.look .post-one .figure b { color: var(--ink); }
+.r3 .post-one .figure b svg { flex: none; width: 30px; height: 26px; }
+.post-one .figure path { fill: var(--line); }

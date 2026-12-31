@@ -257,7 +257,10 @@ function PostOne({ item, now }: { item: Listed; now: number }) {
           <p>Subnet {item.subnet.netuid}{item.tag && `. ${item.tag}`}</p>
         </div>
         <div className="figure">
-          <b className={direction(item.move)}>{signed(item.move)}</b>
+          <b className={direction(item.move)}>
+            {direction(item.move) && <svg viewBox="0 0 30 26" aria-hidden="true"><path d={direction(item.move) === 'up' ? 'M15 0L30 26H0Z' : 'M15 26L0 0H30Z'} /></svg>}
+            {signed(item.move)}
+          </b>
           <p>price in 24 hours, {timesText(item)}</p>
         </div>
       </header>
@@ -270,7 +273,6 @@ function PostOne({ item, now }: { item: Listed; now: number }) {
               <text x={WIDE} y={y(tick) + 6} textAnchor="end">{signedTick(tick)}</text>
             </g>
           ))}
-          <polygon points={`${x(points[0].time)},${y(0)} ${line} ${right},${y(0)}`} />
           {groups.map(({ at, reasons }) => (
             <line key={at} className={reasons.some(({ kind }) => kind === 'red') ? 'stem red' : 'stem'} x1={x(at)} x2={x(at)} y1={y(valueAt(at))} y2={height} />
           ))}
