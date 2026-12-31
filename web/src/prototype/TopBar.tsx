@@ -1,10 +1,11 @@
 // PROTOTYPE, throwaway (issue 129, round 4). Three shapes for the Network band. In each, every network figure is one
 // click away at every width, and what needs notice (a late pass, a spec not reviewed) shows by itself.
 // Breadth draws every subnet's week, after mempool.space. Float has no bar, after windy.com. Line says it in words.
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Late } from '../Band.tsx'
 import { ago, direction, dollars, GLYPHS, onOff, plain, show, signed, statusNote, utcMinute, whole } from '../format.ts'
 import type { Figure, Pass } from '../pass.ts'
+import type { On } from './parts.tsx'
 
 type ItemProps = { label: string; figures?: (Figure | undefined)[]; note?: ReactNode; children: ReactNode }
 
@@ -32,7 +33,7 @@ const Gate = ({ label, on }: { label: string; on?: Figure }) => (
   </Item>
 )
 
-export const STRIPS = { breadth: 'Breadth', float: 'No bar', line: 'In words' }
+export const STRIPS = { float: 'No bar', breadth: 'Breadth', line: 'In words' }
 export type Strip = keyof typeof STRIPS
 
 type Props = { pass: Pass; now: number }
@@ -63,29 +64,49 @@ export const PanelHead = (props: Props) => (
 /** Heights are on a square root scale, so that one subnet at +400% does not flatten the rest. */
 const tall = (move: number) => Math.min(1, Math.sqrt(Math.abs(move) / 30)) * 19
 
-/** Every subnet's 7d move, from the worst to the best. The tick is the median. */
-function Breadth({ pass }: { pass: Pass }) {
+type BreadthProps = { pass: Pass; pointed?: number; on?: On }
+
+/**
+ * Every subnet's 7d move, from the worst to the best. The tick is the median.
+ * With `on`, a bar points at its subnet on the map, and a subnet pointed at elsewhere lights its bar.
+ */
+export function Breadth({ pass, pointed, on }: BreadthProps) {
+  const [over, setOver] = useState<number>()
   const moves = (pass.subnets ?? [])
     .flatMap(({ netuid, name, figures }) => (figures?.change_7d?.value == null ? [] : [{ netuid, name: name || `SN${netuid}`, move: figures.change_7d.value }]))
     .sort((a, b) => a.move - b.move)
   const down = moves.filter(({ move }) => direction(move) === 'down').length
   const up = moves.filter(({ move }) => direction(move) === 'up').length
   const median = pass.network?.median_change_7d
+  // Under the pointer the name follows at once. The map waits until the pointer rests, so a sweep does not shake it.
+  const at = moves.findIndex(({ netuid }) => netuid === (over ?? pointed))
+  const lit = moves[at]
+  const spot = lit ? ((at + 0.5) / moves.length) * 100 : 50
+  // The words sit on the side of the line that the bars there leave empty.
+  const below = (lit?.move ?? median?.value ?? 0) >= 0
+  if (moves.length === 0) return null
   return (
     <figure className="breadth">
       <figcaption><b>{down}</b> down</figcaption>
-      <svg viewBox={`0 0 ${moves.length * 4} 40`} preserveAspectRatio="none" role="img" aria-label={`Price over 7 days: ${down} subnets down, ${up} up, median ${show(median, signed)}`}>
-        <line x2={moves.length * 4} y1={20} y2={20} />
-        {moves.map(({ netuid, name, move }, i) => (
-          <g key={netuid} className={direction(move)}>
-            <rect className="bar" x={i * 4 + 0.5} width={3} y={move > 0 ? 20 - tall(move) : 20} height={Math.max(1, tall(move))} />
-            <rect className="hit" x={i * 4} width={4} height={40}><title>{`${name} ${signed(move)} in 7 days`}</title></rect>
-          </g>
-        ))}
-        <rect className="median" x={moves.length * 2 - 0.75} width={1.5} y={0} height={40} />
-      </svg>
-      <figcaption><b>{up}</b> up</figcaption>
-      <p><b>{show(median, signed)}</b> median, 7 days</p>
+      <div className="bars" onPointerLeave={() => setOver(undefined)}>
+        <svg viewBox={`0 0 ${moves.length * 4} 40`} preserveAspectRatio="none" role="img" aria-label={`Price over 7 days: ${down} subnets down, ${up} up, median ${show(median, signed)}`}>
+          <line x2={moves.length * 4} y1={20} y2={20} />
+          {moves.map(({ netuid, move }, i) => {
+            const { onPointerEnter, onPointerLeave } = on?.(netuid) ?? {}
+            return (
+              <g key={netuid} className={`${direction(move) ?? ''} ${i === at ? 'lit' : ''}`} onPointerLeave={onPointerLeave} onPointerEnter={() => { setOver(netuid); onPointerEnter?.() }}>
+                <rect className="bar" x={i * 4 + 0.5} width={3} y={move > 0 ? 20 - tall(move) : 20} height={Math.max(1, tall(move))} />
+                <rect className="hit" x={i * 4} width={4} height={40} />
+              </g>
+            )
+          })}
+        </svg>
+        <i style={{ left: `${spot}%` }} />
+        <p className={`${below ? 'below' : ''} ${spot > 70 ? 'before' : ''}`} style={{ left: `${spot}%` }}>
+          {lit ? <>{lit.name} <b>{signed(lit.move)}</b></> : <>median <b>{show(median, signed)}</b></>}
+        </p>
+      </div>
+      <figcaption><b>{up}</b> up, 7 days</figcaption>
     </figure>
   )
 }

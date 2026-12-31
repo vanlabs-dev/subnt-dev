@@ -41,7 +41,7 @@ export function FirstLook({ pass }: { pass: Pass }) {
   const [corners, setCorners] = useState<Corners>(() => asked('corners', CORNERS, 'own'))
   const [day, setDay] = useState<Day>(() => asked('day', DAYS, 'today'))
   const [stars, setStars] = useState<Stars>(() => asked('stars', STARS, 'some'))
-  const [strip, setStrip] = useState<Strip>(() => asked('strip', STRIPS, 'breadth'))
+  const [strip, setStrip] = useState<Strip>(() => asked('strip', STRIPS, 'float'))
   const look = useMemo(() => lookAt(pass, day), [pass, day])
   const { watched } = useWatchlist()
 

@@ -141,18 +141,26 @@ html:has(.merged) #root { height: calc(100dvh / var(--scale, 1)); min-height: 0;
 .tao { color: var(--mute); font-size: 14px; }
 .tao b:not(.up, .down) { color: var(--ink); }
 
-/* 1. Every subnet's week, drawn. */
-figure.breadth { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; color: var(--mute); font-size: 14px; }
-figure.breadth b { color: var(--ink); }
-figure.breadth p { margin-left: 12px; }
-figure.breadth svg { flex: 0 1 584px; min-width: 0; height: 40px; }
-figure.breadth line { stroke: var(--rule); vector-effect: non-scaling-stroke; }
-figure.breadth .bar { fill: var(--faint); }
-figure.breadth .up .bar { fill: var(--up); }
-figure.breadth .down .bar { fill: var(--down); }
-figure.breadth .hit { fill: transparent; }
-figure.breadth .median { fill: var(--ink); }
-@media (hover: hover) { figure.breadth g:hover .bar.bar { fill: var(--ink); } }
+/* Every subnet's week, drawn. */
+figure.breadth { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; margin: 0; color: var(--mute); font-size: 14px; white-space: nowrap; }
+.breadth figcaption { flex: none; }
+.breadth figcaption b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.breadth .bars { position: relative; flex: 1; min-width: 0; }
+.breadth svg { display: block; width: 100%; height: 40px; }
+.breadth line { stroke: var(--rule); vector-effect: non-scaling-stroke; }
+.breadth .bar { fill: var(--faint); }
+.breadth .up .bar { fill: var(--up); }
+.breadth .down .bar { fill: var(--down); }
+.breadth .lit .bar.bar { fill: var(--ink); }
+.breadth .hit { fill: transparent; }
+.breadth i { position: absolute; top: 0; bottom: 0; width: 1.5px; margin-left: -0.75px; background: var(--ink); pointer-events: none; }
+.breadth .bars p { position: absolute; top: 0; margin: 0; padding: 0 8px; font-size: 12.5px; line-height: 17px; pointer-events: none; }
+.breadth .bars p.below { top: auto; bottom: 0; }
+.breadth .bars p.before { transform: translateX(-100%); }
+.breadth .bars p b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* It floats like the panel, in a strip that the map's marks and words leave free. */
+.merged > .breadth { position: absolute; z-index: 2; right: 16px; bottom: 16px; left: 492px; box-sizing: border-box; height: 58px; padding: 0 18px; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: var(--page); box-shadow: var(--cast); }
 
 /* 2. No bar: the map takes the whole window, and the network heads the panel. */
 .panel-head { display: flex; align-items: center; gap: 12px; margin: -4px -6px 4px 0; padding-bottom: 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
@@ -180,11 +188,21 @@ figure.breadth .median { fill: var(--ink); }
 .look.merged .map-pane { top: 56px; }
 .merged .sheet { top: 68px; max-height: calc(100% - 78px); }
 @media (min-width: 1025px) {
-  .look.merged:has(.panel-head) .map-pane { top: 0; }
+  .look.merged:has(.panel-head) .map-pane { top: 0; bottom: 78px; }
   .merged:has(.panel-head) .sheet { top: 16px; max-height: calc(100% - 32px); }
 }
-@media (max-width: 1240px) { .most-words, figure.breadth p { display: none; } }
+@media (max-width: 1240px) { .most-words { display: none; } }
 @media (max-width: 960px) { .more-words { display: none; } }
 @media (max-width: 1024px) { .look.merged .map-pane { top: auto; } .merged .sheet { top: auto; max-height: none; } }
 @media (prefers-reduced-motion: reduce) { .all-network { transition: none; } }
 @media (max-height: 800px) and (min-width: 1025px) { .panel-head { margin: -8px -6px 0 0; padding-bottom: 6px; } }
+@media (min-width: 1025px) and (max-width: 1439px) { .merged > .breadth { left: 432px; } }
+@media (max-width: 1024px) {
+  .look.merged:has(.panel-head) { display: flex; flex-direction: column; }
+  .look.merged:has(.panel-head) > * { flex: none; }
+  .merged > .breadth { position: relative; order: 1; flex: none; right: auto; bottom: auto; left: auto; margin: -28px 12px 12px; }
+  .merged:has(.panel-head) .sheet { order: 2; margin-top: 0; }
+}
+/* The prototype's switcher waits under the bottom edge, so that it covers nothing. Point at its top edge to raise it. */
+:has(> #root .merged) .switcher, body:has(.merged) .switcher { transform: translateX(-50%) translateY(calc(100% + 4px)); }
+body:has(.merged) .switcher:is(:hover, :focus-within) { transform: translateX(-50%); }

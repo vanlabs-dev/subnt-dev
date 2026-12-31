@@ -6,6 +6,7 @@ import { Link } from '../Link.tsx'
 import type { Listed, Look } from './days.ts'
 import { Empty, Find, Head, ItemStar, keyOf, Logo, MapPane, NewsLine, ReasonText, SHOWN, usePointing } from './parts.tsx'
 import { clock, nameOf, Starred, timesText } from './round3.tsx'
+import { Breadth } from './TopBar.tsx'
 
 const HOUR = 3_600_000
 
@@ -39,6 +40,7 @@ export function Merged({ look, brand }: { look: Look; brand?: ReactNode }) {
   const { pointed, on } = usePointing()
   const shown = more ? look.main : look.main.slice(0, SHOWN)
   const lead = shown.find(({ subnet }) => pointed !== undefined && subnet.netuid === pointed) ?? shown.find((item) => keyOf(item) === picked) ?? shown[0]
+  const target = pointed ?? (picked ? lead?.subnet.netuid : undefined)
   // The list must not move under the pointer when the open subnet changes, so its reasons keep one height.
   const reasons = Math.max(0, ...shown.map((item) => item.reasons.length))
   const onKey = (event: KeyboardEvent) => {
@@ -52,7 +54,8 @@ export function Merged({ look, brand }: { look: Look; brand?: ReactNode }) {
   }
   return (
     <main className="look r3 floor merged">
-      <MapPane look={look} pointed={pointed ?? (picked ? (lead?.subnet.netuid ?? undefined) : undefined)} />
+      <MapPane look={look} pointed={target} />
+      {brand && <Breadth pass={look.pass} pointed={target} on={on} />}
       <section className="sheet">
         {brand}
         <Head look={look} />
