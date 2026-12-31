@@ -53,9 +53,10 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **A subnet is marked by its chain logo, clipped to a disc.**
   - A subnet with no logo gets a `#3f3f3f` disc showing its netuid.
   - Never mark a subnet with a coloured or glowing dot.
-  - Logos show only for the subnets the lists name and the 12 largest pools. Every other subnet is a plain grey dot.
-  Why: the owner wants the subnet's logo, not "neon glow dots". *Inferred*: a logo means "worth a look", and it keeps the crowded Weak quadrant readable.
+  - Logos show only for the changed subnets (also those behind "N more"), the starred subnets and the 12 largest pools. Every other subnet is a plain grey dot, also one with a standing red signal, which keeps its amber ring.
+  Why: the owner wants the subnet's logo, not "neon glow dots". *Inferred*: a logo means "changed, yours or large", and it keeps the crowded Weak quadrant readable.
   <!-- 2026-12-22: "the dots on the map should be the subnet's logos instead of just neon glow dots which I dont like" / "keep notable logos" -->
+  <!-- 2027-01-01: the owner accepted the new logo set, issue #126. -->
 - **A Red signal is an amber ring with no count. A leverage line shows only on the subnet the viewer points at.**
   Why (*inferred*): standing conditions drew more ink than the changes.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
@@ -71,6 +72,9 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width.
   Why: the owner picked Map floor, then "go with no bar". *Inferred*: the old band dropped figures on narrow screens.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **Search sits at the top of the panel, always visible. Matches replace the panel's list as the viewer types, and clearing the text brings the changed subnets back.**
+  Why (*inferred*): at the bottom it moved when "N more" opened, and could fall below the fold.
+  <!-- 2027-01-01: the owner accepted it, issue #126. -->
 - **The breadth card floats at the map's right edge: one bar for every four subnets, risers above fallers, largest moves at the outer ends.**
   - The height of a colour is its true share of the market. The length of a bar is how far its subnets moved.
   - It counts every subnet with the picked up figure, also those too new for the map. It ignores zoom.
