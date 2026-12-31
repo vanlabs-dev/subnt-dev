@@ -6,7 +6,7 @@ import { Link } from '../Link.tsx'
 import type { Listed, Look } from './days.ts'
 import { Empty, Find, Head, ItemStar, keyOf, Logo, MapPane, NewsLine, ReasonText, SHOWN, usePointing } from './parts.tsx'
 import { clock, nameOf, Starred, timesText } from './round3.tsx'
-import { Breadth } from './TopBar.tsx'
+import { Breadth, Histogram, type Strip } from './TopBar.tsx'
 
 const HOUR = 3_600_000
 
@@ -32,7 +32,7 @@ function useScale() {
   return size
 }
 
-export function Merged({ look, brand }: { look: Look; brand?: ReactNode }) {
+export function Merged({ look, brand, strip }: { look: Look; brand?: ReactNode; strip: Strip }) {
   const { scale, chart } = useScale()
   const [more, setMore] = useState(false)
   const [picked, setPicked] = useState<string>()
@@ -53,9 +53,10 @@ export function Merged({ look, brand }: { look: Look; brand?: ReactNode }) {
     next.click()
   }
   return (
-    <main className="look r3 floor merged">
-      <MapPane look={look} pointed={target} />
-      {brand && <Breadth pass={look.pass} pointed={target} on={on} />}
+    <main className={`look r3 floor merged with-${strip}`}>
+      <MapPane look={look} pointed={target} edge={strip === 'edge'} />
+      {strip === 'sorted' && <Breadth pass={look.pass} pointed={target} on={on} />}
+      {strip === 'hist' && <Histogram pass={look.pass} />}
       <section className="sheet">
         {brand}
         <Head look={look} />

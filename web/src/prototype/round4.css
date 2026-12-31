@@ -160,7 +160,7 @@ figure.breadth { display: flex; flex: 1; align-items: center; gap: 14px; min-wid
 .breadth .bars p b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* It floats like the panel, in a strip that the map's marks and words leave free. */
-.merged > .breadth { position: absolute; z-index: 2; right: 16px; bottom: 16px; left: 492px; box-sizing: border-box; height: 58px; padding: 0 18px; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: var(--page); box-shadow: var(--cast); }
+.merged > :is(.breadth, .hist) { position: absolute; z-index: 2; right: 16px; bottom: 16px; left: 492px; box-sizing: border-box; height: 58px; padding: 0 18px; border: 1px solid var(--glass-edge); border-radius: var(--radius); background: var(--page); box-shadow: var(--cast); }
 
 /* 2. No bar: the map takes the whole window, and the network heads the panel. */
 .panel-head { display: flex; align-items: center; gap: 12px; margin: -4px -6px 4px 0; padding-bottom: 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
@@ -170,9 +170,6 @@ figure.breadth { display: flex; flex: 1; align-items: center; gap: 14px; min-wid
 @media (min-width: 1025px) { .panel-head .network { inset: 16px auto auto 484px; max-height: calc(100dvh / var(--scale, 1) - 32px); } }
 @media (min-width: 1025px) and (max-width: 1439px) { .panel-head .network { left: 424px; } }
 
-/* 3. In words. */
-.words { overflow: hidden; margin-left: auto !important; color: var(--faint); font-size: 15px; text-overflow: ellipsis; }
-.words b:not(.up, .down) { color: var(--ink); }
 .all-network { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 0; border-radius: var(--radius); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
 .all-network svg { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .all-network:active { transform: scale(0.97); }
@@ -188,21 +185,56 @@ figure.breadth { display: flex; flex: 1; align-items: center; gap: 14px; min-wid
 .look.merged .map-pane { top: 56px; }
 .merged .sheet { top: 68px; max-height: calc(100% - 78px); }
 @media (min-width: 1025px) {
-  .look.merged:has(.panel-head) .map-pane { top: 0; bottom: 78px; }
+  .look.merged:has(.panel-head) .map-pane { top: 0; }
+  .look.with-hist .map-pane, .look.with-sorted .map-pane { bottom: 78px; }
+  .look.with-edge .map-pane { right: 92px; }
   .merged:has(.panel-head) .sheet { top: 16px; max-height: calc(100% - 32px); }
 }
-@media (max-width: 1240px) { .most-words { display: none; } }
-@media (max-width: 960px) { .more-words { display: none; } }
 @media (max-width: 1024px) { .look.merged .map-pane { top: auto; } .merged .sheet { top: auto; max-height: none; } }
 @media (prefers-reduced-motion: reduce) { .all-network { transition: none; } }
 @media (max-height: 800px) and (min-width: 1025px) { .panel-head { margin: -8px -6px 0 0; padding-bottom: 6px; } }
-@media (min-width: 1025px) and (max-width: 1439px) { .merged > .breadth { left: 432px; } }
+@media (min-width: 1025px) and (max-width: 1439px) { .merged > :is(.breadth, .hist) { left: 432px; } }
 @media (max-width: 1024px) {
   .look.merged:has(.panel-head) { display: flex; flex-direction: column; }
   .look.merged:has(.panel-head) > * { flex: none; }
-  .merged > .breadth { position: relative; order: 1; flex: none; right: auto; bottom: auto; left: auto; margin: -28px 12px 12px; }
+  .merged > :is(.breadth, .hist) { position: relative; order: 1; flex: none; right: auto; bottom: auto; left: auto; margin: -28px 12px 12px; }
   .merged:has(.panel-head) .sheet { order: 2; margin-top: 0; }
 }
 /* The prototype's switcher waits under the bottom edge, so that it covers nothing. Point at its top edge to raise it. */
 :has(> #root .merged) .switcher, body:has(.merged) .switcher { transform: translateX(-50%) translateY(calc(100% + 4px)); }
 body:has(.merged) .switcher:is(:hover, :focus-within) { transform: translateX(-50%); }
+
+/* Edge: the map from its side. */
+.edge-bars .bar { transition: none; opacity: 0.85; }
+.edge-bars .up .bar { fill: var(--up); }
+.edge-bars .down .bar { fill: var(--down); }
+.edge-bars .lit .bar.bar { fill: var(--ink); opacity: 1; }
+.edge-bars .hit { fill: transparent; }
+.edge-bars text { fill: var(--mute); font-size: 14px; }
+.edge-bars text.count, .edge-bars .count { fill: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.map :is(.marks, .labels) .dim { opacity: 0.16; }
+
+/* Histogram: a small card, no wider than its shape needs. */
+.look.merged > .hist { display: flex; align-items: center; gap: 12px; left: auto; right: 16px; width: auto; margin: 0; color: var(--mute); font-size: 14px; white-space: nowrap; }
+.hist figcaption { flex: none; }
+.hist b, .split b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.hist .bins { display: flex; align-items: stretch; height: 40px; }
+.hist .bins div { display: flex; align-items: flex-end; width: 20px; padding: 0 1px; border-bottom: 1px solid var(--edge); }
+.hist .bins i { width: 100%; background: var(--up); }
+.hist .bins .down i { background: var(--down); }
+.hist .bins .lit i { background: var(--ink); }
+.hist p { width: 150px; margin: 0 0 0 8px; padding-left: 18px; border-left: 1px solid var(--rule); }
+
+/* Split: the panel's own dividing line carries it. */
+.panel-head.no-rule { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+figure.split { margin: 0 0 6px; }
+.split > div { display: flex; gap: 2px; height: 4px; }
+.split i { flex: 1 1 0; }
+.split i.down { background: var(--down); }
+.split i.up { background: var(--up); }
+.split figcaption { display: flex; justify-content: space-between; margin-top: 5px; color: var(--faint); font-size: 12.5px; line-height: 16px; }
+@media (max-height: 800px) and (min-width: 1025px) { figure.split { margin: 0; } .with-split .look-head details { display: none; } }
+@media (max-width: 1024px) {
+  .look.merged > .hist { right: auto; justify-content: center; }
+  .look.with-edge .map-pane { width: auto; margin-right: 92px; overflow: visible; }
+}

@@ -171,7 +171,7 @@ export const Find = () => (
   </form>
 )
 
-export function MapPane({ look, pointed, picker = true }: { look: Look; pointed?: number; picker?: boolean }) {
+export function MapPane({ look, pointed, picker = true, edge }: { look: Look; pointed?: number; picker?: boolean; edge?: boolean }) {
   const { axis, has, pick, placed } = useUpAxis(look.pass.subnets ?? [])
   return (
     <div className="map-pane">
@@ -180,7 +180,7 @@ export function MapPane({ look, pointed, picker = true }: { look: Look; pointed?
           <AxisChoice axis={axis} has={has} onPick={pick} />
         </div>
       )}
-      <MarketMap placed={placed} axis={axis} pointed={pointed} />
+      <MarketMap placed={placed} axis={axis} pointed={pointed} edge={edge} />
     </div>
   )
 }

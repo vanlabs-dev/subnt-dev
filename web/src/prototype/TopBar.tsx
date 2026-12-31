@@ -1,6 +1,6 @@
-// PROTOTYPE, throwaway (issue 129, round 4). Three shapes for the Network band. In each, every network figure is one
-// click away at every width, and what needs notice (a late pass, a spec not reviewed) shows by itself.
-// Breadth draws every subnet's week, after mempool.space. Float has no bar, after windy.com. Line says it in words.
+// PROTOTYPE, throwaway (issue 129, round 4). The Network band has no bar: it heads the panel.
+// The week's breadth has four shapes. Edge is on the map itself (MarketMap.tsx), after seaborn's joint plot. Histogram is
+// after Binance's price change distribution. Split is one line in the panel. Sorted is the first try, kept to compare.
 import { type ReactNode, useState } from 'react'
 import { Late } from '../Band.tsx'
 import { ago, direction, dollars, GLYPHS, onOff, plain, show, signed, statusNote, utcMinute, whole } from '../format.ts'
@@ -33,7 +33,7 @@ const Gate = ({ label, on }: { label: string; on?: Figure }) => (
   </Item>
 )
 
-export const STRIPS = { float: 'No bar', breadth: 'Breadth', line: 'In words' }
+export const STRIPS = { edge: 'Map edge', hist: 'Histogram', split: 'Split line', sorted: 'Sorted bars' }
 export type Strip = keyof typeof STRIPS
 
 type Props = { pass: Pass; now: number }
@@ -52,13 +52,16 @@ function Brand({ pass, now }: Props) {
 
 const Tao = ({ pass }: { pass: Pass }) => <p className="tao">TAO <b>{show(pass.network?.tao_usd, dollars)}</b></p>
 
-/** 2. No bar: the name and the network head the panel, and the map takes the whole window. */
-export const PanelHead = (props: Props) => (
-  <header className="panel-head" aria-label="Network band">
-    <Brand {...props} />
-    <Tao {...props} />
-    <Network {...props} />
-  </header>
+/** The name and the network head the panel, and the map takes the whole window. */
+export const PanelHead = ({ strip, ...props }: Props & { strip: Strip }) => (
+  <>
+    <header className={strip === 'split' ? 'panel-head no-rule' : 'panel-head'} aria-label="Network band">
+      <Brand {...props} />
+      <Tao {...props} />
+      <Network {...props} />
+    </header>
+    {strip === 'split' && <Split pass={props.pass} />}
+  </>
 )
 
 /** Heights are on a square root scale, so that one subnet at +400% does not flatten the rest. */
@@ -111,37 +114,59 @@ export function Breadth({ pass, pointed, on }: BreadthProps) {
   )
 }
 
-/** The state of the network as sentences. A sentence changes its words, not only its figure, when a side is off. */
-function Line({ pass }: { pass: Pass }) {
-  const { tao_usd, median_change_7d: median, short_cap, long_cap, shorts_on, buying_longs_on, price_gate_on, flow_gate_on } = pass.network ?? {}
-  const way = direction(median?.value)
-  const sides = [{ side: 'shorts', cap: short_cap, on: shorts_on }, { side: 'longs', cap: long_cap, on: buying_longs_on }]
-  const open = sides.filter(({ on, cap }) => on?.value && cap?.value != null)
-  const shut = sides.filter(({ on }) => on?.value === 0)
+const movesOf = (pass: Pass) => (pass.subnets ?? []).flatMap(({ figures }) => figures?.change_7d?.value ?? [])
+const countOf = (moves: number[], way: string) => moves.filter((move) => direction(move) === way).length
+
+const EDGES = [-20, -10, -5, -3, -1, 0, 1, 3, 5, 10, 20]
+
+/** 2. How many subnets moved by how much. A bar is a range, so its height is a count and the whole has a shape. */
+export function Histogram({ pass }: { pass: Pass }) {
+  const [over, setOver] = useState<number>()
+  const moves = movesOf(pass)
+  const bins = [-Infinity, ...EDGES].map((low, i) => {
+    const high = EDGES[i] ?? Infinity
+    return { low, high, count: moves.filter((move) => (high <= 0 ? move >= low && move < high : low === 0 ? move >= 0 && move < high : move >= low && move < high)).length }
+  })
+  const most = Math.max(1, ...bins.map(({ count }) => count))
+  const at = over === undefined ? undefined : bins[over]
+  const text = (n: number) => `${n > 0 ? '+' : n ? '−' : ''}${Math.abs(n)}%`
   return (
-    <p className="words">
-      {tao_usd?.value != null && <span>TAO is <b>{show(tao_usd, dollars)}</b>. </span>}
-      {median?.value != null && <span>The median subnet is {way ? <>{way} <b className={way}>{Math.abs(median.value).toFixed(1)}%</b></> : <b>flat</b>} this week. </span>}
-      <span className="more-words">
-        {open.length > 0 && <>Caps are {open.map(({ side, cap }, i) => <span key={side}>{i > 0 && ' and '}<b>{show(cap, plain)}%</b> on {side}</span>)}. </>}
-        {shut.map(({ side }) => <span key={side}>New {side} are <b>off</b>. </span>)}
-      </span>
-      {price_gate_on?.value != null && flow_gate_on?.value != null && (
-        <span className="most-words">
-          {price_gate_on.value === flow_gate_on.value ? <>Both gates are <b>{show(price_gate_on, onOff)}</b>.</> : <>Only the <b>{price_gate_on.value ? 'price' : 'flow'} gate</b> is on.</>}
-        </span>
-      )}
-    </p>
+    <figure className="hist" onPointerLeave={() => setOver(undefined)}>
+      <figcaption><b>{countOf(moves, 'down')}</b> down</figcaption>
+      <div className="bins" role="img" aria-label={bins.map(({ low, high, count }) => `${count} from ${low} to ${high} percent`).join(', ')}>
+        {bins.map(({ low, count }, i) => (
+          <div key={low} className={`${low < 0 ? 'down' : 'up'} ${over === i ? 'lit' : ''}`} onPointerEnter={() => setOver(i)}>
+            <i style={{ height: `${Math.max(3, (count / most) * 100)}%` }} />
+          </div>
+        ))}
+      </div>
+      <figcaption><b>{countOf(moves, 'up')}</b> up</figcaption>
+      <p>
+        {at ? (
+          <><b>{at.count}</b> {at.low === -Infinity ? `under ${text(at.high)}` : at.high === Infinity ? `over ${text(at.low)}` : `from ${text(at.low)} to ${text(at.high)}`}</>
+        ) : (
+          <>median <b>{show(pass.network?.median_change_7d, signed)}</b>, 7 days</>
+        )}
+      </p>
+    </figure>
   )
 }
 
-export const TopBar = ({ strip, ...props }: Props & { strip: Exclude<Strip, 'float'> }) => (
-  <header className="top" aria-label="Network band">
-    <Brand {...props} />
-    {strip === 'breadth' ? <><Breadth {...props} /><Tao {...props} /></> : <Line {...props} />}
-    <Network {...props} />
-  </header>
-)
+/** 3. The line under the panel's head, cut where the falling subnets end and the rising ones begin. */
+function Split({ pass }: { pass: Pass }) {
+  const moves = movesOf(pass)
+  const [down, up] = [countOf(moves, 'down'), countOf(moves, 'up')]
+  return (
+    <figure className="split">
+      <div aria-hidden="true"><i className="down" style={{ flexGrow: down }} /><i className="up" style={{ flexGrow: up }} /></div>
+      <figcaption>
+        <span><b>{down}</b> down</span>
+        <span>median <b>{show(pass.network?.median_change_7d, signed)}</b>, 7 days</span>
+        <span><b>{up}</b> up</span>
+      </figcaption>
+    </figure>
+  )
+}
 
 /** Every network figure, in groups. */
 function Network({ pass }: Props) {

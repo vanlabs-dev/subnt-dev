@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useDelayed, type SetLater } from './delay.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
+import { centredOn, CONTROLS, frame, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
 import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
 import { logoUrl, type Subnet } from './pass.ts'
@@ -23,16 +23,61 @@ type Props = {
   pointed?: number
   /** For a post: what to frame. No buttons, no lines that need a key, and nothing of the viewer's own Watchlist. */
   post?: Framed
+  /** PROTOTYPE (issue 129): count the subnets at each height, in a gutter that the page keeps free on the right. */
+  edge?: boolean
+}
+
+const LEVELS = 16
+const GUTTER = 92
+
+/** The step above or below the middle that a mark is in: 1 is the first above it, -1 the first below. */
+const levelOf = ({ up, y }: Mark, centre: number, step: number) => {
+  const way = direction(up)
+  return way ? (way === 'up' ? 1 : -1) * Math.min(LEVELS, Math.floor(Math.abs(centre - y) / step + 0.001) + 1) : 0
+}
+
+type EdgeProps = { marks: Mark[]; centre: number; step: number; right: number; level?: number; onLevel: (level?: number) => void }
+
+/** PROTOTYPE (issue 129). The map seen from its side. It shares the map's own axis, so it needs no scale of its own. */
+function Edge({ marks, centre, step, right, level, onLevel }: EdgeProps) {
+  const counts = new Map<number, number>()
+  for (const mark of marks) {
+    const at = levelOf(mark, centre, step)
+    counts.set(at, (counts.get(at) ?? 0) + 1)
+  }
+  counts.delete(0)
+  const thick = Math.min(18, step * 0.72)
+  const most = Math.max(1, ...counts.values())
+  const total = (way: number) => [...counts].reduce((sum, [at, count]) => (Math.sign(at) === way ? sum + count : sum), 0)
+  const end = LEVELS * step
+  return (
+    <g className="edge-bars" onPointerLeave={() => onLevel(undefined)}>
+      {[...counts].map(([at, count]) => {
+        const length = Math.max(2, (count / most) * (GUTTER - 28))
+        const y = at > 0 ? centre - at * step : centre - (at + 1) * step
+        return (
+          <g key={at} className={`${at > 0 ? 'up' : 'down'} ${at === level ? 'lit' : ''}`} onPointerEnter={() => onLevel(at)}>
+            <rect className="bar" x={right - length} y={y + (step - thick) / 2} width={length + 6} height={thick} rx={3} />
+            <rect className="hit" x={right - GUTTER + 8} y={y} width={GUTTER} height={step} />
+            {at === level && <text className="count" x={right - length - 8} y={y + step / 2 + 5} textAnchor="end">{count}</text>}
+          </g>
+        )
+      })}
+      <text x={right - 16} y={centre - end - 18} textAnchor="end"><tspan className="count">{total(1)}</tspan> up</text>
+      <text x={right - 16} y={centre + end + 36} textAnchor="end"><tspan className="count">{total(-1)}</tspan> down</text>
+    </g>
+  )
 }
 
 /** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
-export function MarketMap({ placed, axis, pointed, post }: Props) {
+export function MarketMap({ placed, axis, pointed, post, edge }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
   const [view, setView] = useState<View>(() => viewOf(post ?? 'all'))
   const [hovered, setHovered] = useDelayed<number>()
   const watchlist = useWatchlist()
   const isWatched = post ? never : watchlist.isWatched
+  const [level, setLevel] = useState<number>()
   const [focused, setFocused] = useState<number>()
 
   useEffect(() => {
@@ -82,6 +127,12 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
 
+  const levelStep = size ? (view.zoom * frame(size).halfHeight) / LEVELS : 1
+  const isDim = (netuid: number) => {
+    const mark = level === undefined ? undefined : map?.marks.find((one) => one.netuid === netuid)
+    return mark !== undefined && levelOf(mark, map!.centre.y, levelStep) !== level
+  }
+
   const target = map?.marks.find((mark) => mark.netuid === pointed)
   const flyTo = useEffectEvent(() => {
     if (target && size) {
@@ -123,12 +174,12 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
                 <line key={tick} x1={x} x2={x} y2={size.height} />
               ))}
               {map.horizontals.map(({ tick, y }) => (
-                <line key={tick} y1={y} y2={y} x2={size.width} />
+                <line key={tick} y1={y} y2={y} x2={size.width + (edge ? GUTTER : 0)} />
               ))}
             </g>
             <g className="axis">
               <line x1={map.centre.x} x2={map.centre.x} y2={size.height} />
-              <line y1={map.centre.y} y2={map.centre.y} x2={size.width} />
+              <line y1={map.centre.y} y2={map.centre.y} x2={size.width + (edge ? GUTTER : 0)} />
             </g>
             <g className="ticks">
               {(post ? map.ticks : [...map.ticks, map.title]).map(({ text, x, y, anchor }) => (
@@ -158,9 +209,10 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
                 </g>
               ))}
             </g>
+            {edge && <Edge marks={map.marks} centre={map.centre.y} step={levelStep} right={size.width + GUTTER} level={level} onLevel={setLevel} />}
             <g className="marks">
               {map.marks.map((mark) => (
-                <g key={mark.netuid} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
+                <g key={mark.netuid} className={isDim(mark.netuid) ? 'dim' : undefined} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
                   <a
                     href={`/sn/${mark.netuid}`}
                     className={[mark.hasFace && 'face', mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
@@ -192,7 +244,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
             </g>
             <g className="labels">
               {map.labels.map(({ netuid, text, x, y, anchor }) => (
-                <text key={netuid} x={x} y={y} textAnchor={anchor}>
+                <text key={netuid} className={isDim(netuid) ? 'dim' : undefined} x={x} y={y} textAnchor={anchor}>
                   {text}
                 </text>
               ))}
