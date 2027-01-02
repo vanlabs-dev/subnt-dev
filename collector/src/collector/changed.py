@@ -1,0 +1,153 @@
+"""Changed: the subnets with a change in the last 24 hours that a published rule counts.
+
+The rules are those of the first look, https://github.com/vanlabs-dev/subnt-dev/issues/135. Every
+threshold is here, and the published words are made from it. The Change log is in changes.py.
+"""
+
+import math
+import sqlite3
+from dataclasses import dataclass
+from typing import Any
+
+from collector import store
+from collector.model import BLOCKS_PER_DAY, DAY_MS, RAO, Identity, Pass, Subnet
+from collector.windows import REACH_MS
+
+PRICE_MOVE = 5
+PRICE_USUALS = 3
+# A younger subnet has no Usual move worth the name.
+PRICE_FROM_DAYS = 14
+
+FLOOR_TAO = 1000
+# A Usual move under this counts as this in the multiple, in percent.
+USUAL_MINIMUM = 1
+
+
+@dataclass(frozen=True)
+class Rule:
+    words: str
+    # Whether its subnets come before all others.
+    is_first: bool = False
+
+
+# By the kind of reason, in the order to show them.
+RULES: dict[str, Rule] = {
+    "price": Rule(
+        f"The price moved {PRICE_MOVE}% or more in 24 hours, up or down, and at least"
+        f" {PRICE_USUALS} times the Usual move. The subnet is {PRICE_FROM_DAYS} days old or more."
+    ),
+}
+FLOOR = (
+    f"A subnet is left out when its Pool is under {FLOOR_TAO:,} TAO"
+    " and was under it 24 hours ago too."
+)
+HOLD = (
+    "A price move stays listed until it falls below half of the size its rule asks for,"
+    " or turns direction."
+)
+ORDER = (
+    "The largest move comes first, up or down, measured in Usual moves."
+    f" A Usual move under {USUAL_MINIMUM}% counts as {USUAL_MINIMUM}%."
+    " A subnet with no Usual move comes last."
+)
+
+
+@dataclass(frozen=True)
+class Reason:
+    kind: str
+    label: str
+    detail: str | None = None
+    # When it started, or when it ended for one that cleared.
+    since_ms: int | None = None
+
+
+@dataclass(frozen=True)
+class Move:
+    """A change with a size. Once it lists a subnet, the next passes hold it."""
+
+    # Its name in the store.
+    name: str
+    # In percent, up or down.
+    size: float
+    lists_from: float
+    held_from: float
+    reason: Reason
+
+
+@dataclass(frozen=True)
+class Entry:
+    subnet: Subnet
+    reasons: list[Reason]
+    multiple: float | None
+    below_floor: bool
+
+    @property
+    def group(self) -> int:
+        return 1 if any(RULES[reason.kind].is_first for reason in self.reasons) else 2
+
+
+def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
+    """Changed at a live pass that is stored, in order. It stores the moves for the next pass."""
+    held = store.held_moves(db, taken, DAY_MS)
+    day_ago = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
+    pools = store.values_in(db, "pool_tao", day_ago)
+    listed_moves: list[tuple[Identity, str, bool]] = []
+    entries = []
+    for subnet in taken.subnets:
+        moves = [
+            move
+            for move in _price(subnet, taken)
+            if _is_listed(move, held.get((subnet.identity, move.name)))
+        ]
+        listed_moves += [(subnet.identity, move.name, move.size > 0) for move in moves]
+        reasons = [move.reason for move in moves]
+        if reasons:
+            reasons.sort(key=lambda reason: [*RULES].index(reason.kind))
+            below = _is_below_floor(subnet, pools.get(subnet.identity))
+            entries.append(Entry(subnet, reasons, _multiple(subnet), below))
+    store.save_listed_moves(db, taken, listed_moves)
+    return sorted(entries, key=_place)
+
+
+def _price(subnet: Subnet, taken: Pass) -> list[Move]:
+    """The price move of 24 hours. Empty when it is blank or the subnet is too young."""
+    change, usual = subnet.figures["change_24h"].value, subnet.figures["usual_move"].value
+    if change is None or taken.block - subnet.registered_at < PRICE_FROM_DAYS * BLOCKS_PER_DAY:
+        return []
+    detail = f"{_signed(change)} in 24h"
+    # With no Usual move only the size is left, which can hold a move but not list one.
+    lists_from, held_from = math.inf, PRICE_MOVE / 2
+    if usual is not None:
+        detail += f", Usual move {usual:.1f}%"
+        lists_from = max(PRICE_MOVE, PRICE_USUALS * usual)
+        held_from = lists_from / 2
+    reason = Reason("price", "Price up" if change > 0 else "Price down", detail)
+    return [Move("price", change, lists_from, held_from, reason)]
+
+
+def _is_listed(move: Move, held_up: bool | None) -> bool:
+    """`held_up` is the direction of the move that the last live pass listed, if it did."""
+    is_held = held_up == (move.size > 0)
+    # Rounded, so that a move right at a threshold does not miss it in the last digit.
+    return round(abs(move.size), 6) >= round(move.held_from if is_held else move.lists_from, 6)
+
+
+def _is_below_floor(subnet: Subnet, day_ago: int | None) -> bool:
+    """A Pool that is blank at both ends is not known to be small."""
+    pools = [pool for pool in (subnet.figures["pool_tao"].value, day_ago) if pool is not None]
+    return bool(pools) and max(pools) < FLOOR_TAO * RAO
+
+
+def _multiple(subnet: Subnet) -> float | None:
+    change, usual = subnet.figures["change_24h"].value, subnet.figures["usual_move"].value
+    if change is None or usual is None:
+        return None
+    return abs(change) / max(usual, USUAL_MINIMUM)
+
+
+def _place(entry: Entry) -> tuple[Any, ...]:
+    return entry.group, entry.multiple is None, -(entry.multiple or 0), entry.subnet.netuid
+
+
+def _signed(change: float) -> str:
+    return f"{change:+.1f}%".replace("-", "\N{MINUS SIGN}")

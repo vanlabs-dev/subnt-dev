@@ -177,6 +177,34 @@ def save_signals(db: sqlite3.Connection, taken: Pass) -> None:
     )
 
 
+def save_listed_moves(
+    db: sqlite3.Connection, taken: Pass, moves: list[tuple[Identity, str, bool]]
+) -> None:
+    """Store the moves that a stored pass listed, each with its name and whether it is up, in the
+    caller's transaction."""
+    db.executemany(
+        "INSERT INTO listed_move (netuid, registered_at, move, block, is_up)"
+        " VALUES (?, ?, ?, ?, ?)",
+        [(*identity, move, taken.block, is_up) for identity, move, is_up in moves],
+    )
+
+
+def held_moves(
+    db: sqlite3.Connection, taken: Pass, reach_ms: int
+) -> dict[tuple[Identity, str], bool]:
+    """The moves that the last live pass before this one listed, and whether each was up.
+
+    Empty when that pass is more than `reach_ms` older.
+    """
+    found = db.execute(
+        "SELECT netuid, registered_at, move, is_up FROM listed_move WHERE block ="
+        " (SELECT max(block) FROM pass WHERE origin = 'live' AND block < ?)"
+        " AND block IN (SELECT block FROM pass WHERE time_ms >= ?)",
+        (taken.block, taken.time_ms - reach_ms),
+    )
+    return {((netuid, at), move): bool(is_up) for netuid, at, move, is_up in found}
+
+
 def save_events(db: sqlite3.Connection, events: BlockEvents) -> None:
     """Store the events of each block read, in the caller's transaction."""
     db.executemany("INSERT OR IGNORE INTO event_block (block) VALUES (?)", [(b,) for b in events])

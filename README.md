@@ -231,6 +231,7 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of these scripts ([A
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
    - A flag is a yes or no figure. Its rule goes in `FLAGS` in `flags.py`, under `flags` in the schema, in `FlagName` in `web/src/pass.ts` and in `web/src/flags.ts`. It needs no column. A flag that is a **Red signal** also gets a rule in `signals.py`. Any other also gets its words in `FLAG_LABELS` in `changes.py`.
    - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. A figure it compares with a day ago goes in `DAY_AGO`. The page needs no change.
+   - A reason that puts a subnet in **Changed** is a rule in `RULES` in `changed.py`, in the order the page shows the reasons, with its thresholds and its words. `is_first` puts its subnets before all others. A change with a size is a `Move`: the store keeps the ones a live pass listed, so the next pass can hold them.
    - A chain setting whose changes the **Change log** shows is a figure of the whole network that also goes in `PARAMETERS` in `changes.py`, with its words. Name it in `INPUTS` when the page does not show it.
 4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.
 
