@@ -559,7 +559,7 @@
               "label": { "description": "The reason in words.", "type": "string" },
               "detail": { "description": "The figures behind it, in words.", "type": ["string", "null"] },
               "since": {
-                "description": "When it started, or when it ended for red_cleared. Always null for owner, price and lending.",
+                "description": "When it started, or when it ended for red_cleared. Always null for owner, price and lending, and for registration until an archive node gave its time.",
                 "type": ["string", "null"]
               }
             }
@@ -570,7 +570,7 @@
           "type": ["number", "null"]
         },
         "below_floor": {
-          "description": "True when the Pool is under the floor. The subnet is then not in Changed, and shows only to a viewer who starred it.",
+          "description": "True when the Pool is under the floor, but never for a new subnet. The subnet is then not in Changed, and shows only to a viewer who starred it.",
           "type": "boolean"
         }
       }

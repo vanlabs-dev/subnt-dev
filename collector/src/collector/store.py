@@ -333,6 +333,16 @@ def block_near(db: sqlite3.Connection, time_ms: int, reach_ms: int) -> int | Non
     return found and found[0]
 
 
+def live_block_near(db: sqlite3.Connection, time_ms: int, reach_ms: int) -> int | None:
+    """The block of the live pass nearest a time. None when none is within `reach_ms`."""
+    found = db.execute(
+        "SELECT block FROM pass WHERE origin = 'live' AND time_ms BETWEEN ? AND ?"
+        " ORDER BY abs(time_ms - ?) LIMIT 1",
+        (time_ms - reach_ms, time_ms + reach_ms, time_ms),
+    ).fetchone()
+    return found and found[0]
+
+
 def values_in(
     db: sqlite3.Connection, figure: str, block: int | None
 ) -> dict[Identity, int | float | None]:
