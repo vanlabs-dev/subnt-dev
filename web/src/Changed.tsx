@@ -1,18 +1,23 @@
 import { useState, type ReactNode } from 'react'
-import { changedIn, dayLine, FIRST_ROWS, KINDS, type Row } from './changed.ts'
+import { changedIn, dayChange, dayLine, FIRST_ROWS, KINDS, type Row } from './changed.ts'
+import { DayChart } from './DayChart.tsx'
+import { FigureValue } from './FigureValue.tsx'
 import { signed } from './format.ts'
 import { Item, type Pointing } from './Item.tsx'
+import { Link } from './Link.tsx'
 import { Menu } from './Menu.tsx'
 import type { UpAxis } from './market.ts'
 import type { ChangedRules, Pass, Subnet } from './pass.ts'
 import { Reasons } from './Reasons.tsx'
 import { Search } from './Search.tsx'
 import { DaySpark } from './Spark.tsx'
+import { Star } from './Star.tsx'
 import { useSearch } from './useSearch.ts'
 import './Changed.css'
 import './Rail.css'
 
 const NONE: Subnet[] = []
+const keyOf = ({ netuid, registered_at }: Subnet) => `${netuid}-${registered_at}`
 const CHANGE = { name: 'change_24h', format: signed } as const
 
 /** Search and Changed, in the panel. Matches take the place of the list. `action` goes beside search. */
@@ -21,18 +26,26 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
   const [isOpen, setIsOpen] = useState(false)
   const { rows, count, note } = changedIn(pass)
   const wanted = search.text.trim()
+  const shown = isOpen ? rows : rows.slice(0, FIRST_ROWS)
 
-  const list = (shown: (Pick<Row, 'subnet'> & Partial<Row>)[]) => (
+  // The first row is picked until the viewer picks another. A new pass keeps it while it is listed.
+  const [picked, setPicked] = useState<string>()
+  const lead = rows.find(({ subnet }) => keyOf(subnet) === picked) ?? rows[0]
+  if (lead && keyOf(lead.subnet) !== picked) setPicked(keyOf(lead.subnet))
+
+  const list = (items: (Pick<Row, 'subnet'> & Partial<Row>)[]) => (
     <ul className="items">
-      {shown.map(({ subnet, reasons }) => (
+      {items.map(({ subnet, reasons }) => (
         <Item
-          key={`${subnet.netuid}-${subnet.registered_at}`}
+          key={keyOf(subnet)}
           subnet={subnet}
           axis={axis}
           chart={<DaySpark points={dayLine(pass, subnet)} />}
           column={CHANGE}
           caption="24h"
           signals={reasons && <Reasons subnet={subnet} reasons={reasons} />}
+          onPick={reasons && (() => setPicked(keyOf(subnet)))}
+          isPicked={subnet === lead?.subnet}
           onPoint={onPoint}
           onLeave={onLeave}
         />
@@ -60,7 +73,8 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
         ) : (
           <>
             {note && <p>{note}</p>}
-            {rows.length > 0 && list(isOpen ? rows : rows.slice(0, FIRST_ROWS))}
+            {lead && <Lead pass={pass} rows={rows} lead={lead} lines={Math.max(...shown.map(({ reasons }) => reasons.length))} />}
+            {rows.length > 0 && list(shown)}
             {rows.length > FIRST_ROWS && (
               <button type="button" className="more" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
                 {isOpen ? `Show the first ${FIRST_ROWS}` : `${rows.length - FIRST_ROWS} more`}
@@ -70,6 +84,26 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
         )}
       </div>
     </>
+  )
+}
+
+/** The picked subnet in full, in front of every other on the shared chart. Its reasons keep room for `lines` of them, so
+ * that the list does not move under the pointer. */
+function Lead({ pass, rows, lead: { subnet, reasons }, lines }: { pass: Pass; rows: Row[]; lead: Row; lines: number }) {
+  return (
+    <section className="picked" aria-label="Picked subnet">
+      <div className="picked-title">
+        <h3>
+          <Link href={`/sn/${subnet.netuid}`}>{subnet.name || `SN${subnet.netuid}`}</Link>
+        </h3>
+        <Star subnet={subnet} />
+        <FigureValue figure={subnet.figures?.change_24h} format={signed} />
+      </div>
+      <div className="picked-reasons" style={{ minHeight: `${lines * 16}px` }}>
+        <Reasons subnet={subnet} reasons={reasons} />
+      </div>
+      <DayChart lines={rows.map((row) => dayChange(pass, row.subnet))} front={subnet} end={Date.parse(pass.pass?.time ?? '')} />
+    </section>
   )
 }
 

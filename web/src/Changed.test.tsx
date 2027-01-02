@@ -106,6 +106,135 @@ test('the rules and the order are in the words of the pass', async () => {
   for (const text of [rules.order, rules.floor, rules.hold, rules.network]) expect(words).toContain(text)
 })
 
+const lead = () => panel().queryByRole('region', { name: 'Picked subnet' })
+const pick = (name: string) => within(rows()[names().indexOf(name)]).getByRole('button', { name: `Show ${name}` })
+/** The subnets whose lines are on the shared chart. */
+const lines = () => [...panel().getByRole('img', { name: /^Price change over 24 hours/ }).querySelectorAll('path')]
+
+test('the first row leads the panel with its star, 24h move, every reason and the shared chart', async () => {
+  await open()
+  const horde = within(lead()!)
+  expect(horde.getByRole('link', { name: 'Horde' }).getAttribute('href')).toBe('/sn/12')
+  expect(horde.getByRole('button', { name: 'Watch Horde' })).toBeTruthy()
+  expect(lead()!.querySelector('.figure')!.textContent).toBe('−54.1%')
+  expect([...lead()!.querySelectorAll('.signals p')].map((line) => line.textContent)).toEqual([
+    'Owner sold 59.1% of the pool',
+    'Price down −54.1% in 24h, Usual move 0.3%',
+  ])
+  expect(horde.getByRole('img', { name: 'Price change over 24 hours, Horde in front of 14 other subnets' })).toBeTruthy()
+  expect(pick('Horde').getAttribute('aria-pressed')).toBe('true')
+})
+
+test('a row picks its subnet, and the name of the picked one opens the Subnet view', async () => {
+  await open()
+  // A button, so that Enter and Space pick it too.
+  fireEvent.click(pick('Desearch'))
+  expect(location.pathname).toBe('/')
+  expect(rows().map((row) => within(row).getByRole('button', { name: /^Show / }).getAttribute('aria-pressed'))).toEqual(
+    FIRST.map((name) => String(name === 'Desearch')),
+  )
+  expect(panel().getByRole('img', { name: /Desearch in front/ })).toBeTruthy()
+  // Drawn last, so that it is in front.
+  expect(lines().at(-1)!.getAttribute('class')).toBe('front up')
+  fireEvent.click(within(lead()!).getByRole('link', { name: 'Desearch' }))
+  expect(location.pathname).toBe('/sn/22')
+})
+
+test('the shared chart has a line for each listed subnet, and none for one below the floor', async () => {
+  await open()
+  // 15 in the count, 6 in view, and 3 below the floor.
+  expect(lines()).toHaveLength(15)
+  expect(lines().filter((line) => line.classList.contains('front'))).toHaveLength(1)
+})
+
+/** A made-up subnet at 10, with a price for each of the 24 hours before the pass. */
+const charted = (netuid: number, prices: (number | null)[], change_24h: unknown = ok(0)) => ({
+  netuid, name: `Made ${netuid}`, figures: { alpha_price: ok(10), change_24h }, series: { hourly: { alpha_price: prices } },
+})
+const made = (...subnets: { netuid: number }[]) => ({
+  pass: { time: '2026-12-23T18:59:24Z' },
+  times: { hourly: Array.from({ length: 24 }, (_, i) => new Date(Date.UTC(2026, 11, 22, 19 + i)).toISOString()) },
+  compared_with: 'x',
+  changed: subnets.map(({ netuid }) => entry(netuid)),
+  subnets,
+})
+const heights = (line: Element) => [...line.getAttribute('d')!.matchAll(/,([\d.]+)/g)].map(([, y]) => Number(y))
+
+test('missing hours break the line', async () => {
+  const gaps: (number | null)[] = Array(24).fill(10)
+  gaps[5] = gaps[6] = gaps[20] = null
+  await open(made(charted(1, gaps), charted(2, Array(24).fill(10))))
+  const [whole, broken] = lines().map((line) => line.getAttribute('d')!.match(/M/g)!.length)
+  expect([whole, broken]).toEqual([1, 3])
+})
+
+test('every line is on one scale, from its price 24 hours ago', async () => {
+  // From 20 to 10, and from 8 to 10.
+  await open(made(charted(1, Array(24).fill(20), ok(-50)), charted(2, Array(24).fill(8), ok(25))))
+  const [riser, faller] = lines().map(heights)
+  // Both start level, at 0%.
+  expect(riser[0]).toBe(faller[0])
+  expect(riser.at(-1)).toBe(0)
+  expect(faller.at(-1)).toBe(100)
+  expect(riser[0]).toBeCloseTo(100 / 3, 1)
+})
+
+test('a subnet with no price 24 hours ago starts from its first one, and one with no price has no line', async () => {
+  const young = [...Array(20).fill(null), 5, 5, 5, 5]
+  const blank = { netuid: 2, name: 'Blank', figures: {} }
+  await open(made(charted(1, young, { value: null, status: 'blank', reason: 'Too new.' }), blank))
+  expect(lines()).toHaveLength(1)
+  expect(heights(lines()[0]).at(-1)).toBe(0)
+  await open(made(blank))
+  expect(lead()).toBeTruthy()
+  expect(panel().queryByRole('img', { name: /^Price change/ })).toBeNull()
+})
+
+test('the pointer reads the picked line at that hour', async () => {
+  await open()
+  const plot = lines()[0].closest('div')!
+  plot.getBoundingClientRect = () => ({ left: 0, width: 240 }) as DOMRect
+  fireEvent.pointerMove(plot, { clientX: 120 })
+  expect(lead()!.textContent).toContain('07:00 UTC −53.8%')
+  fireEvent.pointerLeave(plot)
+  expect(lead()!.textContent).not.toContain('UTC')
+})
+
+test('a new pass keeps the picked subnet while it is listed, and then picks the first', async () => {
+  vi.useFakeTimers()
+  const reload = async (changed: unknown) => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...passJson, changed })))
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
+  }
+  const title = () => within(lead()!).getByRole('heading').textContent
+  try {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(passJson)))
+    render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(title()).toBe('Horde')
+    // Also the one that the page picked itself.
+    await reload([entry(22), entry(91), entry(12)])
+    expect(title()).toBe('Horde')
+    fireEvent.click(pick('cascade'))
+    await reload([entry(22), entry(12), entry(91)])
+    expect(title()).toBe('cascade')
+    await reload([entry(22), entry(12)])
+    expect(title()).toBe('Desearch')
+    await reload([])
+    expect(lead()).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('matches take the place of the picked subnet too', async () => {
+  await open()
+  find('chut')
+  expect(lead()).toBeNull()
+  fireEvent.click(rows()[0].querySelector('a')!)
+  expect(location.pathname).toBe('/sn/64')
+})
+
 const QUIET = 'No subnet met the rules in the last 24 hours.'
 const NOT_YET = 'Red signals, Turning points and owner changes cannot be compared yet.'
 const NO_FIELD = 'This pass cannot be compared with the one from 24 hours ago.'
@@ -121,6 +250,8 @@ test.each([
   expect(heading()).toBe(title)
   expect([QUIET, NOT_YET, NO_FIELD].filter((note) => panel().queryByText(note))).toEqual(notes)
   expect(rows()).toHaveLength(count)
+  expect(Boolean(lead())).toBe(count > 0)
+  expect(panel().queryAllByRole('img', { name: /^Price change/ })).toHaveLength(count)
   expect(panel().queryByRole('button', { name: /more$/ })).toBeNull()
 })
 

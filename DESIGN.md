@@ -72,6 +72,9 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width. Above a phone, All subnets and the Subnet view have the same head at their top.
   Why: the owner picked Map floor, then "go with no bar". *Inferred*: the old band dropped figures on narrow screens.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **The picked subnet leads the panel, above the rows: its name, star, 24-hour move, every reason, and one chart of every changed subnet on one scale.** The picked line is in front in the up or down colour, and the others are grey. Hours with no reading leave a break. It stays in view while the list scrolls, except in a low window. The first row is picked on load, a click on a row picks it, and its name opens the subnet.
+  Why: the owner likes that "all the lines are showing". *Inferred*: a pick far down the list must show its result.
+  <!-- issue #147, from round 4 of issue #129. -->
 - **Search sits at the top of the panel, always visible. Matches replace the panel's list as the viewer types, and clearing the text brings the changed subnets back.**
   Why (*inferred*): at the bottom it moved when "N more" opened, and could fall below the fold.
   <!-- 2027-01-01: the owner accepted it, issue #126. -->
