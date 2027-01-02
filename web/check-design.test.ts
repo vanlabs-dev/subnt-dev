@@ -24,6 +24,7 @@ test.each([
   ['the shadow of the breadth card', 'a.css', '.breadth {\n  box-shadow: var(--cast);\n}'],
   ['the shadow of a logo on the map', 'a.css', '.map .face {\n  filter: drop-shadow(var(--logo-cast));\n}'],
   ['a colour in the tokens', 'tokens.ts', "export const tokens = { page: '#262626', cast: '0 2px 5px rgb(0 0 0 / 0.22)' }"],
+  ['the black and red of the favicon', 'favicon.svg', '<svg><path fill="#000000"/><path fill="#e5342b"/></svg>'],
 ])('the design check passes %s', (_, name, text) => {
   expect(check(name, text)).toMatchObject({ status: 0 })
 })
@@ -34,6 +35,12 @@ test.each([
   ['one wrong corner of four', 'a.css', '.a {\n  border-radius: 6px 8px 0 0;\n}', 'Wrong corner'],
   ['a wrong corner in JSX', 'a.tsx', '<i style={{ borderRadius: 8 }} />', 'Wrong corner'],
   ['a raw hex colour', 'a.css', '.a {\n  color: #f7f7f7;\n}', 'Raw colour'],
+  ['the red of the favicon in a style', 'a.css', '.a {\n  color: #e5342b;\n}', 'Raw colour'],
+  ['the red of the favicon in the tokens', 'tokens.ts', "export const tokens = { down: '#E5342B' }", 'favicon'],
+  ['the red of the favicon in another image', 'a.svg', '<svg><path fill="#e5342b"/></svg>', 'Raw colour'],
+  ['the red of the favicon in the page', 'index.html', '<meta name="theme-color" content="#e5342b" />', 'Raw colour'],
+  ['another colour in the favicon', 'favicon.svg', '<svg><path fill="#ff0000"/></svg>', 'favicon'],
+  ['a colour name in the favicon', 'favicon.svg', '<svg><path fill="red"/></svg>', 'favicon'],
   ['a colour function', 'a.css', '.a {\n  color: rgb(1 2 3);\n}', 'Raw colour'],
   ['a colour name', 'a.tsx', '<i style={{ color: "red" }} />', 'Raw colour'],
   ['a glow', 'a.css', '.panel {\n  box-shadow: 0 0 12px var(--up);\n}', 'Shadow'],
