@@ -122,6 +122,11 @@
   margin-left: auto;
 }
 
+/* Beside the Rules button, which is at the right already. */
+.phone-strip .menu-button ~ .share {
+  margin-left: 0;
+}
+
 .phone-strip .choice {
   border: 0;
   border-bottom: 1px solid var(--edge);

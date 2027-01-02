@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { NetworkNews, Rules } from './Changed.tsx'
 import { changedIn, dayLine, FIRST_ROWS, keyOf, starredIn } from './changed.ts'
+import { ShareChangedUpright } from './ChangedPost.tsx'
 import { FigureValue } from './FigureValue.tsx'
 import { signed } from './format.ts'
 import { Link } from './Link.tsx'
@@ -48,6 +49,7 @@ export function PhoneChanged({ pass, isOpen, onToggle }: { pass: Pass; isOpen: b
           All subnets
         </Link>
         {pass.changed_rules && <Rules rules={pass.changed_rules} />}
+        {rows.length > 0 && pass.compared_with && <ShareChangedUpright pass={pass} rows={rows} />}
       </div>
     </>
   )
