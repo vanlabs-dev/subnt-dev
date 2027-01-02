@@ -3,6 +3,7 @@ import { Changes, ParameterChanges } from './Changes.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS } from './columns.ts'
 import { CrossCheck } from './CrossCheck.tsx'
+import { redSignals } from './flags.ts'
 import { utcMinute } from './format.ts'
 import { Item, type Pointing } from './Item.tsx'
 import { Link } from './Link.tsx'
@@ -21,7 +22,6 @@ const NONE: Subnet[] = []
 const CHANGE = COLUMNS.find(({ name }) => name === 'change_7d')!
 
 const turning = (subnet: Subnet) => subnet.turning_points ?? []
-const reds = (subnet: Subnet) => subnet.red_signals ?? []
 const changed = (subnet: Subnet) => <Changes changes={subnet.changes!} />
 
 /** The subnets with a signal, by how many they have. It is a count, never a score. The largest pool breaks a tie. */
@@ -50,7 +50,7 @@ export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props
   }
   const lists = {
     Turning: mostFirst(subnets, turning),
-    'Red signals': mostFirst(subnets, reds),
+    'Red signals': mostFirst(subnets, redSignals),
     Watchlist: watched,
     Changes: subnets.filter((s) => s.changes?.length).sort((a, b) => a.changes![0].order - b.changes![0].order),
   }
@@ -131,7 +131,7 @@ export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props
           )
         ) : tab === 'Red signals' ? (
           lists[tab].length ? (
-            list(lists[tab], (subnet) => <Signals signals={reds(subnet)} red />)
+            list(lists[tab], (subnet) => <Signals signals={redSignals(subnet)} red />)
           ) : (
             <p>No subnet has a Red signal in this pass.</p>
           )

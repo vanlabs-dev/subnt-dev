@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { Choice } from './Choice.tsx'
 import { TABLE_COLUMNS } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
+import { FilterChoice } from './FilterChoice.tsx'
 import { FlagTags } from './FlagTags.tsx'
 import { Link } from './Link.tsx'
 import type { FigureName, Subnet } from './pass.ts'
@@ -9,6 +10,7 @@ import { inOrder, startsDown, type Sort } from './sort.ts'
 import { Spark } from './Spark.tsx'
 import { Star } from './Star.tsx'
 import { viewUrl } from './url.ts'
+import { useFilter } from './useFilter.ts'
 import { useGroupAndSort } from './useGroupAndSort.ts'
 import './AllSubnets.css'
 
@@ -35,6 +37,7 @@ function useScrollKept(opened: boolean) {
 export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boolean }) {
   const table = useScrollKept(opened)
   const { groups, group, own, sort, pickGroup, pickSort } = useGroupAndSort(subnets)
+  const filter = useFilter(subnets)
   const kept = KEPT.some((column) => own.includes(column)) ? [] : KEPT
   const columns = [...kept, ...own]
   const sorted = TABLE_COLUMNS.find(({ name }) => name === sort.by)
@@ -61,6 +64,13 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
           value={group}
           onPick={pickGroup}
           options={groups.map((value) => ({ value, label: value }))}
+        />
+        <FilterChoice
+          {...filter}
+          onPick={(next) => {
+            filter.onPick(next)
+            table.current!.scrollTop = 0
+          }}
         />
         {sorted && !columns.includes(sorted) && (
           <span>
@@ -100,7 +110,7 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
             </tr>
           </thead>
           <tbody>
-            {inOrder(subnets, sort).map((subnet) => {
+            {inOrder(filter.rows, sort).map((subnet) => {
               const { netuid, registered_at, name, figures, series } = subnet
               return (
                 <tr key={`${netuid}-${registered_at}`}>
@@ -129,6 +139,7 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
             })}
           </tbody>
         </table>
+        {filter.empty && <p className="message">{filter.empty}</p>}
       </div>
     </main>
   )

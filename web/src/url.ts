@@ -1,9 +1,14 @@
 // The address picks the page. A link in the app changes it with no page load.
 import { useEffect, useState, type MouseEvent } from 'react'
 
+/** What All subnets can be narrowed to, as the address holds it. */
+export type Filter = 'red' | 'watchlist'
+
 /** The address of the Screener or of another view. It keeps the rest of the query, such as the up axis. */
-export function viewUrl(view?: 'all' | 'lists', set: { list?: string; find?: string } = {}) {
+export function viewUrl(view?: 'all' | 'lists', set: { list?: string; find?: string; filter?: Filter } = {}) {
   const query = new URLSearchParams(location.search)
+  // A filter shows its rows only where it was asked for.
+  query.delete('filter')
   // An open list or search does not follow to another page.
   if (view) for (const name of ['list', 'find']) query.delete(name)
   for (const [name, value] of Object.entries(set)) query.set(name, value)

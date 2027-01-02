@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useDelayed, type SetLater } from './delay.ts'
+import { redSignals } from './flags.ts'
 import { direction, signed } from './format.ts'
 import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
@@ -214,11 +215,11 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
 const never = () => false
 
 const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
-const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
+const redsOf = ({ subnet }: Mark) => redSignals(subnet).length
 
 /** One of the lists that come with the pass names it. */
-const inPassLists = ({ turning_points, red_signals, changes }: Subnet) =>
-  [turning_points, red_signals, changes].some((entries) => entries?.length)
+const inPassLists = (subnet: Subnet) =>
+  [subnet.turning_points, redSignals(subnet), subnet.changes].some((entries) => entries?.length)
 
 /** The colour of each quadrant, from the axes to the edges of the map. */
 function Grounds({ centre, size }: { centre: { x: number; y: number }; size: Size }) {
@@ -310,7 +311,7 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
           {heldText(held)}
         </p>
       ))}
-      {redsOf(mark) > 0 && <p className="red">{mark.subnet.red_signals!.map(({ label }) => label).join(', ')}</p>}
+      {redsOf(mark) > 0 && <p className="red">{redSignals(mark.subnet).map(({ label }) => label).join(', ')}</p>}
       <span
         className="tip-star"
         onPointerEnter={(event) => event.pointerType === 'mouse' && onHold(mark.netuid)}

@@ -1,4 +1,4 @@
-import { flagsShown, type Flag } from './flags.ts'
+import { flagsShown, redSignals, type Flag } from './flags.ts'
 import { GLYPHS } from './format.ts'
 import type { FlagName, Subnet } from './pass.ts'
 import './FlagTags.css'
@@ -12,7 +12,7 @@ export function FlagTags({ subnet }: { subnet: Subnet }) {
   const flags = flagsShown(subnet)
   const applies = ({ name }: Flag) => Boolean(subnet.flags?.[name]?.value)
   const owner = flags.filter((flag) => flag.kind === 'owner' && applies(flag))
-  const reds = subnet.red_signals ?? []
+  const reds = redSignals(subnet)
   const others = flags.filter((flag) => !owner.includes(flag) && !reds.some(({ name }) => name === flag.name))
 
   const mark = ({ name }: { name: string }) => {
