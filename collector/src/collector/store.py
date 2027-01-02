@@ -420,6 +420,28 @@ def leverage_events(db: sqlite3.Connection, after: int) -> dict[int, list[Levera
     return found
 
 
+def lending_moves(
+    db: sqlite3.Connection, blocks: range
+) -> dict[int, list[tuple[int, str, float]]] | None:
+    """The block, side and signed size of each opening and closing in the blocks, by netuid.
+
+    The side is 'short' or 'long', and the size is in percent of the Pool, below zero for a closing.
+    None unless the events of all the blocks were read.
+    """
+    ends = (blocks.start, blocks.stop)
+    read = db.execute("SELECT count(*) FROM event_block WHERE block >= ? AND block < ?", ends)
+    if read.fetchone()[0] != len(blocks):
+        return None
+    found: dict[int, list[tuple[int, str, float]]] = {}
+    for block, netuid, kind, share in db.execute(
+        "SELECT block, netuid, kind, pool_share FROM leverage_event WHERE block >= ? AND block < ?",
+        ends,
+    ):
+        side, way = kind.split("_")
+        found.setdefault(netuid, []).append((block, side, share if way == "opened" else -share))
+    return found
+
+
 def network_changes(
     db: sqlite3.Connection, figures: tuple[str, ...], since_ms: int
 ) -> list[tuple[str, int, float, float]]:

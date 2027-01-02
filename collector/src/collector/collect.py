@@ -93,10 +93,10 @@ def save_live(
 ) -> dict[str, Any]:
     """Work out what a live pass shows from the passes before it, store it, and return its
     pass JSON."""
-    windows.add_figures(db, taken)
     with db:
-        # First, since Revenue counts them.
+        # First, since net lending and Revenue count them.
         store.save_events(db, found)
+        windows.add_figures(db, taken)
         primary.add_figures(db, taken)
         save(db, taken, readings, store.nearest_slot(taken))
         signals.add_signals(db, taken)

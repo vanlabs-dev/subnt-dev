@@ -3,7 +3,7 @@
 import pytest
 from conftest import RECORDED_AT, figure
 
-from collector.model import HOUR_MS, RAO
+from collector.model import BLOCKS_PER_DAY, HOUR_MS, RAO, LeverageEvent
 
 # The hours from the last midnight to the newest pass.
 MIDNIGHT = RECORDED_AT * 1000 % (24 * HOUR_MS) / HOUR_MS
@@ -190,6 +190,131 @@ def test_a_new_registration_of_a_netuid_does_not_hold_the_old_one(made_up, held)
     assert listed(made_up.live(0, {5: moved(7, **again)})) == []
 
 
+def lending(made_up, *moves: tuple, up_to: float = 0, unread: float | None = None) -> dict:
+    """The events of every block of the 24 hours before a pass, for it to save.
+
+    A move is its age in hours, its kind and its percent of the Pool, all of subnet 5.
+    """
+    newest = made_up.block(up_to)
+    found = {block: [] for block in range(newest - BLOCKS_PER_DAY + 1, newest + 1)}
+    for position, (hours_ago, kind, share) in enumerate(moves):
+        block = made_up.block(hours_ago)
+        found.setdefault(block, []).append(LeverageEvent(block, position, 5, kind, share, 0.0))
+    if unread is not None:
+        del found[made_up.block(unread)]
+    return found
+
+
+@pytest.mark.parametrize("side", ["short", "long"])
+@pytest.mark.parametrize(
+    ("opened", "closed", "net", "is_listed"),
+    [(6, 1, 5, True), (6, 1.01, 4.99, False), (1, 6, -5, True), (1.01, 6, -4.99, False)],
+)
+def test_large_net_lending_lists_the_subnet(made_up, side, opened, closed, net, is_listed):
+    found = lending(made_up, (20, f"{side}_opened", opened), (3, f"{side}_closed", closed))
+    document = made_up.live(0, {5: {}, 6: {}}, found)
+    other = {"short": "long", "long": "short"}[side]
+    assert figure(document, f"net_{side}s_24h", 5) == {"value": pytest.approx(net), "status": "ok"}
+    assert figure(document, f"net_{other}s_24h", 5) == {"value": 0, "status": "ok"}
+    assert listed(document) == ([5] if is_listed else [])
+
+
+def test_shorts_and_longs_are_each_a_reason_on_their_own(made_up):
+    found = lending(made_up, (20, "short_opened", 6.84), (3, "long_closed", 5.5))
+    [entry] = made_up.live(0, {5: {}}, found)["changed"]
+    assert (entry["group"], entry["reasons"]) == (
+        2,
+        [
+            {"kind": "lending", "label": label, "detail": detail, "since": None}
+            for label, detail in (
+                ("Net shorts opened", "6.8% of the Pool in 24h"),
+                ("Net Buying longs closed", "5.5% of the Pool in 24h"),
+            )
+        ],
+    )
+
+
+def test_shorts_and_longs_are_never_added_together(made_up):
+    found = lending(made_up, (20, "short_opened", 4), (3, "long_opened", 4))
+    assert listed(made_up.live(0, {5: {}}, found)) == []
+
+
+@pytest.mark.parametrize("closed_ago", [20, 3])
+def test_an_opening_and_its_own_closing_list_nothing(made_up, closed_ago):
+    found = lending(made_up, (20, "short_opened", 9), (closed_ago, "short_closed", 9))
+    document = made_up.live(0, {5: {}}, found)
+    assert figure(document, "net_shorts_24h", 5) == {"value": 0, "status": "ok"}
+    assert listed(document) == []
+
+
+def test_lending_before_the_last_24_hours_does_not_count(made_up):
+    found = lending(made_up, (24, "short_opened", 9))
+    assert listed(made_up.live(0, {5: {}}, found)) == []
+
+
+def test_lending_of_the_netuids_subnet_before_does_not_count(made_up):
+    found = lending(made_up, (20, "short_opened", 9))
+    young = {"registered_at": made_up.block(10)}
+    assert figure(made_up.live(0, {5: young}, found), "net_shorts_24h", 5)["value"] == 0
+
+
+@pytest.mark.parametrize("unread", [0, 12, 24 - 1 / 300])
+def test_net_lending_is_blank_while_a_block_of_the_24_hours_is_unread(made_up, unread):
+    found = lending(made_up, (20, "short_opened", 9), (20, "long_opened", 9), unread=unread)
+    document = made_up.live(0, {5: {}}, found)
+    for name in ("net_shorts_24h", "net_longs_24h"):
+        assert figure(document, name, 5) == {
+            "value": None,
+            "status": "blank",
+            "reason": "The chain events of the last 24 hours are not all read yet.",
+        }
+    assert listed(document) == []
+
+
+@pytest.mark.parametrize("side", ["short", "long"])
+@pytest.mark.parametrize(
+    ("first", "then", "stays"),
+    [
+        ("opened", ("closed", 3.5), True),
+        ("opened", ("closed", 3.51), False),
+        ("closed", ("opened", 3.5), True),
+        ("closed", ("opened", 3.51), False),
+        # Net 3% the other way.
+        ("opened", ("closed", 9), False),
+        ("closed", ("opened", 9), False),
+    ],
+)
+def test_listed_lending_stays_down_to_half_its_threshold(made_up, side, first, then, stays):
+    earlier = (2, f"{side}_{first}", 6)
+    document = made_up.live(0.5, {5: {}}, lending(made_up, earlier, up_to=0.5))
+    assert listed(document) == [5]
+    way, share = then
+    later = lending(made_up, earlier, (0.25, f"{side}_{way}", share))
+    assert listed(made_up.live(0, {5: {}}, later)) == ([5] if stays else [])
+
+
+def test_listed_shorts_do_not_hold_longs(made_up):
+    shorts = (23.8, "short_opened", 6)
+    made_up.live(0.5, {5: {}}, lending(made_up, shorts, up_to=0.5))
+    later = lending(made_up, (23.8, "short_closed", 6), (0.25, "long_opened", 4))
+    assert listed(made_up.live(0, {5: {}}, later)) == []
+
+
+def test_lending_below_the_floor_is_marked(made_up):
+    found = lending(made_up, (20, "short_opened", 9))
+    [entry] = made_up.live(0, {5: {"pool_tao": 999 * RAO}}, found)["changed"]
+    assert entry["below_floor"] is True
+
+
+def test_a_price_reason_comes_before_a_lending_one(made_up):
+    daily(made_up, {5: 2})
+    made_up.backfill(24, {5: {}})
+    found = lending(made_up, (20, "short_opened", 9))
+    [entry] = made_up.live(0, {5: moved(-8)}, found)["changed"]
+    assert [reason["kind"] for reason in entry["reasons"]] == ["price", "lending"]
+    assert entry["multiple"] == pytest.approx(4)
+
+
 def test_the_largest_multiple_comes_first(made_up):
     daily(made_up, {1: 4, 2: 2, 3: 0.1, 4: 1, 5: 0.5})
     made_up.backfill(24, dict.fromkeys(range(1, 6), {}))
@@ -231,12 +356,17 @@ def test_the_rules_are_published_with_their_thresholds(made_up):
                 "kind": "price",
                 "rule": "The price moved 5% or more in 24 hours, up or down, and at least 3 times"
                 " the Usual move. The subnet is 14 days old or more.",
-            }
+            },
+            {
+                "kind": "lending",
+                "rule": "Openings less closings over 24 hours are 5% of the Pool or more, up or"
+                " down. Shorts and Buying longs each count on their own.",
+            },
         ],
         "floor": "A subnet is left out when its Pool is under 1,000 TAO and was under it 24 hours"
         " ago too.",
-        "hold": "A price move stays listed until it falls below half of the size its rule"
-        " asks for, or turns direction.",
+        "hold": "A price or lending change stays listed until it falls below half of the size"
+        " its rule asks for, or turns direction.",
         "order": "The largest move comes first, up or down, measured in Usual moves. A Usual move"
         " under 1% counts as 1%. A subnet with no Usual move comes last.",
     }
@@ -246,6 +376,7 @@ def test_a_backfilled_pass_has_no_such_figure_and_lists_nothing(made_up):
     daily(made_up, {5: 1})
     made_up.backfill(24, {5: {}})
     made_up.backfill(0, {5: moved(20)})
-    figures = "SELECT count(*) FROM figure WHERE figure IN ('change_24h', 'usual_move')"
+    figures = "SELECT count(*) FROM figure WHERE figure IN"
+    figures += " ('change_24h', 'usual_move', 'net_shorts_24h', 'net_longs_24h')"
     assert made_up.db.execute(figures).fetchone() == (0,)
     assert made_up.db.execute("SELECT count(*) FROM listed_move").fetchone() == (0,)

@@ -1,8 +1,9 @@
--- The price moves that put a subnet in Changed in each live pass, for the next pass to hold.
+-- The price and lending changes that put a subnet in Changed in each live pass, for the next pass
+-- to hold.
 CREATE TABLE listed_move (
     netuid INTEGER NOT NULL,
     registered_at INTEGER NOT NULL,
-    -- 'price'.
+    -- 'price', 'shorts' or 'longs'.
     move TEXT NOT NULL,
     block INTEGER NOT NULL REFERENCES pass (block) ON DELETE CASCADE,
     -- 1 for a move up, 0 for one down.
