@@ -9,6 +9,7 @@ import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
 import type { Figure, Pass, Series, Subnet } from './pass.ts'
 import { nearest, type Point } from './points.ts'
+import { Reasons } from './Reasons.tsx'
 import { Share } from './Share.tsx'
 import { Star } from './Star.tsx'
 import './SubnetView.css'
@@ -65,6 +66,9 @@ export function SubnetView({ pass, netuid, opened, now, phone = false }: Props) 
 /** The status of a figure that is not ok, where there is no room for its mark. */
 const doubt = (figure?: Figure) => figure?.status && figure.status !== 'ok' && <small>{figure.status}</small>
 
+/** When a signal started. Live passes, and so signals, go back to 24 December 2026. */
+const onSince = (since: string | null) => (since ? `since ${utcMinute(since)}` : 'since before 24 December')
+
 /** True when the element went off the top of the window. */
 function useScrolledPast(element: RefObject<HTMLElement | null>, isUsed: boolean) {
   const [isPast, setIsPast] = useState(false)
@@ -84,7 +88,8 @@ type DetailsProps = Pick<Props, 'pass' | 'now'> & { subnet: Subnet; lead: RefObj
 
 function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
   const { netuid, name, figures = {}, registered_at, registered_time } = subnet
-  const listed = [
+  const changed = pass.changed?.find((entry) => entry.netuid === netuid)
+  const standing = [
     ...(subnet.turning_points ?? []).map((signal) => ({ ...signal, red: false })),
     ...redSignals(subnet).map((signal) => ({ ...signal, red: true })),
   ]
@@ -202,6 +207,13 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           <PassTime time={pass.pass.time} now={now} />
         </p>
       )}
+      {changed && changed.reasons.length > 0 && (
+        <section>
+          <h3>{changed.below_floor ? 'Changed in the last 24 hours' : 'Why it is in Changed'}</h3>
+          <Reasons subnet={subnet} reasons={changed.reasons} />
+          {changed.below_floor && <p className="not-listed">Not in Changed: its Pool is under 1,000 TAO</p>}
+        </section>
+      )}
       <h3>
         Pool TAO <span className="value">{poolThen ? whole(poolThen.value) : <FigureValue figure={figures.pool_tao} format={whole} />}</span>
       </h3>
@@ -220,15 +232,16 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           </dd>
         </div>
       </dl>
-      {listed.length > 0 && (
+      {standing.length > 0 && (
         <section>
-          <h3>Why it is listed</h3>
+          <h3>Turning points and Red signals</h3>
           <ul className="flags">
-            {listed.map(({ name, label, detail, rule, red }) => (
+            {standing.map(({ name, label, detail, rule, since, red }) => (
               <li key={name}>
                 <span>
                   <span className={red ? 'red' : undefined}>{label}</span>
                   {detail && ` ${detail}`}
+                  {since !== undefined && <small> {onSince(since)}</small>}
                 </span>
                 <small>{rule}</small>
               </li>

@@ -119,10 +119,41 @@ test('Subnet view', async ({ page }) => {
   await expect(page).toHaveScreenshot('subnet.png', { fullPage: true })
 })
 
-test('Subnet view with Red signals', async ({ page }) => {
-  await open(page, '/sn/3', 'pass.json')
-  await page.getByRole('heading', { name: 'Why it is listed' }).scrollIntoViewIfNeeded()
-  await expect(page.getByRole('heading', { name: 'Why it is listed' }).locator('..')).toHaveScreenshot('why-listed.png')
+test('Subnet view with its reasons, in Changed and below the Pool floor', async ({ page }) => {
+  await open(page, '/sn/92', 'pass.json')
+  await expect(page.getByRole('heading', { name: 'Why it is in Changed' })).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveScreenshot('subnet-changed.png')
+  await open(page, '/sn/137', 'pass.json')
+  await expect(page.getByText('Not in Changed: its Pool is under 1,000 TAO')).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveScreenshot('subnet-below-floor.png')
+})
+
+test('Subnet view with its Turning points and Red signals', async ({ page }) => {
+  await open(page, '/sn/92', 'pass.json')
+  const heading = page.getByRole('heading', { name: 'Turning points and Red signals' })
+  await heading.scrollIntoViewIfNeeded()
+  await expect(heading.locator('..')).toHaveScreenshot('standing-signals.png')
+})
+
+test('a link from the first look opens the top of the Subnet view', async ({ page }, { project }) => {
+  await page.addInitScript(() => localStorage.setItem('watchlist', JSON.stringify([{ netuid: 137 }])))
+  const isPhone = project.name === '390'
+  const links = isPhone
+    ? [page.locator('.rows a').nth(5)]
+    : [
+        page.getByRole('region', { name: 'Starred subnets' }).locator('a[href="/sn/137"]'),
+        page.getByRole('region', { name: 'Picked subnet' }).getByRole('link'),
+        page.locator('.panel .items a[href^="/sn/"]').last(),
+      ]
+  for (const link of links) {
+    await open(page, '/', 'pass.json')
+    await link.scrollIntoViewIfNeeded()
+    await link.click()
+    await expect(page).toHaveURL(/\/sn\/\d+$/)
+    await expect(page.locator('.subnet h2')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.subnet .plot').first()).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  }
 })
 
 test('a status mark gives its reason on hover and on tap', async ({ page }) => {

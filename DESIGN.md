@@ -171,7 +171,7 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 
 ## Subnet view
 
-- **A link from the first look opens the top of the page. The subnet's reasons sit between the price chart and the Pool chart, in the same words as on the first look.** The block is headed "Why it is in Changed". Below the Pool floor it is headed "Changed in the last 24 hours" and says why the subnet is not in Changed.
+- **A link from the first look opens the top of the page. The subnet's reasons sit between the price chart and the Pool chart, in the same words as on the first look.** The block is headed "Why it is in Changed". Below the Pool floor it is headed "Changed in the last 24 hours" and says why the subnet is not in Changed. Its standing signals are further down, under "Turning points and Red signals", each with when it started.
   Why (*inferred*): a jump to the reason would skip the price chart, and a row can have several reasons.
   <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
 
