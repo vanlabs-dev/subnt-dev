@@ -26,6 +26,7 @@ from collector import (
     pressure,
     primary,
     review,
+    signal_times,
     signals,
     specs,
     store,
@@ -104,12 +105,14 @@ def save_live(
         checked = crosscheck.checked_at(db, taken)
         # A pass that does not match the schema raises here, and is not stored.
         history, registered = windows.read_history(db, taken), store.registration_times(db)
+        times = signal_times.read(db, taken)
         return document.build(
             taken,
             history,
             registered,
             changes.read(db, taken),
-            changed.read(db, taken),
+            changed.read(db, taken, times),
+            times,
             logos.current(db, taken),
             checked,
         )

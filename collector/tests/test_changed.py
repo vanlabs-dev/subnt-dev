@@ -228,17 +228,35 @@ def test_the_rules_are_published_with_their_thresholds(made_up):
     assert rules == {
         "reasons": [
             {
+                "kind": "red_signal",
+                "rule": "A Red signal started in the last 24 hours, and was off for the 24 hours"
+                " before. Shorts at the cap and Held up by longs do not count.",
+            },
+            {
                 "kind": "price",
                 "rule": "The price moved 5% or more in 24 hours, up or down, and at least 3 times"
                 " the Usual move. The subnet is 14 days old or more.",
-            }
+            },
+            {
+                "kind": "turning_point",
+                "rule": "Turning up, Turning down or Gate opening started in the last 24 hours,"
+                " and was off for the 24 hours before.",
+            },
+            {
+                "kind": "red_cleared",
+                "rule": "A Red signal ended in the last 24 hours, and was on for the 24 hours"
+                " before. Shorts at the cap and Held up by longs do not count. Nor does the end"
+                " of Owner sold after its 7 days, or of Gate fell below 0.9 when its comparison"
+                " moves on.",
+            },
         ],
         "floor": "A subnet is left out when its Pool is under 1,000 TAO and was under it 24 hours"
         " ago too.",
         "hold": "A price move stays listed until it falls below half of the size its rule"
         " asks for, or turns direction.",
-        "order": "The largest move comes first, up or down, measured in Usual moves. A Usual move"
-        " under 1% counts as 1%. A subnet with no Usual move comes last.",
+        "order": "Subnets with a new Red signal come first. Then the largest move comes first, up"
+        " or down, measured in Usual moves. A Usual move under 1% counts as 1%. A subnet with no"
+        " Usual move comes last.",
     }
 
 

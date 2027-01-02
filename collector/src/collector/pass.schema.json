@@ -76,6 +76,10 @@
       "description": "The newest Parameter change of the last 90 days, for the Network figures.",
       "anyOf": [{ "$ref": "#/$defs/parameter_change" }, { "type": "null" }]
     },
+    "compared_with": {
+      "description": "The time of the live pass of about 24 hours ago, which signals and owner changes are compared with. null when there is none, and then no reason of Changed comes from them.",
+      "type": ["string", "null"]
+    },
     "changed": {
       "description": "Changed: the subnets that a published rule lists, in the order to show them. Empty when none is.",
       "type": "array",
@@ -597,6 +601,10 @@
         "rule": { "description": "The published rule, with its thresholds.", "type": "string" },
         "detail": {
           "description": "The figures that made it fire, in words, or null for a flag.",
+          "type": ["string", "null"]
+        },
+        "since": {
+          "description": "When it started: the time of the first live pass that saw it on, with none since that saw it off. One that began in an outage can be older. null when it was already on in the first live pass.",
           "type": ["string", "null"]
         }
       }

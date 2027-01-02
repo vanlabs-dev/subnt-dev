@@ -9,14 +9,18 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from collector import store
+from collector import signals, store
 from collector.model import BLOCKS_PER_DAY, DAY_MS, RAO, Identity, Pass, Subnet
+from collector.signal_times import SignalTimes
 from collector.windows import REACH_MS
 
 PRICE_MOVE = 5
 PRICE_USUALS = 3
 # A younger subnet has no Usual move worth the name.
 PRICE_FROM_DAYS = 14
+
+# These signals never list a subnet.
+UNLISTED = ("flow_turning", "shorts_at_cap", "held_by_longs")
 
 FLOOR_TAO = 1000
 # A Usual move under this counts as this in the multiple, in percent.
@@ -32,9 +36,24 @@ class Rule:
 
 # By the kind of reason, in the order to show them.
 RULES: dict[str, Rule] = {
+    "red_signal": Rule(
+        "A Red signal started in the last 24 hours, and was off for the 24 hours before."
+        " Shorts at the cap and Held up by longs do not count.",
+        is_first=True,
+    ),
     "price": Rule(
         f"The price moved {PRICE_MOVE}% or more in 24 hours, up or down, and at least"
         f" {PRICE_USUALS} times the Usual move. The subnet is {PRICE_FROM_DAYS} days old or more."
+    ),
+    "turning_point": Rule(
+        "Turning up, Turning down or Gate opening started in the last 24 hours, and was off for"
+        " the 24 hours before."
+    ),
+    "red_cleared": Rule(
+        "A Red signal ended in the last 24 hours, and was on for the 24 hours before."
+        " Shorts at the cap and Held up by longs do not count. Nor does the end of Owner sold"
+        f" after its {signals.OWNER_SOLD_DAYS} days, or of Gate fell below {signals.GATE_FLOOR}"
+        " when its comparison moves on."
     ),
 }
 FLOOR = (
@@ -46,7 +65,8 @@ HOLD = (
     " or turns direction."
 )
 ORDER = (
-    "The largest move comes first, up or down, measured in Usual moves."
+    "Subnets with a new Red signal come first."
+    " Then the largest move comes first, up or down, measured in Usual moves."
     f" A Usual move under {USUAL_MINIMUM}% counts as {USUAL_MINIMUM}%."
     " A subnet with no Usual move comes last."
 )
@@ -86,7 +106,7 @@ class Entry:
         return 1 if any(RULES[reason.kind].is_first for reason in self.reasons) else 2
 
 
-def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
+def read(db: sqlite3.Connection, taken: Pass, times: SignalTimes) -> list[Entry]:
     """Changed at a live pass that is stored, in order. It stores the moves for the next pass."""
     held = store.held_moves(db, taken, DAY_MS)
     day_ago = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
@@ -100,7 +120,7 @@ def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
             if _is_listed(move, held.get((subnet.identity, move.name)))
         ]
         listed_moves += [(subnet.identity, move.name, move.size > 0) for move in moves]
-        reasons = [move.reason for move in moves]
+        reasons = [move.reason for move in moves] + _signals(subnet, times)
         if reasons:
             reasons.sort(key=lambda reason: [*RULES].index(reason.kind))
             below = _is_below_floor(subnet, pools.get(subnet.identity))
@@ -123,6 +143,21 @@ def _price(subnet: Subnet, taken: Pass) -> list[Move]:
         held_from = lists_from / 2
     reason = Reason("price", "Price up" if change > 0 else "Price down", detail)
     return [Move("price", change, lists_from, held_from, reason)]
+
+
+def _signals(subnet: Subnet, times: SignalTimes) -> list[Reason]:
+    """The signals that are new, and the Red signals that cleared."""
+    new, cleared = (found.get(subnet.identity, {}) for found in (times.new, times.cleared))
+    kinds = {"red": "red_signal", "turning": "turning_point"}
+    return [
+        Reason(kinds[signal.kind], signal.label, signal.detail, new[signal.name])
+        for signal in subnet.signals
+        if signal.name in new and signal.name not in UNLISTED
+    ] + [
+        Reason("red_cleared", f"{rule.label} cleared", since_ms=cleared[name])
+        for name, rule in signals.RULES.items()
+        if name in cleared and name not in UNLISTED
+    ]
 
 
 def _is_listed(move: Move, held_up: bool | None) -> bool:
