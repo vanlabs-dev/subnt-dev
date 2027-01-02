@@ -76,6 +76,35 @@
       "description": "The newest Parameter change of the last 90 days, for the Network figures.",
       "anyOf": [{ "$ref": "#/$defs/parameter_change" }, { "type": "null" }]
     },
+    "changed": {
+      "description": "Changed: the subnets that a published rule lists, in the order to show them. Empty when none is.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/changed_subnet" }
+    },
+    "changed_rules": {
+      "description": "How Changed is made, in words, with the thresholds that made it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reasons", "floor", "hold", "order"],
+      "properties": {
+        "reasons": {
+          "description": "The rule of each kind of reason, in the order to show them.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "rule"],
+            "properties": {
+              "kind": { "$ref": "#/$defs/reason_kind" },
+              "rule": { "type": "string" }
+            }
+          }
+        },
+        "floor": { "description": "Which subnets are below_floor.", "type": "string" },
+        "hold": { "description": "How long a change stays listed.", "type": "string" },
+        "order": { "type": "string" }
+      }
+    },
     "network": {
       "description": "The figures of the whole network, for the Network figures.",
       "type": "object",
@@ -230,6 +259,14 @@
           "properties": {
             "pool_tao": { "description": "TAO in the pool.", "$ref": "#/$defs/figure" },
             "alpha_price": { "description": "TAO per alpha.", "$ref": "#/$defs/figure" },
+            "change_24h": {
+              "description": "Alpha price change over 24 hours, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "usual_move": {
+              "description": "The Usual move: the median size of the alpha price changes from one midnight UTC to the next, over the last 30 days, in percent. Blank with fewer than 14 of them.",
+              "$ref": "#/$defs/figure"
+            },
             "change_7d": {
               "description": "Alpha price change over 7 days, in percent.",
               "$ref": "#/$defs/figure"
@@ -366,6 +403,14 @@
               "description": "The TAO that open shorts took out of the pool, in percent of it.",
               "$ref": "#/$defs/figure"
             },
+            "net_shorts_24h": {
+              "description": "The shorts opened less those closed over 24 hours, in percent of the pool. Blank while the events of any block of them are unread.",
+              "$ref": "#/$defs/figure"
+            },
+            "net_longs_24h": {
+              "description": "The Buying longs opened less those closed over 24 hours, in percent of the pool. Blank while the events of any block of them are unread.",
+              "$ref": "#/$defs/figure"
+            },
             "short_cap_used": {
               "description": "How much of the short Lending cap is taken, in percent.",
               "$ref": "#/$defs/figure"
@@ -494,6 +539,48 @@
         "pool_tao": { "type": "array", "items": { "type": ["number", "null"] } },
         "alpha_price": { "type": "array", "items": { "type": ["number", "null"] } },
         "owner_alpha": { "type": "array", "items": { "type": ["number", "null"] } }
+      }
+    },
+    "reason_kind": {
+      "description": "What kind of change lists a subnet.",
+      "enum": ["owner", "red_signal", "price", "lending", "turning_point", "registration", "red_cleared"]
+    },
+    "changed_subnet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["netuid", "group", "reasons", "multiple", "below_floor"],
+      "properties": {
+        "netuid": { "type": "integer", "minimum": 1 },
+        "group": {
+          "description": "1 for a subnet with an owner change or a new Red signal, which comes first, else 2.",
+          "type": "integer"
+        },
+        "reasons": {
+          "description": "Every reason, in the order to show them.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "label", "detail", "since"],
+            "properties": {
+              "kind": { "$ref": "#/$defs/reason_kind" },
+              "label": { "description": "The reason in words.", "type": "string" },
+              "detail": { "description": "The figures behind it, in words.", "type": ["string", "null"] },
+              "since": {
+                "description": "When it started, or when it ended for red_cleared. Always null for owner, price and lending, and for registration until an archive node gave its time.",
+                "type": ["string", "null"]
+              }
+            }
+          }
+        },
+        "multiple": {
+          "description": "The size of change_24h in Usual moves, or in moves of 1% when the Usual move is less. Null when either is blank.",
+          "type": ["number", "null"]
+        },
+        "below_floor": {
+          "description": "True when the Pool is under the floor, but never for a new subnet. The subnet is then not in Changed, and shows only to a viewer who starred it.",
+          "type": "boolean"
+        }
       }
     },
     "parameter_change": {

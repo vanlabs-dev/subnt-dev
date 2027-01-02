@@ -12,6 +12,7 @@ from bittensor._transport import SubstrateConnection
 from bittensor._transport.codec import RuntimeCodec
 
 from collector import (
+    changed,
     changes,
     crosscheck,
     document,
@@ -79,10 +80,23 @@ def run_pass(
     taken, readings, found = _read_pass(
         commit, previous, endpoints, connect_factory, beat, now, note_spec
     )
-    windows.add_figures(db, taken)
+    text = document.dumps(save_live(db, taken, readings, found))
+    replace_file(data / "pass.json", text)
+    specs.note_blanks(db, data, taken)
+    if not store.truncate_wal(db):
+        log.warning("a reader kept the WAL from being truncated")
+    return taken
+
+
+def save_live(
+    db: sqlite3.Connection, taken: Pass, readings: Readings, found: BlockEvents
+) -> dict[str, Any]:
+    """Work out what a live pass shows from the passes before it, store it, and return its
+    pass JSON."""
     with db:
-        # First, since Revenue counts them.
+        # First, since net lending and Revenue count them.
         store.save_events(db, found)
+        windows.add_figures(db, taken)
         primary.add_figures(db, taken)
         save(db, taken, readings, store.nearest_slot(taken))
         signals.add_signals(db, taken)
@@ -90,13 +104,15 @@ def run_pass(
         checked = crosscheck.checked_at(db, taken)
         # A pass that does not match the schema raises here, and is not stored.
         history, registered = windows.read_history(db, taken), store.registration_times(db)
-        changed, shown = changes.read(db, taken), logos.current(db, taken)
-        text = document.dumps(document.build(taken, history, registered, changed, shown, checked))
-    replace_file(data / "pass.json", text)
-    specs.note_blanks(db, data, taken)
-    if not store.truncate_wal(db):
-        log.warning("a reader kept the WAL from being truncated")
-    return taken
+        return document.build(
+            taken,
+            history,
+            registered,
+            changes.read(db, taken),
+            changed.read(db, taken),
+            logos.current(db, taken),
+            checked,
+        )
 
 
 def save(db: sqlite3.Connection, taken: Pass, readings: Readings, slot_ms: int | None) -> None:

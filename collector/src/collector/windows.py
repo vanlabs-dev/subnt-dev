@@ -4,9 +4,11 @@ A stored value belongs to a Subnet, which is a netuid and its registration block
 joins two registrations of one netuid.
 """
 
+import math
 import sqlite3
 import statistics
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from collector import flow, review, store
@@ -26,8 +28,13 @@ WINDOW_DAYS = (7, 30)
 # What a window needs of the pass at its start.
 AT_START = ("alpha_price", "long_held_premium", "pool_tao", "emission_counter", "short_lift")
 REACH_MS = 6 * HOUR_MS
+# The side of lending that each figure counts.
+NET_LENDING = {"net_shorts_24h": "short", "net_longs_24h": "long"}
 
 DRAWDOWN_DAYS = 90
+# The days that the Usual move looks back, and the daily changes it needs.
+USUAL_DAYS = 30
+USUAL_LEAST = 14
 # The hours of the last 24 that Chain buys need.
 CHAIN_BUYS_LEAST = 12
 SERIES_SLOTS = {"hourly": (HOUR_MS, 7 * 24), "daily": (DAY_MS, DRAWDOWN_DAYS)}
@@ -44,7 +51,8 @@ class History:
 def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
     """Add the window figures of each subnet and the network to a live pass, before it is stored.
 
-    A backfilled pass gets none: the passes before it are read after it.
+    The events up to its block are stored first, since net lending counts them. A backfilled
+    pass gets none: the passes before it are read after it.
     """
     starts: dict[int, int | None] = {}
     for days in WINDOW_DAYS:
@@ -76,28 +84,33 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
             change if change.value is None else Figure(change.value - median, "ok")
         )
 
+    own_slot = store.nearest_slot(taken)
+    daily = _slots(taken, DAY_MS, DRAWDOWN_DAYS)
+    prices = store.values_at_slots(db, "alpha_price", daily)
+    starts[1] = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
+    day_ago = store.values_in(db, "alpha_price", starts[1])
+    for subnet in taken.subnets:
+        at_slots = _with_own(
+            prices.get(subnet.identity, {}), subnet, "alpha_price", own_slot, daily
+        )
+        subnet.figures["change_24h"] = _change(subnet, day_ago, 1)
+        subnet.figures["usual_move"] = _usual_move(at_slots, daily[-USUAL_DAYS - 1 :])
+
+    _add_net_lending(db, taken)
+
     for days, start in starts.items():
         if start is not None:
             spec = store.spec_of(db, start)
             for figures in (taken.network, *(subnet.figures for subnet in taken.subnets)):
                 review.mark_breaks(figures, days, spec, taken.spec)
 
-    own_slot = store.nearest_slot(taken)
     hours = _slots(taken, HOUR_MS, 24)
     buys = store.values_at_slots(db, "chain_buy", hours)
     for subnet in taken.subnets:
-        at_slots = buys.get(subnet.identity, {})
-        # The store does not have this pass yet, or has the figures that these replace.
-        now = subnet.figures["chain_buy"].value
-        if own_slot == hours[-1]:
-            at_slots.pop(own_slot, None)
-            if now is not None:
-                at_slots[own_slot] = now
+        at_slots = _with_own(buys.get(subnet.identity, {}), subnet, "chain_buy", own_slot, hours)
         subnet.figures["chain_buys"] = _chain_buys(subnet, list(at_slots.values()))
 
-    daily = _slots(taken, DAY_MS, DRAWDOWN_DAYS)
     complete = has_history(db, daily[0])
-    prices = store.values_at_slots(db, "alpha_price", daily)
     for subnet in taken.subnets:
         at_slots = prices.get(subnet.identity, {})
         past = [price for slot, price in at_slots.items() if slot != own_slot]
@@ -132,12 +145,30 @@ def _slots(taken: Pass, step_ms: int, count: int) -> range:
     return range(newest - (count - 1) * step_ms, newest + 1, step_ms)
 
 
+def _with_own(
+    stored: dict[int, int], subnet: Subnet, name: str, own_slot: int | None, slots: range
+) -> dict[int, int]:
+    """The values at the slots, with the one of this pass when it stands for the last of them.
+
+    The store does not have this pass yet, or has the figures that these replace.
+    """
+    if own_slot != slots[-1]:
+        return stored
+    now = subnet.figures[name].value
+    others = {slot: value for slot, value in stored.items() if slot != own_slot}
+    return others if now is None else others | {own_slot: now}
+
+
+def _ago(days: int) -> str:
+    return "24 hours ago" if days == 1 else f"{days} days ago"
+
+
 def _no_start(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Figure | None:
     """Why a window has no start for this subnet. None when it has one."""
     if not before:
-        return _blank(f"No stored pass is within 6 hours of {days} days ago.")
+        return _blank(f"No stored pass is within 6 hours of {_ago(days)}.")
     if subnet.identity not in before:
-        return _blank(f"This subnet was not registered {days} days ago.")
+        return _blank(f"This subnet was not registered {_ago(days)}.")
     return None
 
 
@@ -149,8 +180,42 @@ def _change(subnet: Subnet, before: dict[Identity, int | None], days: int) -> Fi
         return missing
     then = before[subnet.identity]
     if not then:
-        return _blank(f"There is no alpha price from {days} days ago.")
+        return _blank(f"There is no alpha price from {_ago(days)}.")
     return Figure((now / then - 1) * 100, "ok")
+
+
+def _usual_move(at_slots: dict[int, int], midnights: range) -> Figure:
+    """The median size of the price changes from each midnight to the next, in percent."""
+    sizes = [
+        abs(at_slots[end] / at_slots[start] - 1) * 100
+        for start, end in pairwise(midnights)
+        if at_slots.get(start) and end in at_slots
+    ]
+    if len(sizes) < USUAL_LEAST:
+        return _blank(
+            f"Only {len(sizes)} of the last {USUAL_DAYS} days have a price change."
+            f" This needs {USUAL_LEAST}."
+        )
+    return Figure(statistics.median(sizes), "ok")
+
+
+def _add_net_lending(db: sqlite3.Connection, taken: Pass) -> None:
+    """Openings less closings of each side over the blocks of 24 hours, in percent of the Pool."""
+    blocks = range(taken.block - BLOCKS_PER_DAY + 1, taken.block + 1)
+    lending = store.lending_moves(db, blocks)
+    for subnet in taken.subnets:
+        for name, side in NET_LENDING.items():
+            if lending is None:
+                net = _blank("The chain events of the last 24 hours are not all read yet.")
+            else:
+                sizes = [
+                    size
+                    for block, its_side, size in lending.get(subnet.netuid, [])
+                    # An older one is of the subnet that had the netuid before.
+                    if its_side == side and block >= subnet.registered_at
+                ]
+                net = Figure(math.fsum(sizes), "ok")
+            subnet.figures[name] = net
 
 
 def _longs_out(

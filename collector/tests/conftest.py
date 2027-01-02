@@ -11,9 +11,10 @@ import pytest
 import xxhash
 from bittensor._transport import SubstrateConnection
 
-from collector import backfill, wire
-from collector.collect import run_pass
+from collector import backfill, store, wire
+from collector.collect import network_tables, run_pass, save, save_live, subnet_tables
 from collector.loop import run_loop
+from collector.model import HOUR_MS, RAO, BlockEvents, Figure, Origin, Pass, Subnet
 from collector.registry import EVENTS as EVENTS_READ
 from collector.registry import READS
 from collector.specs import TESTNET
@@ -422,6 +423,78 @@ def screen(past, tmp_path):
         return json.loads((tmp_path / "pass.json").read_text())
 
     return SimpleNamespace(fill=fill, lose=lose, live=live, data=tmp_path)
+
+
+# What a made-up subnet reads when a test does not say. It fires no signal.
+QUIET = dict.fromkeys(subnet_tables(), 0) | {
+    "pool_tao": 5000 * RAO,
+    "alpha_price": RAO,
+    "flow_rank": 50,
+    "gate_multiplier": 1.0,
+    "prune_rank": 100,
+}
+
+
+class MadeUpPasses:
+    """Made-up passes in a real store, each by its age in hours. A live one gives its pass JSON.
+
+    The figures of each subnet are by netuid: `{5: {"alpha_price": 2 * RAO}}`. What a pass works
+    out from the ones before it is never made up.
+    """
+
+    def __init__(self, db: sqlite3.Connection) -> None:
+        self.db = db
+
+    def live(
+        self, hours_ago: float, subnets: dict[int, dict], found: BlockEvents | None = None
+    ) -> dict:
+        return save_live(self.db, self._pass(hours_ago, subnets, "live"), None, found or {})
+
+    def backfill(self, hours_ago: float, subnets: dict[int, dict]) -> None:
+        taken = self._pass(hours_ago, subnets, "backfilled")
+        with self.db:
+            save(self.db, taken, None, store.nearest_slot(taken))
+
+    @staticmethod
+    def block(hours_ago: float) -> int:
+        return RECORDED_BLOCK - round(hours_ago * 300)
+
+    def _pass(self, hours_ago: float, subnets: dict[int, dict], origin: Origin) -> Pass:
+        def figures(names, values: dict) -> dict[str, Figure]:
+            return {
+                name: Figure(None, "blank", "Made up.")
+                if values[name] is None
+                else Figure(values[name], "ok")
+                for name in names
+            }
+
+        return Pass(
+            self.block(hours_ago),
+            "0x",
+            round(RECORDED_AT * 1000 - hours_ago * HOUR_MS),
+            602,
+            "abc",
+            origin,
+            figures(
+                network_tables(origin),
+                dict.fromkeys(network_tables(origin), 0) | {"unlock_blocks": 934_866},
+            ),
+            [
+                Subnet(
+                    netuid,
+                    values.get("registered_at", 100),
+                    values.get("name", f"Subnet {netuid}"),
+                    figures(subnet_tables(origin), QUIET | values),
+                )
+                for netuid, values in subnets.items()
+            ],
+        )
+
+
+@pytest.fixture
+def made_up(tmp_path):
+    with open_store(tmp_path / "store.sqlite3") as db:
+        yield MadeUpPasses(db)
 
 
 @pytest.fixture(autouse=True)
