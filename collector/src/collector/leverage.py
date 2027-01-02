@@ -179,7 +179,7 @@ LIVE_FORMULAS: dict[str, Versions] = since(
     },
 )
 
-# For the Network band: the read, and the value in it. Caps and the rate are in percent, terms in
+# For the Network figures: the read, and the value in it. Caps and the rate are in percent, terms in
 # days, and a switch is 1 or 0.
 NETWORK: dict[str, Versions] = since(
     FIRST_LIVE,
@@ -191,7 +191,7 @@ NETWORK: dict[str, Versions] = since(
             lambda view: view["short"]["max_short_duration_blocks"] / BLOCKS_PER_DAY,
         ),
         "long_cap": ("long_params", lambda view: view["long"]["max_long_share_bps"] / 100),
-        # For the Change list.
+        # For the Change log.
         "longs_on": ("long_params", lambda view: int(view["is_longing_enabled"])),
         "buying_longs_on": ("long_params", lambda view: int(view["is_buy_longing_enabled"])),
         "long_term": (

@@ -143,7 +143,7 @@ export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props
             {list(changedFirst, changed)}
             <ParameterChanges changes={settings} />
             {list(lists.Changes.slice(changedFirst.length), changed)}
-            {/* A narrow Network band leaves it out. */}
+            {/* A narrow screen leaves it out. */}
             {last && !settings.length && (
               <>
                 <p>Last setting that changed before that:</p>

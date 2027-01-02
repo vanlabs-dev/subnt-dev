@@ -64,7 +64,7 @@
       }
     },
     "changes_since": {
-      "description": "The time of the pass that the Change list compares with, about 24 hours ago. Null when none is stored.",
+      "description": "The time of the pass that the Change log compares with, about 24 hours ago. Null when none is stored.",
       "type": ["string", "null"]
     },
     "parameter_changes": {
@@ -73,11 +73,11 @@
       "items": { "$ref": "#/$defs/parameter_change" }
     },
     "last_parameter_change": {
-      "description": "The newest Parameter change of the last 90 days, for the Network band.",
+      "description": "The newest Parameter change of the last 90 days, for the Network figures.",
       "anyOf": [{ "$ref": "#/$defs/parameter_change" }, { "type": "null" }]
     },
     "network": {
-      "description": "The figures of the whole network, for the Network band.",
+      "description": "The figures of the whole network, for the Network figures.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -454,7 +454,7 @@
           "items": { "$ref": "#/$defs/signal" }
         },
         "changes": {
-          "description": "The subnet's part of the Change list, in the order to show it.",
+          "description": "The subnet's part of the Change log, in the order to show it.",
           "type": "array",
           "items": {
             "type": "object",
