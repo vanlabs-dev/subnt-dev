@@ -296,7 +296,7 @@ def test_listed_lending_stays_down_to_half_its_threshold(made_up, side, first, t
 def test_listed_shorts_do_not_hold_longs(made_up):
     shorts = (23.8, "short_opened", 6)
     made_up.live(0.5, {5: {}}, lending(made_up, shorts, up_to=0.5))
-    later = lending(made_up, (23.8, "short_closed", 6), (0.25, "long_opened", 4))
+    later = lending(made_up, shorts, (0.25, "short_closed", 6), (0.25, "long_opened", 4))
     assert listed(made_up.live(0, {5: {}}, later)) == []
 
 
