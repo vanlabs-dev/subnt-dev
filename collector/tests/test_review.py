@@ -326,8 +326,9 @@ def test_window_figures_are_all_known(collect):
 @pytest.mark.parametrize(
     ("days_ago", "marked"),
     [
-        (3, {"change_7d", "change_30d", "against_median_7d"}),
-        (10, {"change_30d"}),
+        (0.5, {"change_24h", "usual_move", "change_7d", "change_30d", "against_median_7d"}),
+        (3, {"usual_move", "change_7d", "change_30d", "against_median_7d"}),
+        (10, {"usual_move", "change_30d"}),
         (40, set()),
     ],
 )
@@ -341,7 +342,7 @@ def test_a_break_marks_the_windows_that_cross_it(past, screen, monkeypatch, days
     found = {n for n, one in figures.items() if one["status"] == "break"}
     # A subnet with no longs has a Long-held premium of zero, so these cross it too.
     assert found - {"change_7d_longs_out", "change_30d_longs_out"} == marked
-    assert (document["network"]["median_change_7d"]["status"] == "break") == (days_ago == 3)
+    assert (document["network"]["median_change_7d"]["status"] == "break") == (days_ago < 7)
     if marked:
         assert figures["change_30d"]["value"] is not None
         assert "Upgrade 600 changed what this reads" in figures["change_30d"]["reason"]

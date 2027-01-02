@@ -8,7 +8,8 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from collector import review
+from collector import changed, review
+from collector.changed import Entry
 from collector.changes import ChangeList, ParameterChange
 from collector.files import utc_stamp
 from collector.flags import FLAGS
@@ -39,7 +40,8 @@ def build(
     taken: Pass,
     history: History,
     registered: dict[int, int],
-    changed: ChangeList,
+    log: ChangeList,
+    listed: list[Entry],
     logos: dict[Identity, str],
     checked_ms: int | None,
 ) -> dict[str, Any]:
@@ -71,9 +73,16 @@ def build(
             for step, slots in history.slots.items()
         },
         "network": _figures(taken.network),
-        "changes_since": _stamp(changed.since_ms),
-        "parameter_changes": [_parameter(change) for change in changed.parameters],
-        "last_parameter_change": changed.last_parameter and _parameter(changed.last_parameter),
+        "changes_since": _stamp(log.since_ms),
+        "parameter_changes": [_parameter(change) for change in log.parameters],
+        "last_parameter_change": log.last_parameter and _parameter(log.last_parameter),
+        "changed": [_entry(entry) for entry in listed],
+        "changed_rules": {
+            "reasons": [{"kind": kind, "rule": rule.words} for kind, rule in changed.RULES.items()],
+            "floor": changed.FLOOR,
+            "hold": changed.HOLD,
+            "order": changed.ORDER,
+        },
         "subnets": [
             {
                 "netuid": subnet.netuid,
@@ -87,7 +96,7 @@ def build(
                 "flags": _figures({name: subnet.figures[name] for name in FLAGS}),
                 "turning_points": _signals(subnet, "turning"),
                 "red_signals": _signals(subnet, "red"),
-                "changes": [asdict(one) for one in changed.subnets.get(subnet.identity, [])],
+                "changes": [asdict(one) for one in log.subnets.get(subnet.identity, [])],
                 "series": {
                     step: {name: _series(history, step, name, subnet) for name in CHARTED}
                     for step in history.slots
@@ -145,6 +154,24 @@ def _parameter(change: ParameterChange) -> dict[str, Any]:
         "old": change.old,
         "new": change.new,
         "time": _stamp(change.time_ms),
+    }
+
+
+def _entry(entry: Entry) -> dict[str, Any]:
+    return {
+        "netuid": entry.subnet.netuid,
+        "group": entry.group,
+        "reasons": [
+            {
+                "kind": reason.kind,
+                "label": reason.label,
+                "detail": reason.detail,
+                "since": _stamp(reason.since_ms),
+            }
+            for reason in entry.reasons
+        ],
+        "multiple": entry.multiple,
+        "below_floor": entry.below_floor,
     }
 
 
