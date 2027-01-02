@@ -18,7 +18,6 @@ import { usePointing, type Pointing } from './usePointing.ts'
 import { useSearch } from './useSearch.ts'
 import { useWatchlist } from './watchlist.ts'
 import './Changed.css'
-import './Rail.css'
 
 const NONE: Subnet[] = []
 const CHANGE = { name: 'change_24h', format: signed } as const
@@ -60,8 +59,14 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
 
   return (
     <>
-      <div className="rail-head">
-        <Search {...search}>{action}</Search>
+      <div className="panel-head">
+        <div className="find">
+          <Search {...search} />
+          <Link className="quiet" href={viewUrl('all')}>
+            All subnets
+          </Link>
+          {action}
+        </div>
         {!wanted && (news.length > 0 || starred) && (
           <div className="first-lines">
             {news.length > 0 && <NetworkNews news={news} />}
@@ -78,7 +83,7 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
           </div>
         )}
       </div>
-      <div className="rail-body">
+      <div className="panel-body">
         {wanted ? (
           search.found.length ? list(search.found.map((subnet) => ({ subnet }))) : <p>No subnet matches “{wanted}”.</p>
         ) : (
@@ -189,7 +194,7 @@ function Lead({ pass, rows, lead: { subnet, reasons }, lines }: { pass: Pass; ro
 }
 
 /** How the collector makes the list, in its own words. */
-const Rules = ({ rules: { reasons, floor, hold, network, order } }: { rules: ChangedRules }) => (
+export const Rules = ({ rules: { reasons, floor, hold, network, order } }: { rules: ChangedRules }) => (
   <Menu label="Rules">
     <dl className="rules">
       {[

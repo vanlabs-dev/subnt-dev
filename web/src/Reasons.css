@@ -1,0 +1,14 @@
+.signals {
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.items .signals p {
+  margin: 0;
+  padding: 0;
+}
+
+.signals .turn {
+  color: var(--ink);
+}

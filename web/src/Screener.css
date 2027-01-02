@@ -44,7 +44,7 @@
 }
 
 /* As high as its list, up to the height of the window. */
-.panel .rail-body {
+.panel .panel-body {
   flex: 0 1 auto;
 }
 
@@ -130,7 +130,7 @@
     box-shadow: none;
   }
 
-  .panel .rail-body {
+  .panel .panel-body {
     flex: none;
     overflow: visible;
   }

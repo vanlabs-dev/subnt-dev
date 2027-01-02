@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { NetworkNews } from './Changed.tsx'
-import { changedIn, dayLine, FIRST_ROWS, keyOf, starredIn, type Row } from './changed.ts'
+import { useState, type ReactNode } from 'react'
+import { NetworkNews, Rules } from './Changed.tsx'
+import { changedIn, dayLine, FIRST_ROWS, keyOf, starredIn } from './changed.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { signed } from './format.ts'
 import { Link } from './Link.tsx'
@@ -31,8 +31,10 @@ export function PhoneChanged({ pass, isOpen, onToggle }: { pass: Pass; isOpen: b
       )}
       {note && <p>{note}</p>}
       <ul className="rows changed">
-        {(isOpen ? rows : rows.slice(0, FIRST_ROWS)).map((row) => (
-          <ChangedRow key={keyOf(row.subnet)} pass={pass} {...row} />
+        {(isOpen ? rows : rows.slice(0, FIRST_ROWS)).map(({ subnet, reasons }) => (
+          <DayRow key={keyOf(subnet)} pass={pass} subnet={subnet}>
+            <Reasons subnet={subnet} reasons={reasons} isShort />
+          </DayRow>
         ))}
       </ul>
       {rows.length > FIRST_ROWS && (
@@ -40,16 +42,23 @@ export function PhoneChanged({ pass, isOpen, onToggle }: { pass: Pass; isOpen: b
           {isOpen ? `Show the first ${FIRST_ROWS}` : `${rows.length - FIRST_ROWS} more`}
         </button>
       )}
+      <div className="phone-strip">
+        <Link className="quiet" href={viewUrl('all')}>
+          All subnets
+        </Link>
+        {pass.changed_rules && <Rules rules={pass.changed_rules} />}
+      </div>
     </>
   )
 }
 
-const ChangedRow = ({ pass, subnet, reasons }: Row & { pass: Pass }) => (
+/** A subnet with its price over 24 hours. `children` go under its name. */
+export const DayRow = ({ pass, subnet, children }: { pass: Pass; subnet: Subnet; children: ReactNode }) => (
   <li>
     <Logo key={subnet.logo} subnet={subnet} />
     <div>
       <Link href={`/sn/${subnet.netuid}`}>{subnet.name || `SN${subnet.netuid}`}</Link>
-      <Reasons subnet={subnet} reasons={reasons} isShort />
+      {children}
     </div>
     <DaySpark points={dayLine(pass, subnet)} />
     <FigureValue figure={subnet.figures?.change_24h} format={signed} />

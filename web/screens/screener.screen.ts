@@ -26,6 +26,8 @@ test('Changed with every row, and its rules', async ({ page }, { project }) => {
   await open(page, '/', 'pass.json')
   await page.getByRole('button', { name: '9 more' }).click()
   await expect(page.locator('.panel .items li')).toHaveCount(15)
+  // Off the row that is now under it, or the map flies behind the corners of the panel.
+  await page.mouse.move(0, 0)
   await expect(page.locator('.panel')).toHaveScreenshot('changed.png')
   await page.getByRole('button', { name: 'Rules' }).click()
   const rules = page.getByRole('group', { name: 'Rules' })
@@ -72,7 +74,7 @@ test('Network news opens in full, and a long starred group leaves room for Chang
     localStorage.setItem('watchlist', JSON.stringify([12, 131, 137, 92, 22].map((netuid) => ({ netuid }))))
   })
   await open(page, '/', 'pass.json')
-  const head = page.locator('.rail-head')
+  const head = page.locator('.panel-head')
   await expect(head).toHaveScreenshot('starred.png')
   const unstar = head.getByRole('button', { name: 'Watch REAX' })
   await unstar.scrollIntoViewIfNeeded()

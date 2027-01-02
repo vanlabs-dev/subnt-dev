@@ -73,8 +73,8 @@ export type Subnet = {
   series?: { hourly?: Series; daily?: Series }
 }
 
-/** An entry of the Change log. `order` is 0 for the owner and Red signals, 1 for leverage and 2 for the rest. */
-export type Change = { order: number; label: string; detail: string | null; red: boolean }
+/** An entry of the Change log. */
+export type Change = { label: string; detail: string | null; red: boolean }
 
 /** A chain setting that changed, in words. */
 export type ParameterChange = { label: string; old: string; new: string; time: string }
@@ -145,7 +145,6 @@ export type Pass = {
   times?: { hourly?: string[]; daily?: string[] }
   /** The time of the pass that the Change log compares with. null when there is none. */
   changes_since?: string | null
-  parameter_changes?: ParameterChange[]
   last_parameter_change?: ParameterChange | null
   /** The time of the live pass that signals and owner changes are compared with. null when there is none. */
   compared_with?: string | null

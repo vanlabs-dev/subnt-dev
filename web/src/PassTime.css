@@ -1,0 +1,6 @@
+.late {
+  padding: 0 4px;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 600;
+}

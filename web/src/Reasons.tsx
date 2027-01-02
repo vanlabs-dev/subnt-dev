@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { redSignals } from './flags.ts'
 import type { Reason, Subnet } from './pass.ts'
-import './Signals.css'
+import './Reasons.css'
 
 type Props = { subnet: Subnet; reasons: Reason[]; isShort?: boolean }
 

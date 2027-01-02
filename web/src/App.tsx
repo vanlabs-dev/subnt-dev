@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { AllSubnets } from './AllSubnets.tsx'
-import { Band } from './Band.tsx'
-import { CrossCheck } from './CrossCheck.tsx'
 import { NetworkHead } from './NetworkHead.tsx'
 import { loadPass, type Pass, type Subnet } from './pass.ts'
-import { PhoneHome } from './PhoneHome.tsx'
-import { PhoneLists } from './PhoneLists.tsx'
 import { PhoneAllSubnets } from './PhoneAllSubnets.tsx'
+import { PhoneHead } from './PhoneHead.tsx'
+import { PhoneHome } from './PhoneHome.tsx'
+import { PhoneSearch } from './PhoneSearch.tsx'
 import { Screener } from './Screener.tsx'
 import { SubnetView } from './SubnetView.tsx'
 import { usePage } from './url.ts'
@@ -48,20 +47,19 @@ export default function App() {
   if (!pass) return <p className="message">Loading the latest pass</p>
 
   const subnets = pass.subnets ?? NONE
-  const hasPanel = !phone && (page.view === 'screener' || page.view === 'lists')
+  // A wider screen has search in its panel.
+  const hasPanel = !phone && (page.view === 'screener' || page.view === 'search')
   return (
     <>
       {/* On a phone these pages have a head of their own. */}
-      {phone && page.view !== 'subnet' && page.view !== 'lists' && <Band pass={pass} now={now} />}
+      {phone && page.view !== 'subnet' && page.view !== 'search' && <PhoneHead pass={pass} now={now} />}
       {!phone && !hasPanel && <NetworkHead pass={pass} now={now} />}
       {hasPanel && <Screener pass={pass} now={now} />}
       {phone && page.view === 'screener' && <PhoneHome pass={pass} />}
-      {phone && page.view === 'lists' && <PhoneLists pass={pass} now={now} opened={opened} />}
+      {phone && page.view === 'search' && <PhoneSearch pass={pass} now={now} opened={opened} />}
       {page.view === 'all' &&
         (phone ? <PhoneAllSubnets subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}
       {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} now={now} phone={phone} />}
-      {/* A wider screen has it behind the Network button. */}
-      {phone && <CrossCheck pass={pass} />}
     </>
   )
 }

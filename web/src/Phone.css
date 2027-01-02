@@ -15,42 +15,45 @@
   background: var(--page);
 }
 
-section.band {
-  border-bottom: 1px solid var(--edge);
-  background: var(--page);
+/* One row, as high as every other head. */
+.phone-head {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0 14px;
 }
 
-section.band .label {
-  font-size: 11px;
-}
-
-.phone-head .cell {
+.phone-head .brand {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
   min-width: 0;
-  padding-left: 14px;
-}
-
-.phone-head h1,
-.phone-head p {
-  margin: 0;
 }
 
 .phone-head h1 {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 24px;
+  line-height: 22px;
 }
 
-.phone-head .label {
-  display: flex;
-  gap: 8px;
-  color: var(--faint);
+.phone-head .late {
   font-size: 11px;
-  letter-spacing: 0.06em;
   line-height: 16px;
-  text-transform: uppercase;
-  white-space: nowrap;
+}
+
+.phone-head .age {
+  width: 100%;
+  line-height: 16px;
+}
+
+.phone-head .menu-button {
+  min-height: 40px;
+  margin-left: 4px;
+}
+
+/* Under the head, only while the Spec is not reviewed. */
+.phone-head + .late {
+  padding: 4px 14px;
+  font-size: 12px;
 }
 
 .phone-head .icon,
@@ -112,6 +115,11 @@ section.band .label {
   align-items: center;
   gap: 8px 12px;
   padding: 10px 14px;
+}
+
+.phone-strip .menu-button {
+  min-height: 40px;
+  margin-left: auto;
 }
 
 .phone-strip .choice {
@@ -417,19 +425,20 @@ section.band .label {
   font-weight: 500;
 }
 
-/* ---------- lists ---------- */
+/* ---------- search ---------- */
 
-.lists .pass-time {
-  margin: 0 14px 0 auto;
+.phone .page-head form {
+  padding-right: 14px;
 }
 
-.lists .rail-head {
-  padding-top: 12px;
-  background: var(--control);
+.phone input[type='search'] {
+  height: 40px;
 }
 
-.lists .rail-body {
-  overflow: visible;
+.phone .page-head + .pass-time {
+  margin: 0;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--rule);
 }
 
 /* ---------- a subnet ---------- */

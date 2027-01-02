@@ -5,13 +5,11 @@ import { useEffect, useState, type MouseEvent } from 'react'
 export type Filter = 'red' | 'watchlist'
 
 /** The address of the Screener or of another view. It keeps the rest of the query, such as the up axis. */
-export function viewUrl(view?: 'all' | 'lists', set: { list?: string; find?: string; filter?: Filter } = {}) {
+export function viewUrl(view?: 'all' | 'search', { filter }: { filter?: Filter } = {}) {
   const query = new URLSearchParams(location.search)
-  // A filter shows its rows only where it was asked for.
-  query.delete('filter')
-  // An open list or search does not follow to another page.
-  if (view) for (const name of ['list', 'find']) query.delete(name)
-  for (const [name, value] of Object.entries(set)) query.set(name, value)
+  // A filter shows its rows only where it was asked for, and a search does not follow to another page.
+  for (const name of ['filter', 'find']) query.delete(name)
+  if (filter) query.set('filter', filter)
   if (view) query.set('view', view)
   else query.delete('view')
   return query.size ? `/?${query}` : '/'
@@ -32,13 +30,13 @@ export const kept = (name: string): unknown => history.state?.[name]
 // Sent when a link in the app has changed the address.
 const FOLLOWED = 'followed'
 
-export type Page = { view: 'screener' | 'all' | 'lists' } | { view: 'subnet'; netuid: number }
+export type Page = { view: 'screener' | 'all' | 'search' } | { view: 'subnet'; netuid: number }
 
 function pageAt({ pathname, search }: Location): Page {
   const subnet = /^\/sn\/(\d+)$/.exec(pathname)
   if (subnet) return { view: 'subnet', netuid: Number(subnet[1]) }
   const view = new URLSearchParams(search).get('view')
-  return { view: view === 'all' || view === 'lists' ? view : 'screener' }
+  return { view: view === 'all' || view === 'search' ? view : 'screener' }
 }
 
 /** The page at the address. `opened` is true when the viewer came to it by a link in the app. */

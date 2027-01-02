@@ -2,7 +2,7 @@
 
 Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks and breadth card; its posts are not yet. The phone rules marked #125 describe branch `prototype/phone-first-look` (`/?variant=C`). The five pages are built; the icons in the head are not yet.
+The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks and breadth card; its posts are not yet. The phone rules marked #125 describe branch `prototype/phone-first-look` (`/?variant=C`). The five pages and the head are built.
 
 ## How design is decided
 
@@ -132,10 +132,10 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
   Why: a 2x2 grid of all four was "the closest" but "not a great UX": cramped, and it read as a table. "G feels closest, but add swipe between quadrants." Changed joined as the first page with the first look.
   <!-- 2026-12-23: owner picked G (quadrant tabs, big rows) over swipe cards (F) and a zoomed map (H), then "yes G works". -->
   <!-- 2027-01-02: "go with the fifth tab variant", issue #125, over one shared chart with a bottom bar (A) and big rows with the quadrants below (B). -->
-- **The Changed page holds the network news line, the starred line, then the changed subnets: the first 6, and "N more" opens the rest.** A row has the logo, the name, each reason in short, a 24-hour chart and the 24-hour move. A tap opens the subnet, and Back returns to the same place in the list. With no pass to compare with, the count is "–", never 0. The up-axis picker, All subnets and Share are on the quadrant pages, above their rows.
+- **The Changed page holds the network news line, the starred line, then the changed subnets: the first 6, and "N more" opens the rest.** A row has the logo, the name, each reason in short, a 24-hour chart and the 24-hour move. A tap opens the subnet, and Back returns to the same place in the list. With no pass to compare with, the count is "–", never 0. All subnets and the Rules button come after the rows, also when nothing is listed. On a quadrant page, the up-axis picker, All subnets and Share are above the rows.
   Why (*inferred*): the owner sees all six without a scroll, and the detail is one tap away.
   <!-- 2027-01-02: signed off with the fifth tab, issue #125. -->
-- **Search and the Watchlist are two icons in the phone's head, beside Network.** Search opens a full page with one field and covers every subnet. The star opens All subnets with the Watchlist filter, as the starred line does. The TAO price leaves the head and stays under Network.
+- **Search and the Watchlist are two icons in the phone's head, beside Network.** Search opens a full page with one field and covers every subnet. The star opens All subnets with the Watchlist filter, as the starred line does. Network opens every network figure, as on a wide screen, and the TAO price is only there. The head gives the pass's hour and age, and Late. A Spec that is not reviewed has a line under it.
   Why (*inferred*): there is no lists page to hold them, and the head has no room for the price as well.
   <!-- 2027-01-02: signed off with the fifth tab, issue #125. -->
 - **A phone row in a quadrant is large: a 17 px name, the move in a square badge, and a 30-day chart across the full screen width with the last 7 days in colour.**
