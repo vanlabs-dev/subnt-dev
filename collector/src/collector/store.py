@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections.abc import Iterator
 from contextlib import closing
 from importlib.resources import files
 from pathlib import Path
@@ -175,6 +176,49 @@ def save_signals(db: sqlite3.Connection, taken: Pass) -> None:
             for fired in s.signals
         ],
     )
+
+
+def signals_since(db: sqlite3.Connection, block: int, since_ms: int) -> dict[Identity, set[str]]:
+    """The names of what fired for each subnet in any pass from a time on, up to a block."""
+    found: dict[Identity, set[str]] = {}
+    for netuid, registered_at, name in db.execute(
+        "SELECT DISTINCT netuid, registered_at, name FROM signal"
+        " WHERE block IN (SELECT block FROM pass WHERE time_ms >= ? AND block <= ?)",
+        (since_ms, block),
+    ):
+        found.setdefault((netuid, registered_at), set()).add(name)
+    return found
+
+
+def signal_states(
+    db: sqlite3.Connection,
+    block: int,
+    identity: Identity,
+    name: str,
+    reads: tuple[str, ...],
+    known_blank: str,
+) -> Iterator[tuple[int, bool]]:
+    """The time of each live pass up to a block, newest first, and whether a signal was on.
+
+    Left out is a pass where the signal is not known: it is not on, and a figure it `reads` is
+    blank for another reason than `known_blank`.
+    """
+    marks = ", ".join("?" * len(reads))
+    # CROSS JOIN makes SQLite go by the key of subnet_pass, which has the blocks in order.
+    found = db.execute(
+        "SELECT p.time_ms, fired.block IS NOT NULL AS is_on"
+        " FROM subnet_pass s CROSS JOIN pass p USING (block)"
+        " LEFT JOIN signal fired ON fired.netuid = s.netuid"
+        " AND fired.registered_at = s.registered_at AND fired.name = ? AND fired.block = s.block"
+        " WHERE s.netuid = ? AND s.registered_at = ? AND s.block <= ? AND p.origin = 'live'"
+        " AND (fired.block IS NOT NULL OR ? = ("
+        "  SELECT count(*) FROM figure f WHERE f.netuid = s.netuid"
+        "  AND f.registered_at = s.registered_at AND f.block = s.block"
+        f"  AND f.figure IN ({marks}) AND (f.value IS NOT NULL OR f.reason = ?)))"
+        " ORDER BY s.block DESC",
+        (name, *identity, block, len(reads), *reads, known_blank),
+    )
+    return ((time_ms, bool(is_on)) for time_ms, is_on in found)
 
 
 def save_listed_moves(

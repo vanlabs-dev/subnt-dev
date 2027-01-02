@@ -10,9 +10,10 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from collector import changes, store
+from collector import changes, signals, store
 from collector.changes import Change
 from collector.model import BLOCKS_PER_DAY, DAY_MS, RAO, Identity, Pass, Subnet
+from collector.signal_times import SignalTimes
 from collector.windows import REACH_MS
 
 PRICE_MOVE = 5
@@ -22,6 +23,9 @@ PRICE_FROM_DAYS = 14
 
 # In percent of the Pool, for each side on its own.
 LENDING_MOVE = 5
+
+# These signals never list a subnet.
+UNLISTED = ("flow_turning", "shorts_at_cap", "held_by_longs")
 
 FLOOR_TAO = 1000
 # A Usual move under this counts as this in the multiple, in percent.
@@ -44,6 +48,11 @@ RULES: dict[str, Rule] = {
         " It compares with the live pass of about 24 hours ago.",
         is_first=True,
     ),
+    "red_signal": Rule(
+        "A Red signal started in the last 24 hours, and was off for the 24 hours before."
+        " Shorts at the cap and Held up by longs do not count.",
+        is_first=True,
+    ),
     "price": Rule(
         f"The price moved {PRICE_MOVE}% or more in 24 hours, up or down, and at least"
         f" {PRICE_USUALS} times the Usual move. The subnet is {PRICE_FROM_DAYS} days old or more."
@@ -52,7 +61,17 @@ RULES: dict[str, Rule] = {
         f"Openings less closings over 24 hours are {LENDING_MOVE}% of the Pool or more, up or down."
         " Shorts and Buying longs each count on their own."
     ),
+    "turning_point": Rule(
+        "Turning up, Turning down or Gate opening started in the last 24 hours, and was off for"
+        " the 24 hours before."
+    ),
     "registration": Rule("The subnet is new: the live pass of about 24 hours ago did not have it."),
+    "red_cleared": Rule(
+        "A Red signal ended in the last 24 hours, and was on for the 24 hours before."
+        " Shorts at the cap and Held up by longs do not count. Nor does the end of Owner sold"
+        f" after its {signals.OWNER_SOLD_DAYS} days, or of Gate fell below {signals.GATE_FLOOR}"
+        " when its comparison moves on."
+    ),
 }
 FLOOR = (
     f"A subnet is left out when its Pool is under {FLOOR_TAO:,} TAO"
@@ -63,7 +82,7 @@ HOLD = (
     " asks for, or turns direction."
 )
 ORDER = (
-    "Subnets with an owner change come first, then all others."
+    "Subnets with an owner change or a new Red signal come first, then all others."
     " In both groups the largest move comes first, up or down, measured in Usual moves."
     f" A Usual move under {USUAL_MINIMUM}% counts as {USUAL_MINIMUM}%."
     " A subnet with no Usual move comes last in its group."
@@ -104,7 +123,7 @@ class Entry:
         return 1 if any(RULES[reason.kind].is_first for reason in self.reasons) else 2
 
 
-def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
+def read(db: sqlite3.Connection, taken: Pass, times: SignalTimes) -> list[Entry]:
     """Changed at a live pass that is stored, in order. It stores the moves for the next pass."""
     held = store.held_moves(db, taken, DAY_MS)
     day_ago = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
@@ -123,7 +142,15 @@ def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
         ]
         listed_moves += [(subnet.identity, move.name, move.size > 0) for move in moves]
         new = _registration(subnet, by_owner, registered)
-        reasons = [*_owner(subnet, by_owner), *(move.reason for move in moves), *new]
+        by_its_owner = _owner(subnet, by_owner)
+        # A sale can be an owner change and a new Red signal at once. It shows once.
+        said = {reason.label for reason in by_its_owner}
+        fired = [
+            reason
+            for reason in _signals(subnet, times)
+            if reason.kind != "red_signal" or reason.label not in said
+        ]
+        reasons = [*by_its_owner, *fired, *(move.reason for move in moves), *new]
         if reasons:
             reasons.sort(key=lambda reason: [*RULES].index(reason.kind))
             below = not new and _is_below_floor(subnet, pools.get(subnet.identity))
@@ -172,6 +199,21 @@ def _lending(subnet: Subnet) -> list[Move]:
             reason = Reason("lending", label, f"{abs(net):.1f}% of the Pool in 24h")
             moves.append(Move(name, net, LENDING_MOVE, LENDING_MOVE / 2, reason))
     return moves
+
+
+def _signals(subnet: Subnet, times: SignalTimes) -> list[Reason]:
+    """The signals that are new, and the Red signals that cleared."""
+    new, cleared = (found.get(subnet.identity, {}) for found in (times.new, times.cleared))
+    kinds = {"red": "red_signal", "turning": "turning_point"}
+    return [
+        Reason(kinds[signal.kind], signal.label, signal.detail, new[signal.name])
+        for signal in subnet.signals
+        if signal.name in new and signal.name not in UNLISTED
+    ] + [
+        Reason("red_cleared", f"{rule.label} cleared", since_ms=cleared[name])
+        for name, rule in signals.RULES.items()
+        if name in cleared and name not in UNLISTED
+    ]
 
 
 def _is_listed(move: Move, held_up: bool | None) -> bool:

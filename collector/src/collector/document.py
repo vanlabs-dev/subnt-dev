@@ -25,6 +25,7 @@ from collector.model import (
     Subnet,
     with_estimate,
 )
+from collector.signal_times import SignalTimes
 from collector.windows import History
 
 VERSION = 1
@@ -42,6 +43,7 @@ def build(
     registered: dict[int, int],
     log: ChangeList,
     listed: list[Entry],
+    times: SignalTimes,
     logos: dict[Identity, str],
     checked_ms: int | None,
 ) -> dict[str, Any]:
@@ -76,6 +78,7 @@ def build(
         "changes_since": _stamp(log.since_ms),
         "parameter_changes": [_parameter(change) for change in log.parameters],
         "last_parameter_change": log.last_parameter and _parameter(log.last_parameter),
+        "compared_with": _stamp(times.compared_with_ms),
         "changed": [_entry(entry) for entry in listed],
         "changed_rules": {
             "reasons": [{"kind": kind, "rule": rule.words} for kind, rule in changed.RULES.items()],
@@ -94,8 +97,8 @@ def build(
                     {name: f for name, f in subnet.figures.items() if name not in FLAGS}
                 ),
                 "flags": _figures({name: subnet.figures[name] for name in FLAGS}),
-                "turning_points": _signals(subnet, "turning"),
-                "red_signals": _signals(subnet, "red"),
+                "turning_points": _signals(subnet, "turning", times),
+                "red_signals": _signals(subnet, "red", times),
                 "changes": [asdict(one) for one in log.subnets.get(subnet.identity, [])],
                 "series": {
                     step: {name: _series(history, step, name, subnet) for name in CHARTED}
@@ -175,9 +178,16 @@ def _entry(entry: Entry) -> dict[str, Any]:
     }
 
 
-def _signals(subnet: Subnet, kind: SignalKind) -> list[dict[str, Any]]:
+def _signals(subnet: Subnet, kind: SignalKind, times: SignalTimes) -> list[dict[str, Any]]:
+    since = times.since[subnet.identity]
     return [
-        {"name": s.name, "label": s.label, "rule": s.rule, "detail": s.detail}
+        {
+            "name": s.name,
+            "label": s.label,
+            "rule": s.rule,
+            "detail": s.detail,
+            "since": _stamp(since[s.name]),
+        }
         for s in subnet.signals
         if s.kind == kind
     ]

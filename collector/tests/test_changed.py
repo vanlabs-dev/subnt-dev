@@ -485,6 +485,11 @@ def test_the_rules_are_published_with_their_thresholds(made_up):
                 " or lost its auto-lock. It compares with the live pass of about 24 hours ago.",
             },
             {
+                "kind": "red_signal",
+                "rule": "A Red signal started in the last 24 hours, and was off for the 24 hours"
+                " before. Shorts at the cap and Held up by longs do not count.",
+            },
+            {
                 "kind": "price",
                 "rule": "The price moved 5% or more in 24 hours, up or down, and at least 3 times"
                 " the Usual move. The subnet is 14 days old or more.",
@@ -495,17 +500,29 @@ def test_the_rules_are_published_with_their_thresholds(made_up):
                 " down. Shorts and Buying longs each count on their own.",
             },
             {
+                "kind": "turning_point",
+                "rule": "Turning up, Turning down or Gate opening started in the last 24 hours,"
+                " and was off for the 24 hours before.",
+            },
+            {
                 "kind": "registration",
                 "rule": "The subnet is new: the live pass of about 24 hours ago did not have it.",
+            },
+            {
+                "kind": "red_cleared",
+                "rule": "A Red signal ended in the last 24 hours, and was on for the 24 hours"
+                " before. Shorts at the cap and Held up by longs do not count. Nor does the end"
+                " of Owner sold after its 7 days, or of Gate fell below 0.9 when its comparison"
+                " moves on.",
             },
         ],
         "floor": "A subnet is left out when its Pool is under 1,000 TAO and was under it 24 hours"
         " ago too. A new subnet is never left out.",
         "hold": "A price or lending change stays listed until it falls below half of the size"
         " its rule asks for, or turns direction.",
-        "order": "Subnets with an owner change come first, then all others. In both groups the"
-        " largest move comes first, up or down, measured in Usual moves. A Usual move under 1%"
-        " counts as 1%. A subnet with no Usual move comes last in its group.",
+        "order": "Subnets with an owner change or a new Red signal come first, then all others. In"
+        " both groups the largest move comes first, up or down, measured in Usual moves. A Usual"
+        " move under 1% counts as 1%. A subnet with no Usual move comes last in its group.",
     }
 
 
