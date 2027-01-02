@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { changedIn, dayChange, dayLine, FIRST_ROWS, keyOf, KINDS, starredIn, type Row } from './changed.ts'
+import { ShareChanged } from './ChangedPost.tsx'
 import { DayChart } from './DayChart.tsx'
 import { FigureValue } from './FigureValue.tsx'
 import { signed, utcMinute } from './format.ts'
@@ -22,8 +23,8 @@ import './Changed.css'
 const NONE: Subnet[] = []
 const CHANGE = { name: 'change_24h', format: signed } as const
 
-/** Search and Changed, in the panel. Matches take the place of the list. `action` goes beside search. */
-export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { pass: Pass; axis: UpAxis; action?: ReactNode }) {
+/** Search and Changed, in the panel. Matches take the place of the list. */
+export function Changed({ pass, axis, onPoint, onLeave }: Pointing & { pass: Pass; axis: UpAxis }) {
   const search = useSearch(pass.subnets ?? NONE)
   const [isOpen, setIsOpen] = useState(false)
   const { network_news: news = [] } = pass
@@ -65,7 +66,7 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
           <Link className="quiet" href={viewUrl('all')}>
             All subnets
           </Link>
-          {action}
+          {lead && pass.compared_with && <ShareChanged pass={pass} rows={rows} lead={lead} />}
         </div>
         {!wanted && (news.length > 0 || starred) && (
           <div className="first-lines">

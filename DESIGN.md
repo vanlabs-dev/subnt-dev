@@ -2,7 +2,7 @@
 
 Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks and breadth card; its posts are not yet. The phone rules marked #125 describe branch `prototype/phone-first-look` (`/?variant=C`). The five pages and the head are built.
+The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks and breadth card and its posts on a wide screen; the phone's post of Changed is not yet. The phone rules marked #125 describe branch `prototype/phone-first-look` (`/?variant=C`). The five pages and the head are built.
 
 ## How design is decided
 
@@ -159,13 +159,16 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 - **One subnet, or all changed subnets on one scale with a name at each line's end.** On one subnet, numbered marks on the line match short notes under it.
   Why: the owner called the first "very good screenshot material" and likes that "all the lines are showing".
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **The picked subnet or all of them is chosen under the frame, never in it.** In the post of all, the picked line stays in front. A mark sits only where a signal is known to have started, and a reason with no known start has a note without a number. A mark is amber for a Red signal, else white. The frame is smaller only when the window is. Up to 30 subnets get a name, and past that the post says how many lines have none.
+  Why (*inferred*): a guessed place on the line would be a wrong fact in a public image.
+  <!-- issue #154. -->
 - **Text in a post is about 16 px or more.** A day with many subnets may go smaller in the list of names.
   Why (*inferred*): a phone shows the image at about a third of its size.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 - **On the phone's Changed page, the post is upright and fills the screen: the count, the shared 24h chart, and every changed subnet with its move.** It never shows the starred line or a star. With no changed subnet, or no pass to compare with, the page has no Share.
   Why (*inferred*): the 1200 x 675 frame shrinks its text to about 5 px on a phone, and a post must not show a viewer's Watchlist.
   <!-- 2027-01-02: "yes to all three recommendations", issue #134. -->
-- **The Subnet view's post takes this look and keeps the picked period, 7d or 90d. The desktop has no post of the whole map.**
+- **The Subnet view's post takes this look and keeps the picked period, 7d or 90d. The desktop has no post of the whole map.** On a phone it is upright, with the same text sizes.
   Why (*inferred*): most subnets have no change in 24 hours, and the map already fills the desktop window.
   <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
 

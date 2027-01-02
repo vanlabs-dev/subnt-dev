@@ -141,7 +141,10 @@ test('with no figure there is no card, so no false split', async () => {
 
 test('a post of the map has no card', async () => {
   HTMLDialogElement.prototype.showModal ??= () => {}
-  await open(passJson)
+  // Only a phone has one, of a quadrant.
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+  await open(passJson, '/?quadrant=Weak')
   fireEvent.click(screen.getByRole('button', { name: 'Share' }))
-  expect(document.querySelectorAll('.breadth')).toHaveLength(1)
+  expect(document.querySelectorAll('.post .map')).toHaveLength(1)
+  expect(document.querySelectorAll('.breadth')).toHaveLength(0)
 })
