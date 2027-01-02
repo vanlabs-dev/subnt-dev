@@ -1,6 +1,6 @@
 .band {
   display: flex;
-  height: 64px;
+  height: 56px;
   background: var(--page);
   border-bottom: 1px solid var(--edge);
   overflow-x: auto;
@@ -8,7 +8,6 @@
   white-space: nowrap;
 }
 
-.band h1,
 .band p {
   margin: 0;
 }
@@ -20,35 +19,16 @@
   border-right: 1px solid var(--rule);
 }
 
-/* The words of a setting can be long. */
-@media (min-width: 1600px) {
-  .band .from-1600 {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .band .from-1600 p {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
 .band .cell:last-child {
   border-right: 0;
 }
 
-.band h1,
 .band .value {
   min-height: 24px;
   font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 24px;
-}
-
-.band h1 {
-  font-weight: 600;
 }
 
 .band small {
@@ -78,35 +58,4 @@
   background: var(--ink);
   color: var(--page);
   font-weight: 600;
-}
-
-/* The band must fit on desktop. Up to 1024 px it scrolls sideways instead. */
-@media (max-width: 1024px) {
-  .band {
-    height: 56px;
-  }
-}
-
-@media (min-width: 1025px) and (max-width: 1599px) {
-  .band .cell {
-    padding: 0 8px;
-  }
-}
-
-@media (min-width: 1025px) and (max-width: 1279px) {
-  .band .from-1280 {
-    display: none;
-  }
-}
-
-@media (min-width: 1025px) and (max-width: 1599px) {
-  .band .from-1600 {
-    display: none;
-  }
-}
-
-@media (min-width: 1025px) and (max-width: 1439px) {
-  .band .from-1440 {
-    display: none;
-  }
 }

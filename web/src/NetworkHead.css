@@ -1,0 +1,115 @@
+.network-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--edge);
+  white-space: nowrap;
+}
+
+.network-head h1,
+.network-head p {
+  margin: 0;
+}
+
+.network-head h1 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 24px;
+}
+
+.network-head .age {
+  display: flex;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.main-figures {
+  display: flex;
+  gap: 16px;
+}
+
+.network-head .cell {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.network-head .label {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.network-head .value {
+  font-weight: 500;
+}
+
+.network-head .status {
+  margin-left: 4px;
+  color: var(--ink);
+}
+
+.network-head small {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.network-head > .late {
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.network-head .menu-button {
+  margin-left: auto;
+}
+
+/* In the panel, its first row is the name and the pass. */
+.panel .network-head .age {
+  flex: 1;
+  min-width: calc(100% - 110px);
+}
+
+.network-head .menu {
+  width: 426px;
+}
+
+.network-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+}
+
+.network-groups .wide {
+  grid-column: 1 / -1;
+}
+
+.network-groups h2 {
+  margin: 0 0 4px;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.network-groups .cell {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--rule);
+  white-space: normal;
+}
+
+.network-groups .value {
+  margin-left: auto;
+  text-align: right;
+}
+
+.network-head .cross-check {
+  padding: 12px 0 0;
+}

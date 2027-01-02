@@ -65,15 +65,18 @@ test('lists every subnet of the pass with its figures', async () => {
   expect(screen.getByText(/9,787,326/)).toBeTruthy()
 })
 
-const cell = (label: string) => screen.findByRole('group', { name: label })
+/** What the Network button opens: every network figure, also those at the head of the panel. jsdom cannot open it, so it
+ * is hidden here. screens/panel.screen.ts opens it. */
+const network = async () => within(await screen.findByLabelText('Network'))
+const cell = async (label: string) => (await network()).getByRole('group', { name: label, hidden: true })
+const head = async () => within(await screen.findByRole('banner', { name: 'Network figures' }))
 
-test('the band shows the pass and the network figures', async () => {
+test('the Network button opens every network figure, and the main ones head the panel', async () => {
   at('2026-12-23T19:11:30Z')
   serve(passJson)
   render(<App />)
 
   expect((await cell('Spec')).textContent).toBe('Spec602 reviewed')
-  expect(screen.getByRole('banner', { name: 'Network figures' })).toBeTruthy()
   expect((await cell('TAO price')).textContent).toBe('TAO price$167.14')
   expect((await cell('Median 7d change')).textContent).toBe('Median 7d change−2.3%')
   expect((await cell('Gates')).textContent).toBe('Gatesprice on flow off ')
@@ -82,17 +85,42 @@ test('the band shows the pass and the network figures', async () => {
   expect((await cell('Lending term')).textContent).toBe('Lending term365 days')
   expect((await cell('Long rate')).textContent).toBe('Long rate18% a year')
   expect((await cell('Subnets')).textContent).toBe('Subnets142 of 160')
-  expect(screen.getByText('2026-12-23 18:59 UTC')).toBeTruthy()
-  expect(screen.getByText('12 min ago')).toBeTruthy()
+  expect((await cell('Block')).textContent).toBe('Block9,787,326')
+  const last = passJson.last_parameter_change
+  expect((await cell('Last change')).textContent).toBe(`Last change: ${last.label}${last.new} was ${last.old}`)
+  expect((await network()).getByText(/^Cross-checked with TaoStats/).textContent).toBe('Cross-checked with TaoStats 2026-12-23 18:01 UTC')
+
+  const top = await head()
+  expect(top.getByText('2026-12-23 18:59 UTC')).toBeTruthy()
+  expect(top.getByText('12 min ago')).toBeTruthy()
+  const main = top.getAllByRole('group').filter((one) => !one.closest('[popover]'))
+  expect(main.map((one) => one.textContent)).toEqual(['TAO price$167.14', 'Median 7d change−2.3%'])
+})
+
+test.each(['/?view=all', '/sn/64'])('%s has the same head', async (path) => {
+  visit(path)
+  serve(passJson)
+  render(<App />)
+  expect((await head()).getByText('2026-12-23 18:59 UTC')).toBeTruthy()
+  expect((await cell('Long rate')).textContent).toBe('Long rate18% a year')
+})
+
+test('a doubt about a figure behind the Network button shows on the button', async () => {
+  const flow = { value: 0, status: 'stale', reason: 'The last pass is over an hour old.' }
+  serve({ ...passJson, network: { ...passJson.network, flow_gate_on: flow } })
+  render(<App />)
+  expect((await head()).getByRole('button', { name: 'Network stale' })).toBeTruthy()
+  expect((await cell('Gates')).title).toBe('Stale: The last pass is over an hour old.')
 })
 
 test.each([
   [12, 'Spec603 12 unreviewed'],
   [0, 'Spec603 not reviewed'],
-])('the band says that a spec is not reviewed, with %i figures in doubt', async (unreviewed, text) => {
+])('the head says that a spec is not reviewed, with %i figures in doubt', async (unreviewed, text) => {
   serve({ pass: { spec: 603, reviewed_spec: 602, unreviewed }, subnets: [] })
   render(<App />)
   expect((await cell('Spec')).textContent).toBe(text)
+  expect((await head()).getByText(text.replace('Spec', 'Spec '))).toBeTruthy()
 })
 
 test('an unreviewed figure shows its value, marked with the reason', async () => {
@@ -105,7 +133,7 @@ test('an unreviewed figure shows its value, marked with the reason', async () =>
   expect(screen.getAllByRole('button', { name: `Unreviewed: ${reason}` }).length).toBeGreaterThan(0)
 })
 
-test('a band cell with no figure stays, blank, and says why when it knows', async () => {
+test('a network cell with no figure stays, blank, and says why when it knows', async () => {
   const reason = 'The chain read failed.'
   serve({ network: { tao_usd: { value: null, status: 'blank', reason } }, subnets: [] })
   render(<App />)
@@ -118,7 +146,7 @@ test('a band cell with no figure stays, blank, and says why when it knows', asyn
   expect(screen.queryByText('Late')).toBeNull()
 })
 
-test('the band says that a lending switch is off, and when the two terms differ', async () => {
+test('the Network menu says that a lending switch is off, and when the two terms differ', async () => {
   const ok = (value: number) => ({ value, status: 'ok' })
   serve({ network: { short_cap: ok(20), shorts_on: ok(0), short_term: ok(7), long_term: ok(365) } })
   render(<App />)
@@ -128,7 +156,7 @@ test('the band says that a lending switch is off, and when the two terms differ'
   expect((await cell('Long cap')).textContent).toBe('Long cap')
 })
 
-test('a band figure that is not ok still shows, with its status word', async () => {
+test('a network figure that is not ok still shows, with its status word', async () => {
   const reason = 'The last pass is over an hour old.'
   serve({
     network: {
@@ -547,22 +575,16 @@ test('a pass with no time still draws its charts', async () => {
   expect(line.join()).not.toMatch('NaN')
 })
 
-test('the footer gives the time of the last Cross-check', async () => {
-  serve(passJson)
-  render(<App />)
-  expect((await screen.findByRole('contentinfo')).textContent).toBe('Cross-checked with TaoStats 2026-12-23 18:01 UTC')
-})
-
-test('the footer says when there was no Cross-check, and an older pass JSON has no footer', async () => {
+test('the Network menu says when there was no Cross-check, and an older pass JSON has no note', async () => {
   serve({ ...passJson, pass: { ...passJson.pass, cross_checked: null } })
   render(<App />)
-  expect((await screen.findByRole('contentinfo')).textContent).toBe('Not cross-checked with TaoStats yet')
+  expect((await network()).getByText('Not cross-checked with TaoStats yet')).toBeTruthy()
 
   cleanup()
   serve({ ...passJson, pass: { ...passJson.pass, cross_checked: undefined } })
   render(<App />)
-  await screen.findByRole('main')
-  expect(screen.queryByRole('contentinfo')).toBeNull()
+  await network()
+  expect(screen.queryByText(/cross-checked/i)).toBeNull()
 })
 
 test('a chain estimate has a mark that says so, and a value from TaoStats has none', async () => {

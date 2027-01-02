@@ -1,49 +1,82 @@
+/* The grounds of the map run under the panel to the edge of the window. The map itself is what the panel leaves free, so
+ * nothing on it is placed, flown to or named under the panel. */
 .screener {
+  --panel: 460px;
+  --gap: 16px;
+
   position: relative;
-  display: flex;
   flex: 1 1 0;
   min-height: 300px;
+  overflow: clip;
 }
 
 .market {
+  position: absolute;
+  inset: 0 0 0 calc(var(--panel) + 2 * var(--gap));
   display: flex;
-  flex: 1;
+}
+
+.market .map > svg {
+  overflow: visible;
+}
+
+/* From the top: the Network figures, search, then a list that scrolls. */
+.panel {
+  position: absolute;
+  z-index: 1;
+  top: var(--gap);
+  left: var(--gap);
+  display: flex;
   flex-direction: column;
-  min-width: 0;
+  width: var(--panel);
+  max-height: calc(100% - 2 * var(--gap));
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--page);
+  box-shadow: var(--cast);
 }
 
-.rail {
-  order: 1;
+/* As high as its list, up to the height of the window. */
+.panel .rail-body {
+  flex: 0 1 auto;
 }
 
-.strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--rule);
+/* The numbers are also in mapLayout.ts, as PICKER and CONTROLS. */
+.picker {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
-.strip .choice {
-  width: fit-content;
-}
-
-.strip .choice span {
+.picker .choice span {
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
+  position: absolute;
+  top: 118px;
+  right: 10px;
+}
+
+.key .menu-button {
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.key ul {
   margin: 0;
-  padding: 8px 16px;
-  border-top: 1px solid var(--edge);
-  color: var(--faint);
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  padding: 0;
+  list-style: none;
+}
+
+.key li + li {
+  margin-top: 6px;
 }
 
 .key svg {
@@ -63,75 +96,52 @@
   stroke: var(--faint);
 }
 
-/* The lists are a sheet over the map. The map keeps the part above it, and does not shrink below half. */
+@media (min-width: 1025px) and (max-width: 1439px) {
+  .screener {
+    --panel: 400px;
+  }
+}
+
+/* The panel is below the map, and the page scrolls. The map leaves some of the panel in view, where a finger can scroll. */
 @media (max-width: 1024px) {
   .screener {
-    /* The handle, search and the tabs. */
-    --sheet-low: 122px;
-    --sheet-high: calc(100% - 8px);
+    --gap: 12px;
 
+    display: flex;
+    flex: none;
     flex-direction: column;
   }
 
-  .strip {
-    padding: 8px 12px;
-  }
-
-  .key {
-    padding: 6px 12px;
-  }
-
   .market {
+    position: relative;
+    inset: auto;
     flex: none;
-    height: 50%;
+    height: max(56dvh, 280px);
   }
 
-  .rail {
-    height: 50%;
-    min-height: var(--sheet-low);
-    max-height: var(--sheet-high);
+  .market .map > svg {
+    overflow: hidden;
   }
 
-  [data-snap='low'] .market {
-    height: calc(100% - var(--sheet-low));
+  .panel {
+    position: static;
+    order: 1;
+    width: auto;
+    max-height: none;
+    margin: var(--gap);
+    box-shadow: none;
   }
 
-  [data-snap='low'] .rail {
-    height: var(--sheet-low);
-  }
-
-  [data-snap='full'] .rail {
-    height: var(--sheet-high);
-  }
-}
-
-/* A narrow map needs the height more than these two notes. */
-@media (max-width: 599px) {
-  .key .note-size,
-  .key .note-arrow {
-    display: none;
+  .panel .rail-body {
+    flex: none;
+    overflow: visible;
   }
 }
 
-/* Search and the tabs share a row. */
-@media (min-width: 600px) and (max-width: 1024px) {
-  .screener {
-    --sheet-low: 70px;
-  }
-
-  .rail-head {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-  }
-}
-
-/* On a low window an open sheet covers the map, which would have no room above it. */
-@media (max-width: 1024px) and (max-height: 599px) {
-  .screener .market {
-    height: calc(100% - var(--sheet-low));
-  }
-
-  .key {
-    display: none;
+/* A narrow window has the map's buttons beside the picker. */
+@media (max-width: 389px) {
+  .picker {
+    left: 10px;
+    transform: none;
   }
 }

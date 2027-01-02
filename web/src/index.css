@@ -12,10 +12,14 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* The whole page grows on a large window (useScale.ts). A viewport unit grows with it, so it is divided again. */
 #root {
+  --window: calc(100dvh / var(--scale, 1));
+
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: var(--window);
+  zoom: var(--scale, 1);
 }
 
 .quiet {

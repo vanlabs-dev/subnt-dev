@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import { Changes, ParameterChanges } from './Changes.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS } from './columns.ts'
-import { CrossCheck } from './CrossCheck.tsx'
 import { redSignals } from './flags.ts'
 import { utcMinute } from './format.ts'
 import { Item, type Pointing } from './Item.tsx'
@@ -32,10 +31,10 @@ const mostFirst = (subnets: Subnet[], signalsOf: (subnet: Subnet) => Signal[]) =
     .sort((a, b) => signalsOf(b).length - signalsOf(a).length || pool(b) - pool(a))
 }
 
-type Props = Pointing & { pass: Pass; axis: UpAxis; onUse?: () => void; focusSearch?: boolean }
+type Props = Pointing & { pass: Pass; axis: UpAxis; focusSearch?: boolean; action?: ReactNode }
 
-/** The lists beside the map: search, or one of the tabs. `onUse` tells that the viewer asked for a list. */
-export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props) {
+/** Search and the lists, in the panel or on a page of a phone. `action` goes beside search. */
+export function Rail({ pass, axis, onPoint, onLeave, focusSearch, action }: Props) {
   const { subnets = NONE, changes_since: since, parameter_changes: settings = [], last_parameter_change: last } = pass
   const query = new URLSearchParams(location.search)
   const [tab, setTab] = useState(() => TABS.find((name) => name === query.get('list')) ?? FIRST)
@@ -59,7 +58,6 @@ export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props
   const find = (next: string) => {
     setQuery('find', next || undefined)
     setText(next)
-    onUse?.()
   }
   const pickTab = (next: Tab) => {
     setQuery('list', next === FIRST ? undefined : next)
@@ -106,6 +104,7 @@ export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props
           <Link className="quiet" href={viewUrl('all')}>
             All subnets
           </Link>
+          {action}
         </form>
         <Choice
           name="list"
@@ -156,7 +155,6 @@ export function Rail({ pass, axis, onPoint, onLeave, onUse, focusSearch }: Props
         ) : (
           <p>Your Watchlist is empty. Star a subnet to keep it here. The list stays in this browser.</p>
         )}
-        <CrossCheck pass={pass} />
       </div>
     </>
   )

@@ -2,7 +2,7 @@
 
 Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners and shadows are built; its layout, map marks and posts are not yet. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
+The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, without the breadth card; its map marks and posts are not yet. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
 
 ## How design is decided
 
@@ -69,7 +69,7 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 
 ## Responsive layout
 
-- **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width.
+- **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width. Above a phone, All subnets and the Subnet view have the same head at their top.
   Why: the owner picked Map floor, then "go with no bar". *Inferred*: the old band dropped figures on narrow screens.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 - **Search sits at the top of the panel, always visible. Matches replace the panel's list as the viewer types, and clearing the text brings the changed subnets back.**
@@ -87,7 +87,7 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **The page is drawn for about 1680 x 1000. A larger window shows the same page, scaled up as one, to at most 2.4 times. A smaller one is never scaled down.**
   Why: the pages looked "quite different on my 4k screen compared to my smaller laptop screen".
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
-- **The up-axis picker floats at the top centre of the map.** Quadrant names keep clear of it.
+- **The up-axis picker floats at the top centre of the map.** Quadrant names keep clear of it. The map's key is behind a Key button, under the zoom buttons.
   Why (*inferred*): its own strip took height from a map that now fills the window.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 
@@ -110,9 +110,9 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 
 Rules from the phone prototype (issue #30). Eight variants are kept on branch `prototype/phone-variants`; the owner picked G on a real phone.
 
-- **A phone is a coarse pointer at 600 px wide or less, read with `matchMedia`, never the user agent.** A phone in landscape is wider and keeps the sheet layout.
+- **A phone is a coarse pointer at 600 px wide or less, read with `matchMedia`, never the user agent.** A phone in landscape is wider and keeps the map, with the panel below it.
   Why (*inferred*): width plus pointer was the assumption the owner did not overrule; no landscape layout was asked for.
-  <!-- 2026-12-23: owner approved closing with variant G; landscape kept on the sheet layout as the default. -->
+  <!-- 2026-12-23: owner approved closing with variant G; landscape kept on the wide layout as the default. -->
 - **No market map on a phone home screen.** The map stays on wider screens and in the post view.
   Why: on a phone the owner was "unable to see whats going on simply because of the small screen and it being crammed in there".
   <!-- 2026-12-23: rejected map first, tab bar and list first, all led by the map. -->

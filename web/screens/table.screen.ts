@@ -1,4 +1,4 @@
-// The All subnets table and the Network figures, as a mouse gets them at any width.
+// The All subnets table, as a mouse gets them at any width.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { open } from './open.ts'
@@ -70,27 +70,6 @@ test('a note in the first row of the table is not cut off', async ({ page }) => 
     return corners.filter(([x, y]) => !note.contains(document.elementFromPoint(x, y))).length
   })
   expect(covered).toBe(0)
-})
-
-test('the band fits on desktop and scrolls sideways on the sheet layout', async ({ page }) => {
-  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
-  // Marks make the band wider, and so do an unreviewed spec and two different terms.
-  for (const name in pass.network) pass.network[name].status = 'unreviewed'
-  Object.assign(pass.pass, { spec: 603, unreviewed: 72 })
-  pass.network.short_term.value = 7
-  await open(page, '/', 'pass.json', pass)
-  await page.clock.setFixedTime('2026-12-24T12:00:00Z')
-  await page.reload()
-  await page.getByText('Late', { exact: true }).waitFor()
-  const band = page.getByRole('banner')
-  const hidden = () => band.evaluate((element) => element.scrollWidth - element.clientWidth)
-  for (const width of [1025, 1280, 1440, 1600]) {
-    await page.setViewportSize({ width, height: 800 })
-    expect(await hidden(), `${width} px`).toBe(0)
-  }
-  await page.setViewportSize({ width: 390, height: 800 })
-  expect(await hidden()).toBeGreaterThan(0)
-  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
 })
 
 test('a picked filter starts at its first row', async ({ page }) => {

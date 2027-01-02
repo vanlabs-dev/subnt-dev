@@ -5,7 +5,8 @@ import { signed } from './format.ts'
 import { quadrantOf, type Placed, type Quadrant } from './market.ts'
 import type { Subnet } from './pass.ts'
 
-export type Size = { width: number; height: number }
+/** `margin` is what the cloud leaves free above and below it at zoom 1, for its names and the up-axis picker. */
+export type Size = { width: number; height: number; margin: number }
 
 /** `x` and `y` move the cloud's centre from the map's centre, in halves of the frame, so a resize keeps them. */
 export type View = { zoom: number; x: number; y: number }
@@ -57,16 +58,22 @@ const labelWidth = (text: string) =>
     return sum + (/[MWmw@%—]/.test(letter) ? WIDE : /[A-Z]/.test(letter) ? CAPITAL : TEXT)
   }, 4)
 
-/** The zoom buttons in the top right corner. No text goes under them. */
-export const CONTROLS = { width: 34, height: 100, inset: 10 }
+/** The zoom buttons in the top right corner, with the key under them. No text goes under them. */
+export const CONTROLS = { width: 34, height: 140, inset: 10 }
+
+/** The up-axis picker at the top centre. No text goes under it, and the names of the quadrants stay below its line. */
+const PICKER = { width: 310, height: 46 }
+
+/** `Size.margin` for a map with the picker, and for a post, which has none. */
+export const MARGIN = { map: 84, post: 64 }
 
 const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), Math.max(low, high))
 const spread = (n: number, by: number) => Math.sign(n) * Math.log1p(Math.abs(n) / by)
 
 /** Half of the frame that holds the cloud at zoom 1. A low map gives up the room for its names. */
-function frame({ width, height }: Size) {
+function frame({ width, height, margin }: Size) {
   const narrow = width <= NARROW
-  return { halfWidth: width / 2 - (narrow ? 64 : 84), halfHeight: Math.max(height / 2 - 64, height / 4) }
+  return { halfWidth: width / 2 - (narrow ? 64 : 84), halfHeight: Math.max(height / 2 - margin, height / 4) }
 }
 
 /** Keeps the map's centre over the cloud, so that the viewer cannot lose it. */
@@ -176,7 +183,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     w: CONTROLS.width,
     h: CONTROLS.height,
   }
-  if (!post) claimed.push(controls)
+  if (!post) claimed.push(controls, { x: width / 2 - PICKER.width / 2, y: 0, w: PICKER.width, h: PICKER.height })
 
   const counts: Partial<Record<Quadrant, number>> = {}
   for (const mark of placed) counts[quadrantOf(mark)] = (counts[quadrantOf(mark)] ?? 0) + 1
@@ -187,7 +194,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     const max = (right && !low && !post ? controls.x : width) - 12
     const x = right ? clamp(atX(1), 12 + w, max) : clamp(atX(-1), 12, max - w)
     // Above or below the cloud. Zoomed in, that is outside the map, so the name stops at its edge.
-    const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, 24, height - 80)
+    const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, post ? 24 : PICKER.height + 20, height - 80)
     const box = { x: right ? x - w : x, y: y - 20, w, h: 26 }
     if (isOneQuadrant || box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
     claimed.push(box)
