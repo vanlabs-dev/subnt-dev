@@ -12,9 +12,16 @@ beforeEach(() =>
   }),
 )
 afterEach(() => {
+  star()
   cleanup()
   vi.unstubAllGlobals()
 })
+
+/** Stars these subnets and no other, as another tab does. */
+function star(...netuids: number[]) {
+  localStorage.setItem('watchlist', JSON.stringify(netuids.map((netuid) => ({ netuid }))))
+  act(() => void dispatchEvent(new StorageEvent('storage', { key: 'watchlist' })))
+}
 
 async function open(body: unknown = passJson, path = '/') {
   cleanup()
@@ -26,7 +33,7 @@ async function open(body: unknown = passJson, path = '/') {
 }
 
 const panel = () => within(screen.getByRole('complementary', { name: 'Changed' }))
-const rows = () => panel().queryAllByRole('listitem').filter((row) => !row.closest('[popover]'))
+const rows = () => panel().queryAllByRole('listitem').filter((row) => !row.closest('[popover], section'))
 const names = () => rows().map((row) => within(row).getByRole('link').textContent)
 const heading = () => panel().getByRole('heading', { level: 2 }).textContent
 const more = () => panel().getByRole('button', { name: /^\d+ more$/ })
@@ -252,7 +259,7 @@ test.each([
   expect(rows()).toHaveLength(count)
   expect(Boolean(lead())).toBe(count > 0)
   expect(panel().queryAllByRole('img', { name: /^Price change/ })).toHaveLength(count)
-  expect(panel().queryByRole('button', { name: /more$/ })).toBeNull()
+  expect(panel().queryByRole('button', { name: /^\d+ more$/ })).toBeNull()
 })
 
 test('the older pass JSON opens, and can be searched', async () => {
@@ -296,4 +303,96 @@ test.each(['/?list=Watchlist', '/?list=Red+signals', '/?view=lists'])('%s opens 
   expect(names()).toEqual(FIRST)
   expect(panel().queryAllByRole('radio')).toEqual([])
   expect(panel().getAllByRole('link').filter((link) => !link.getAttribute('href')!.startsWith('/sn/')).map((link) => link.textContent)).toEqual(['All subnets'])
+})
+
+const news = (label: string, detail: string | null = null) => ({
+  kind: 'upgrade', label, detail, time: '2026-12-23T07:59:36Z', event: null,
+})
+const newsLine = () => panel().queryByRole('region', { name: 'Network news' })
+
+test('Network news is one line with the newest, which opens all of it, and is never in the count', async () => {
+  await open({ ...passJson, network_news: [news('Upgrade to spec 602'), news('Gate closed on 5 subnets', 'In the same pass as: Upgrade to spec 602')] })
+  const line = within(newsLine()!)
+  expect(line.getByRole('button').textContent).toBe('Upgrade to spec 6021 more')
+  // jsdom does not hide a closed menu.
+  const all = line.getByLabelText('All Network news').textContent
+  expect(all).toContain('2026-12-23 07:59 UTC')
+  expect(all).toContain('Gate closed on 5 subnets In the same pass as: Upgrade to spec 602')
+  expect(heading()).toBe('Changed 15')
+  find('chut')
+  expect(newsLine()).toBeNull()
+})
+
+test('one entry of Network news has its detail in the line', async () => {
+  await open({ ...passJson, network_news: [news('Short cap', '10% to 20%')] })
+  expect(within(newsLine()!).getByRole('button').textContent).toBe('Short cap 10% to 20%Details')
+})
+
+test.each([[[]], [undefined]])('with no Network news there is no line: %s', async (network_news) => {
+  await open({ ...passJson, network_news })
+  expect(newsLine()).toBeNull()
+  expect(heading()).toBe('Changed 15')
+})
+
+const group = () => panel().queryByRole('region', { name: 'Starred subnets' })
+const starredNames = () => within(group()!).queryAllByRole('listitem').map((row) => within(row).getByRole('link').textContent)
+const starredLine = () => within(group()!).getAllByRole('link')[0]
+
+test('starred subnets that changed are in a group, also below the floor, and the main list stays the same', async () => {
+  await open()
+  expect(group()).toBeNull()
+  const before = names()
+  // Horde, Unidroid below the floor, and Chutes, which did not change.
+  star(64, 131, 12)
+  expect(starredLine().textContent).toBe('2 of your 3 starred subnets changed')
+  // In the order of the pass.
+  expect(starredNames()).toEqual(['Horde', 'Unidroid'])
+  const [horde] = within(group()!).getAllByRole('listitem')
+  expect(horde.textContent).toBe('HordeOwner sold, Price down−54.1%')
+  expect(horde.querySelector('.red')!.textContent).toBe('Owner sold')
+  expect(heading()).toBe('Changed 15')
+  expect(names()).toEqual(before)
+  expect(lines()).toHaveLength(15)
+  const marked = rows().filter((row) => within(row).getByRole('button', { name: /^Watch / }).getAttribute('aria-pressed') === 'true')
+  expect(marked).toEqual([rows()[0]])
+  fireEvent.click(more())
+  expect(names()).toEqual([...FIRST, ...REST])
+  fireEvent.click(within(group()!).getByRole('link', { name: 'Unidroid' }))
+  expect(location.pathname).toBe('/sn/131')
+})
+
+test('with stars but no change, one line says so and opens All subnets with the Watchlist', async () => {
+  await open()
+  star(64, 3, 1, 2, 5)
+  expect(starredLine().textContent).toBe('None of your 5 starred subnets changed')
+  expect(starredNames()).toEqual([])
+  fireEvent.click(starredLine())
+  expect(location.search).toBe('?filter=watchlist&view=all')
+})
+
+test('a star updates the group at once', async () => {
+  await open()
+  fireEvent.click(within(rows()[1]).getByRole('button', { name: 'Watch MoirAI' }))
+  expect(starredLine().textContent).toBe('Your starred subnet changed')
+  expect(starredNames()).toEqual(['MoirAI'])
+  fireEvent.click(within(group()!).getByRole('button', { name: 'Watch MoirAI' }))
+  expect(group()).toBeNull()
+})
+
+test.each([
+  ['it has no Changed', { changed: undefined, compared_with: undefined }, 'Your 2 starred subnets cannot be compared'],
+  ['it has no pass to compare with', { changed: [], compared_with: null }, 'Your 2 starred subnets cannot be compared yet'],
+  ['it has none, but a price moved', { changed: [entry(64)], compared_with: null }, 'At least 1 of your 2 starred subnets changed'],
+])('the page does not claim that no starred subnet changed when %s', async (_, fields, line) => {
+  await open({ ...passJson, ...fields })
+  star(64, 3)
+  expect(starredLine().textContent).toBe(line)
+})
+
+test('one star has its own words', async () => {
+  await open()
+  star(64)
+  expect(starredLine().textContent).toBe('Your starred subnet did not change')
+  await open(olderJson)
+  expect(starredLine().textContent).toBe('Your starred subnet cannot be compared')
 })

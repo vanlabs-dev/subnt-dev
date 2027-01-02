@@ -1,3 +1,132 @@
+/* Network news and the viewer's own subnets, over the heading. */
+.first-lines {
+  margin-block: -4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.news {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.news span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.news u {
+  color: var(--faint);
+}
+
+.news:hover u {
+  color: var(--ink);
+}
+
+.news b,
+.all-news b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.all-news {
+  margin: 0;
+  padding: 0;
+  color: var(--mute);
+  list-style: none;
+}
+
+.all-news li + li {
+  margin-top: 10px;
+}
+
+.all-news small {
+  display: block;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.starred-line {
+  display: block;
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--mute);
+}
+
+.starred-line:hover {
+  color: var(--ink);
+}
+
+/* Three rows, and half of the next one to show that it scrolls. */
+.starred {
+  max-height: 98px;
+  margin: 0 -8px 4px;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.starred li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding-left: 8px;
+  border-radius: 6px;
+}
+
+.starred li:hover {
+  background: var(--raised);
+}
+
+.starred a {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole row opens the subnet, except its star and mark. */
+.starred a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.starred :is(.star, .status-mark) {
+  position: relative;
+  z-index: 1;
+}
+
+.starred .signals {
+  flex: 1;
+  min-width: 0;
+}
+
+.starred .figure {
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .changed-head {
   display: flex;
   align-items: baseline;
@@ -23,6 +152,12 @@
   color: var(--faint);
   font-size: 12px;
   line-height: 16px;
+}
+
+/* Closer than in other lists, so that more of them show. */
+.panel .items li {
+  gap: 2px 12px;
+  padding-block: 6px;
 }
 
 /* It stays above the list while that scrolls, so that a pick further down shows. */
@@ -96,6 +231,13 @@
 
   .picked ~ .items :is(a, button) {
     scroll-margin-top: 0;
+  }
+}
+
+/* The page scrolls instead. */
+@media (max-width: 1024px) {
+  .starred {
+    max-height: none;
   }
 }
 

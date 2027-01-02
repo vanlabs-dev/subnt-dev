@@ -1,15 +1,21 @@
+import { Fragment } from 'react'
 import { redSignals } from './flags.ts'
 import type { Reason, Subnet } from './pass.ts'
 import './Signals.css'
 
-/** Why a subnet is in Changed. A Red signal is amber, also when the reason is what its owner did. */
-export const Reasons = ({ subnet, reasons }: { subnet: Subnet; reasons: Reason[] }) => (
-  <div className="signals">
-    {reasons.map(({ label, detail }, i) => (
-      <p key={i}>
-        <span className={redSignals(subnet).some((signal) => signal.label === label) ? 'red' : 'turn'}>{label}</span>
-        {detail && ` ${detail}`}
-      </p>
-    ))}
-  </div>
-)
+type Props = { subnet: Subnet; reasons: Reason[]; isShort?: boolean }
+
+/** Why a subnet is in Changed. A Red signal is amber, also when the reason is what its owner did. In short, it is only
+ * the name of each reason, in one line. */
+export function Reasons({ subnet, reasons, isShort }: Props) {
+  const reds = redSignals(subnet).map(({ label }) => label)
+  return (
+    <div className="signals">
+      {reasons.map(({ label, detail }, i) => {
+        const name = <span className={reds.includes(label) ? 'red' : 'turn'}>{label}</span>
+        if (isShort) return <Fragment key={i}>{i > 0 && ', '}{name}</Fragment>
+        return <p key={i}>{name}{detail && ` ${detail}`}</p>
+      })}
+    </div>
+  )
+}

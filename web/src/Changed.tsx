@@ -1,18 +1,21 @@
 import { useState, type ReactNode } from 'react'
-import { changedIn, dayChange, dayLine, FIRST_ROWS, KINDS, type Row } from './changed.ts'
+import { changedIn, dayChange, dayLine, FIRST_ROWS, KINDS, starredIn, type Row } from './changed.ts'
 import { DayChart } from './DayChart.tsx'
 import { FigureValue } from './FigureValue.tsx'
-import { signed } from './format.ts'
-import { Item, type Pointing } from './Item.tsx'
+import { signed, utcMinute } from './format.ts'
+import { Item } from './Item.tsx'
 import { Link } from './Link.tsx'
 import { Menu } from './Menu.tsx'
 import type { UpAxis } from './market.ts'
-import type { ChangedRules, Pass, Subnet } from './pass.ts'
+import type { ChangedRules, News, Pass, Subnet } from './pass.ts'
 import { Reasons } from './Reasons.tsx'
 import { Search } from './Search.tsx'
 import { DaySpark } from './Spark.tsx'
 import { Star } from './Star.tsx'
+import { viewUrl } from './url.ts'
+import { usePointing, type Pointing } from './usePointing.ts'
 import { useSearch } from './useSearch.ts'
+import { useWatchlist } from './watchlist.ts'
 import './Changed.css'
 import './Rail.css'
 
@@ -24,7 +27,9 @@ const CHANGE = { name: 'change_24h', format: signed } as const
 export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { pass: Pass; axis: UpAxis; action?: ReactNode }) {
   const search = useSearch(pass.subnets ?? NONE)
   const [isOpen, setIsOpen] = useState(false)
+  const { network_news: news = [] } = pass
   const { rows, count, note } = changedIn(pass)
+  const starred = starredIn(pass, useWatchlist().watched(pass.subnets ?? NONE))
   const wanted = search.text.trim()
   const shown = isOpen ? rows : rows.slice(0, FIRST_ROWS)
 
@@ -57,6 +62,12 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
     <>
       <div className="rail-head">
         <Search {...search}>{action}</Search>
+        {!wanted && (news.length > 0 || starred) && (
+          <div className="first-lines">
+            {news.length > 0 && <NetworkNews news={news} />}
+            {starred && <Starred {...starred} onPoint={onPoint} onLeave={onLeave} />}
+          </div>
+        )}
         {!wanted && (
           <div className="changed-head">
             <h2>
@@ -84,6 +95,67 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
         )}
       </div>
     </>
+  )
+}
+
+/** One line with the newest entry. It opens all of them, in full. */
+const NetworkNews = ({ news }: { news: News[] }) => (
+  <section aria-label="Network news">
+    <Menu
+      label="All Network news"
+      className="news"
+      face={
+        <>
+          <span>
+            <NewsWords {...news[0]} />
+          </span>
+          <u>{news.length > 1 ? `${news.length - 1} more` : 'Details'}</u>
+        </>
+      }
+    >
+      <ul className="all-news">
+        {news.map((one, i) => (
+          <li key={i}>
+            <NewsWords {...one} />
+            <small>{utcMinute(one.time)}</small>
+          </li>
+        ))}
+      </ul>
+    </Menu>
+  </section>
+)
+
+const NewsWords = ({ label, detail }: News) => (
+  <>
+    <b>{label}</b>
+    {detail && ` ${detail}`}
+  </>
+)
+
+/** The viewer's own subnets that changed, under a line that opens the Watchlist. */
+const Starred = ({ line, rows, ...pointing }: Pointing & { line: string; rows: Row[] }) => (
+  <section aria-label="Starred subnets">
+    <Link className="starred-line" href={viewUrl('all', { filter: 'watchlist' })}>
+      {line}
+    </Link>
+    {rows.length > 0 && (
+      <ul className="starred">
+        {rows.map((row) => (
+          <StarredRow key={keyOf(row.subnet)} {...row} {...pointing} />
+        ))}
+      </ul>
+    )}
+  </section>
+)
+
+function StarredRow({ subnet, reasons, ...pointing }: Pointing & Row) {
+  return (
+    <li {...usePointing(subnet.netuid, pointing)}>
+      <Link href={`/sn/${subnet.netuid}`}>{subnet.name || `SN${subnet.netuid}`}</Link>
+      <Reasons subnet={subnet} reasons={reasons} isShort />
+      <FigureValue figure={subnet.figures?.change_24h} format={signed} />
+      <Star subnet={subnet} />
+    </li>
   )
 }
 
