@@ -20,7 +20,7 @@ async function swipe(page: Page, from: { x: number; y: number }, dx: number, dy:
   return () => touch('touchEnd', [])
 }
 const shift = (page: Page) => page.locator('.pane').evaluate((pane) => new DOMMatrix(getComputedStyle(pane).transform).e)
-const picked = (page: Page) => page.locator('.quadrants label:has(:checked)')
+const picked = (page: Page) => page.locator('.pages label:has(:checked)')
 const MIDDLE = { x: 200, y: 500 }
 
 test('Watchlist on a phone', async ({ page }) => {
@@ -30,12 +30,12 @@ test('Watchlist on a phone', async ({ page }) => {
   await expect(page.locator('.items li')).toHaveCount(2)
   await expect(page).toHaveScreenshot('phone-watchlist.png')
   await page.getByRole('link', { name: 'Back' }).tap()
-  await expect(page.locator('.quadrants')).toBeVisible()
+  await expect(page.locator('.pages')).toBeVisible()
 })
 
 test('search is one tap from the head, and takes the focus', async ({ page }) => {
   await open(page, '/', 'pass.json')
-  await page.getByRole('link', { name: 'Search' }).tap()
+  await page.getByRole('link', { name: 'Search', exact: true }).tap()
   const input = page.getByRole('searchbox')
   await expect(input).toBeFocused()
   await input.fill('chutes')
@@ -43,8 +43,60 @@ test('search is one tap from the head, and takes the focus', async ({ page }) =>
   await expect(page).toHaveURL('/sn/64')
 })
 
-test('a swipe turns to the next quadrant and follows the finger', async ({ page }) => {
+test('Changed with every row, Network news and the starred line', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('watchlist', '[{"netuid":12},{"netuid":131},{"netuid":64}]'))
   await open(page, '/', 'pass.json')
+  // The first 6 show with no scroll.
+  await expect(page.locator('.rows li').nth(5)).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: '9 more' }).tap()
+  await expect(page.locator('.rows li')).toHaveCount(15)
+  await expect(page).toHaveScreenshot('phone-changed.png', { fullPage: true })
+
+  // A swipe on the open menu is not one on the page.
+  await page.getByRole('button', { name: 'Upgrade to spec 602' }).tap()
+  const news = page.getByRole('group', { name: 'All Network news' })
+  await expect(news.getByText('In the same pass as: Upgrade to spec 602').first()).toBeVisible()
+  const { x, y, width, height } = (await news.boundingBox())!
+  await swipe(page, { x: x + width - 20, y: y + height / 2 }, -180, 0)
+  await expect(picked(page)).toHaveText('Changed 15')
+  await expect(news).toHaveScreenshot('phone-news.png')
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('link', { name: '2 of your 3 starred subnets changed' }).tap()
+  await expect(page).toHaveURL('/?filter=watchlist&view=all')
+  await expect(page.locator('.items li')).toHaveCount(3)
+})
+
+test('a quadrant on a phone', async ({ page }) => {
+  await open(page, '/?quadrant=Turning+up', 'pass.json')
+  await expect(page).toHaveScreenshot('phone-quadrant.png')
+})
+
+test('a swipe reaches every page, and stays at both ends', async ({ page }) => {
+  await open(page, '/', 'pass.json')
+  const pages = ['Changed 15', 'Turning up 30', 'Strong 11', 'Turning down 12', 'Weak 75']
+  for (const name of [...pages.slice(1), 'Weak 75']) {
+    await swipe(page, MIDDLE, -180, 0)
+    await expect(picked(page)).toHaveText(name)
+    await expect.poll(() => shift(page)).toBe(0)
+  }
+  for (const name of [...pages.toReversed().slice(1), 'Changed 15']) {
+    await swipe(page, MIDDLE, 180, 0)
+    await expect(picked(page)).toHaveText(name)
+    await expect.poll(() => shift(page)).toBe(0)
+  }
+})
+
+test('a tap on the switch reaches every page', async ({ page }) => {
+  await open(page, '/', 'pass.json')
+  for (const name of ['Strong 11', 'Weak 75', 'Turning down 12', 'Turning up 30', 'Changed 15']) {
+    await page.locator('.pages label', { hasText: name.replace(/ \d+$/, '') }).tap()
+    await expect(picked(page)).toHaveText(name)
+  }
+})
+
+test('a swipe turns to the next quadrant and follows the finger', async ({ page }) => {
+  await open(page, '/?quadrant=Turning+up', 'pass.json')
   await expect(picked(page)).toHaveText('Turning up 30')
   const lift = await swipe(page, MIDDLE, -80, 0, { lift: false })
   expect(await shift(page)).toBeCloseTo(-80, 0)
@@ -62,8 +114,8 @@ test('a swipe turns to the next quadrant and follows the finger', async ({ page 
   await expect(picked(page)).toHaveText('Turning up 30')
 })
 
-test('the first and last quadrant give way a little, and stay', async ({ page }) => {
-  for (const [path, dx, name] of [['/', 160, 'Turning up 30'], ['/?quadrant=Weak', -160, 'Weak 75']] as const) {
+test('the first and last page give way a little, and stay', async ({ page }) => {
+  for (const [path, dx, name] of [['/', 160, 'Changed 15'], ['/?quadrant=Weak', -160, 'Weak 75']] as const) {
     await open(page, path, 'pass.json')
     const lift = await swipe(page, MIDDLE, dx, 0, { lift: false })
     expect(await shift(page)).toBeCloseTo(dx / 4, 0)
@@ -90,7 +142,7 @@ test('a second finger, a turn back and a late flick', async ({ page }) => {
   await touch('touchEnd', [])
   await expect.poll(() => shift(page)).toBe(0)
 
-  await open(page, '/', 'pass.json')
+  await open(page, '/?quadrant=Turning+up', 'pass.json')
   await touch('touchStart', [350])
   await move(350, 110)
   await move(110, 220)
@@ -108,10 +160,14 @@ test('a second finger, a turn back and a late flick', async ({ page }) => {
   await expect(page).toHaveURL(/\/sn\//)
 })
 
-test('an empty quadrant can be swiped', async ({ page }) => {
+test('an empty page can be swiped', async ({ page }) => {
   await open(page, '/', 'pass-older.json')
-  await swipe(page, { x: 300, y: 700 }, -200, 0)
-  await expect(picked(page)).toHaveText('Strong 0')
+  await expect(page.getByText('This pass cannot be compared with the one from 24 hours ago.')).toBeVisible()
+  for (const name of ['Turning up 0', 'Strong 0']) {
+    await swipe(page, { x: 300, y: 700 }, -200, 0)
+    await expect(picked(page)).toHaveText(name)
+    await expect.poll(() => shift(page)).toBe(0)
+  }
 })
 
 test('the star opens the Watchlist after a search', async ({ page }) => {
@@ -146,17 +202,18 @@ test('a subnet slides in with no wider page', async ({ page }) => {
 
 test('a mostly vertical drag only scrolls, and the switch stays in view', async ({ page }) => {
   await open(page, '/', 'pass.json')
+  await page.getByRole('button', { name: '9 more' }).tap()
   await swipe(page, { x: 200, y: 700 }, -60, -400)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200)
-  await expect(picked(page)).toHaveText('Turning up 30')
+  await expect(picked(page)).toHaveText('Changed 15')
   expect(await shift(page)).toBe(0)
-  expect((await page.locator('.quadrants').boundingBox())!.y).toBeCloseTo(52, 0)
+  expect((await page.locator('.pages').boundingBox())!.y).toBeCloseTo(52, 0)
 
-  // The next quadrant starts from its first row, right under the switch.
+  // The next page starts from its top, right under the switch.
   await swipe(page, MIDDLE, -200, 0)
-  await expect(picked(page)).toHaveText('Strong 11')
-  const quadrants = (await page.locator('.quadrants').boundingBox())!
-  await expect.poll(async () => (await page.locator('.rows li').first().boundingBox())!.y).toBeCloseTo(quadrants.y + quadrants.height + 1, 0)
+  await expect(picked(page)).toHaveText('Turning up 30')
+  const pages = (await page.locator('.pages').boundingBox())!
+  await expect.poll(async () => (await page.locator('.pane').boundingBox())!.y).toBeCloseTo(pages.y + pages.height + 1, 0)
 })
 
 test('a row opens its subnet, and Back returns to the same place', async ({ page }) => {
@@ -170,6 +227,21 @@ test('a row opens its subnet, and Back returns to the same place', async ({ page
   expect(await page.evaluate(() => scrollY)).toBe(0)
   await page.getByRole('link', { name: 'Back' }).tap()
   await expect(picked(page)).toHaveText('Weak 75')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(before)
+})
+
+test('a row far down Changed opens the top of its subnet, and Back returns to it', async ({ page }) => {
+  await open(page, '/', 'pass.json')
+  await page.getByRole('button', { name: '9 more' }).tap()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const before = await page.evaluate(() => scrollY)
+  expect(before).toBeGreaterThan(300)
+  await page.getByRole('link', { name: 'Tidepool' }).tap()
+  await expect(page).toHaveURL('/sn/143')
+  await expect(page.locator('.subnet h2')).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await page.getByRole('link', { name: 'Back' }).tap()
+  await expect(page.locator('.rows li')).toHaveCount(15)
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(before)
 })
 
@@ -205,8 +277,8 @@ test('All subnets sorts by the picked figure, with its pickers in view', async (
   await page.evaluate(() => scrollTo(0, 3000))
   expect((await page.locator('.pickers').boundingBox())!.y).toBeCloseTo(52, 0)
   await page.evaluate(() => scrollTo(0, 0))
-  await page.getByRole('link', { name: 'Quadrants' }).tap()
-  await expect(page.locator('.quadrants')).toBeVisible()
+  await page.getByRole('link', { name: 'Front page' }).tap()
+  await expect(page.locator('.pages')).toBeVisible()
 })
 
 test('text is 11 px or more, inputs are 16 px, and nothing runs off the side', async ({ page }) => {
@@ -216,7 +288,7 @@ test('text is 11 px or more, inputs are 16 px, and nothing runs off the side', a
   for (const subnet of pass.subnets) subnet.name = 'Extraordinarily long subnet name'
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 740 })
-    for (const path of ['/', '/?up=longsout', '/?view=all', '/?view=lists&find=long', '/sn/64']) {
+    for (const path of ['/', '/?quadrant=Weak', '/?quadrant=Strong&up=longsout', '/?view=all', '/?view=lists&find=long', '/sn/64']) {
       await open(page, path, 'pass.json', pass)
       const small = await page.evaluate(() =>
         [...document.querySelectorAll('body *')]

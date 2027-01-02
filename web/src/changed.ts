@@ -15,6 +15,9 @@ export const KINDS: Record<ReasonKind, string> = {
   red_cleared: 'Red signal cleared',
 }
 
+/** A netuid can go to another subnet. */
+export const keyOf = ({ netuid, registered_at }: Subnet) => `${netuid}-${registered_at}`
+
 export type Row = { subnet: Subnet; reasons: Reason[] }
 
 /** The listed subnets that `has` keeps, in the order of the pass. */

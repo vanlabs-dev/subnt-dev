@@ -153,14 +153,14 @@ section.band .label {
   font-weight: 500;
 }
 
-.phone .quadrants,
+.phone .pages,
 .phone .periods {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-width: 0;
 }
 
-.phone .quadrants label,
+.phone .pages label,
 .phone .periods label {
   flex-direction: column;
   min-height: 48px;
@@ -169,29 +169,26 @@ section.band .label {
   line-height: 18px;
 }
 
-.phone .quadrants label {
+.phone .pages label {
   color: var(--faint);
   font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
-.phone .quadrants label b {
+.phone .pages label b {
   display: block;
   color: var(--mute);
   font-size: 20px;
   font-weight: 500;
-  letter-spacing: 0;
   line-height: 24px;
 }
 
-.phone .quadrants label:has(:checked),
+.phone .pages label:has(:checked),
 .phone .periods label:has(:checked) {
   background: transparent;
   color: var(--ink);
 }
 
-.phone .quadrants label:has(:checked)::after,
+.phone .pages label:has(:checked)::after,
 .phone .periods label:has(:checked)::after {
   position: absolute;
   right: 0;
@@ -202,7 +199,7 @@ section.band .label {
   content: '';
 }
 
-.phone .quadrants label:has(:checked) b {
+.phone .pages label:has(:checked) b {
   color: var(--ink);
 }
 
@@ -211,7 +208,7 @@ section.band .label {
 }
 
 .phone .swiped {
-  /* An empty quadrant can be swiped too. */
+  /* An empty page can be swiped too. */
   min-height: calc(100dvh - var(--head) - 50px);
   overflow-x: clip;
   touch-action: pan-y;
@@ -295,6 +292,77 @@ section.band .label {
   grid-column: 1 / -1;
   width: 100%;
   height: 40px;
+}
+
+/* ---------- Changed ---------- */
+
+.phone .first-lines {
+  margin: 0;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+}
+
+.phone .first-lines :is(.news, .starred-line) {
+  padding: 10px 0;
+}
+
+.phone .starred-line {
+  width: auto;
+}
+
+.rows.changed li {
+  grid-template-columns: 32px minmax(0, 1fr) 84px 66px;
+  gap: 10px;
+  min-height: 68px;
+  padding: 10px 14px;
+}
+
+.rows.changed li > div {
+  padding: 0;
+}
+
+.rows.changed a {
+  font-size: 16px;
+  line-height: 21px;
+}
+
+/* The name of the subnet comes first, and only a Red signal stands out. */
+.rows.changed .turn {
+  color: inherit;
+}
+
+.rows.changed .spark {
+  grid-column: 3;
+}
+
+.rows.changed li > .figure {
+  grid-column: 4;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--rule);
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 32px;
+  text-align: center;
+}
+
+.phone .more {
+  min-height: 48px;
+  font-size: 14px;
+}
+
+/* A tap leaves the hover on. */
+.phone .more:not(:active) {
+  background: transparent;
 }
 
 /* ---------- All subnets ---------- */

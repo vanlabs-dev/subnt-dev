@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { changedIn, dayChange, dayLine, FIRST_ROWS, KINDS, starredIn, type Row } from './changed.ts'
+import { changedIn, dayChange, dayLine, FIRST_ROWS, keyOf, KINDS, starredIn, type Row } from './changed.ts'
 import { DayChart } from './DayChart.tsx'
 import { FigureValue } from './FigureValue.tsx'
 import { signed, utcMinute } from './format.ts'
@@ -21,7 +21,6 @@ import './Changed.css'
 import './Rail.css'
 
 const NONE: Subnet[] = []
-const keyOf = ({ netuid, registered_at }: Subnet) => `${netuid}-${registered_at}`
 const CHANGE = { name: 'change_24h', format: signed } as const
 
 /** Search and Changed, in the panel. Matches take the place of the list. `action` goes beside search. */
@@ -109,7 +108,7 @@ const Why = ({ subnet, reasons }: Row) => (
 const linesOf = ({ subnet, reasons }: Row) => reasons.length + (standingLeverage(subnet).length ? 1 : 0)
 
 /** One line with the newest entry. It opens all of them, in full. */
-const NetworkNews = ({ news }: { news: News[] }) => (
+export const NetworkNews = ({ news }: { news: News[] }) => (
   <section aria-label="Network news">
     <Menu
       label="All Network news"

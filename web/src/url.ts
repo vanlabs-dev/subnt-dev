@@ -25,6 +25,10 @@ export function setQuery(name: string, value?: string) {
   history.replaceState(history.state, '', url)
 }
 
+/** Keeps a value with this page of the browser's history, for when the viewer comes back to it. */
+export const keepInHistory = (name: string, value: unknown) => history.replaceState({ ...history.state, [name]: value }, '')
+export const kept = (name: string): unknown => history.state?.[name]
+
 // Sent when a link in the app has changed the address.
 const FOLLOWED = 'followed'
 
