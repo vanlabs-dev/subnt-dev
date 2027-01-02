@@ -32,8 +32,10 @@ OWNER_SOLD_SHARE = 5
 OWNER_SOLD_DAYS = 7
 GATE_FLOOR = 0.9
 
-# These never put a subnet in Changed, and make no Network event.
-UNLISTED = ("flow_turning", "shorts_at_cap", "held_by_longs")
+# Standing leverage is a condition and not news, so these make no Network event.
+STANDING = ("shorts_at_cap", "held_by_longs")
+# These never put a subnet in Changed.
+UNLISTED = ("flow_turning", *STANDING)
 
 # The figures that a rule compares with the pass of about 24 hours ago.
 DAY_AGO = ("flow_rank", "gate_multiplier")

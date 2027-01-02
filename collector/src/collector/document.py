@@ -191,6 +191,7 @@ def _entry(entry: Entry) -> dict[str, Any]:
                 "label": reason.label,
                 "detail": reason.detail,
                 "since": _stamp(reason.since_ms),
+                "red": reason.red,
             }
             for reason in entry.reasons
         ],

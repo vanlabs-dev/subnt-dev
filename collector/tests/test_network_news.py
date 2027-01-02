@@ -8,8 +8,9 @@ from collector.model import RAO
 
 ON = {"contested": 1}
 OFF: dict = {}
-# The live passes of the day before the change, by their age in hours.
-BEFORE = (30, 24, 18, 12, 6)
+# The live passes before the change, by their age in hours. Each of the last day before it has one
+# from a day earlier, which the signals of the gate and of the Flow rank compare with.
+BEFORE = range(54, 0, -6)
 
 
 def stamp(hours_ago: float) -> str:
@@ -99,9 +100,45 @@ def test_a_turning_point_makes_an_event_and_its_end_does_not(made_up):
     assert (document["network_news"], document["changed"]) == ([], [])
 
 
-@pytest.mark.parametrize("figures", [{"short_cap_used": 95}, {"flow_rank": 20}])
-def test_a_signal_that_never_lists_a_subnet_makes_no_event(made_up, figures):
-    assert turned(made_up, each(5, OFF), each(5, figures))["network_news"] == []
+@pytest.mark.parametrize("figures", [{"short_cap_used": 95}, {"long_held_premium": 9}])
+def test_standing_leverage_makes_no_event(made_up, figures):
+    document = turned(made_up, each(5, OFF), each(5, figures))
+    assert (document["network_news"], document["changed"]) == ([], [])
+
+
+@pytest.mark.parametrize("count", [4, 5])
+def test_flow_turning_can_be_an_event_but_never_lists_a_subnet(made_up, count):
+    document = turned(made_up, each(count, OFF), each(count, {"flow_rank": 20}))
+    an_event = event("Flow turning set on 5 subnets", "flow_turning", "set", 5)
+    assert document["network_news"] == ([an_event] if count == 5 else [])
+    assert document["changed"] == []
+
+
+def test_an_event_counts_each_subnet_that_the_pass_changed(made_up):
+    """Half of them were on for one pass 12 hours before, so they alone would not be new."""
+    for hours in range(54, 3, -3):
+        made_up.live(hours, each(8, OFF) | (each(4, ON) if hours == 15 else {}))
+    made_up.live(3, each(8, ON))
+    document = made_up.live(0, each(8, ON))
+    assert document["network_news"] == [event("Contested set on 8 subnets", "contested", "set", 8)]
+    assert document["changed"] == []
+
+
+@pytest.mark.parametrize(("last", "is_event"), [(9, True), (9.5, False)])
+def test_a_change_over_a_long_gap_is_no_event_and_lists_no_subnet(made_up, last, is_event):
+    for hours in BEFORE:
+        made_up.live(hours + last - 6, each(5, OFF))
+    document = made_up.live(3, each(5, ON))
+    assert len(document["network_news"]) == is_event
+    assert document["changed"] == []
+
+
+def test_with_no_live_pass_of_a_day_ago_there_is_no_event(made_up):
+    for hours in (15, 9):
+        made_up.live(hours, each(5, OFF))
+    document = made_up.live(3, each(5, ON))
+    assert document["compared_with"] is None
+    assert document["network_news"] == []
 
 
 def test_the_count_includes_subnets_below_the_floor(made_up):

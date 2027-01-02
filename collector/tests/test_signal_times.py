@@ -52,7 +52,13 @@ def test_a_new_red_signal_lists_the_subnet_in_the_first_group(made_up):
             "netuid": 5,
             "group": 1,
             "reasons": [
-                {"kind": "red_signal", "label": "Contested", "detail": None, "since": stamp(3)}
+                {
+                    "kind": "red_signal",
+                    "label": "Contested",
+                    "detail": None,
+                    "since": stamp(3),
+                    "red": True,
+                }
             ],
             "multiple": None,
             "below_floor": False,
@@ -119,7 +125,7 @@ def test_it_is_news_until_it_can_be_24_hours_old(made_up, then, now, hours, is_l
 
 
 @pytest.mark.parametrize(("then", "now"), [(OFF, ON), (ON, OFF)])
-def test_a_change_during_an_outage_is_no_news_when_it_could_be_older(made_up, then, now):
+def test_a_change_in_a_gap_is_no_news_when_it_could_be_older(made_up, then, now):
     """The passes of 26 to 5 hours ago are missing. Backfill reads them, without signals."""
     lost = spread(56, 26, then) | spread(5, 1, now, 2)
     for hours, figures in lost.items():
@@ -133,14 +139,18 @@ def test_a_change_during_an_outage_is_no_news_when_it_could_be_older(made_up, th
 
 
 @pytest.mark.parametrize(("then", "now"), [(OFF, ON), (ON, OFF)])
-def test_a_change_during_an_outage_is_news_when_it_cannot_be_older(made_up, then, now):
-    document = run(made_up, spread(46, 22, then) | spread(5, 0, now, 2.5))
-    assert len(reasons(document)) == 1
+@pytest.mark.parametrize(("hours", "is_listed"), [(6, True), (6.5, False)])
+def test_a_change_in_a_gap_is_news_only_when_the_gap_is_short(made_up, then, now, hours, is_listed):
+    """`hours` is the time between the last pass before the change and the first after it."""
+    document = run(made_up, spread(34 + hours, 4 + hours, then) | {4: now, 0: now})
+    assert document["compared_with"] is not None
+    assert bool(reasons(document)) is is_listed
+    assert document["network_news"] == []
 
 
 @pytest.mark.parametrize(("then", "now"), [(OFF, ON), (ON, OFF)])
-def test_what_an_outage_hid_is_not_taken_for_the_state_before(made_up, then, now):
-    """The signal was in one state at both ends of an outage of 20 hours, 30 hours ago."""
+def test_what_a_gap_hid_is_not_taken_for_the_state_before(made_up, then, now):
+    """The signal was in one state at both ends of a Gap of 20 hours, 30 hours ago."""
     passes = spread(62, 50, then) | spread(30, 12, then) | spread(10, 0, now, 5)
     assert reasons(run(made_up, passes)) == []
 
@@ -188,7 +198,7 @@ def pool(gate: float) -> dict:
 
 
 def test_a_new_turning_point_lists_the_subnet(made_up):
-    document = run(made_up, spread(36, 6, pool(0.5)) | {3: pool(0.9), 0: pool(0.9)})
+    document = run(made_up, spread(54, 6, pool(0.5)) | {3: pool(0.9), 0: pool(0.9)})
     assert reasons(document) == [("turning_point", "Gate opening", stamp(3))]
     [entry] = document["changed"]
     assert entry["group"] == 2
@@ -204,7 +214,7 @@ def test_the_end_of_a_turning_point_is_no_reason(made_up):
 
 
 def test_gate_fell_is_new_and_its_end_is_no_clearing(made_up):
-    fell = spread(54, 30, pool(1)) | {27: pool(0.5)}
+    fell = spread(78, 30, pool(1)) | {27: pool(0.5)}
     document = run(made_up, fell)
     assert reasons(document) == [("red_signal", "Gate fell below 0.9", stamp(27))]
     # The comparison moves on to a pass after the fall.
@@ -214,10 +224,50 @@ def test_gate_fell_is_new_and_its_end_is_no_clearing(made_up):
 
 
 @pytest.mark.parametrize(
+    ("before", "after", "reason"),
+    [(1.0, 0.8, "Gate fell below 0.9"), (1.0, 1.5, "Gate opening")],
+)
+def test_a_gate_that_was_blank_a_day_before_a_pass_leaves_its_signals_unknown(
+    made_up, before, after, reason
+):
+    """The pass of 4 hours ago has nothing to compare with, and says nothing of them."""
+    gates = {hours: pool(before) for hours in range(60, 10, -1)} | {28: pool(None)}
+    after_it = {hours: pool(after) for hours in range(10, 0, -1)}
+    kind = "red_signal" if after < before else "turning_point"
+    for hours, figures in (gates | after_it).items():
+        document = made_up.live(hours, {5: figures})
+        if hours == 4:
+            one = subnet(document, 5)
+            assert one["turning_points"] + one["red_signals"] == []
+        elif hours <= 10:
+            assert reasons(document) == [(kind, reason, stamp(10))]
+
+
+@pytest.mark.parametrize("first", [{"contested": None}, None])
+def test_a_signal_that_no_pass_saw_off_has_no_start_if_the_subnet_was_there_at_first(
+    made_up, first
+):
+    """`None` is a subnet that came after the first live pass."""
+    made_up.live(36, {6: {}} if first is None else {5: first})
+    document = run(made_up, spread(30, 0, ON))
+    assert red(document) == {"contested": stamp(30) if first is None else None}
+    assert reasons(document) == []
+
+
+def test_live_passes_from_before_signals_were_stored_tell_nothing_of_them(made_up):
+    run(made_up, spread(60, 12, ON))
+    with made_up.db:
+        made_up.db.execute("DELETE FROM signal")
+    document = run(made_up, spread(6, 0, ON))
+    assert red(document) == {"contested": None}
+    assert reasons(document) == []
+
+
+@pytest.mark.parametrize(
     "figures", [{"flow_rank": 20}, {"short_cap_used": 95}, {"long_held_premium": 9}]
 )
 def test_these_signals_never_list_a_subnet(made_up, figures):
-    document = run(made_up, spread(48, 6, OFF) | {3: figures, 0: figures})
+    document = run(made_up, spread(54, 6, OFF) | {3: figures, 0: figures})
     one = subnet(document, 5)
     assert [s["since"] for s in one["turning_points"] + one["red_signals"]] == [stamp(3)]
     assert reasons(document) == []
@@ -248,8 +298,8 @@ def test_owner_sold_is_new_and_shows_once(made_up, kind):
         made_up.live(hours, {5: HELD}, read)
     document = run(made_up, {3: SOLD, 0: SOLD})
     assert red(document) == {"owner_sold": stamp(3)}
-    signal = ("red_signal", "Owner sold", stamp(3))
-    assert reasons(document) == ([SOLD_ONCE] if kind == "sale" else [SENT, signal])
+    assert reasons(document) == [SOLD_ONCE if kind == "sale" else SENT]
+    assert [one["red"] for one in document["changed"][0]["reasons"]] == [True]
     assert document["changed"][0]["group"] == 1
 
 
@@ -271,12 +321,11 @@ def test_a_sale_that_was_found_late_is_as_old_as_the_sale(made_up, sold, is_new)
         made_up.live(hours, {5: HELD if hours > sold else SOLD})
     document = made_up.live(0, {5: SOLD}, events(made_up, 72, sold, "transfer"))
     assert red(document) == {"owner_sold": stamp(0)}
-    signal = ("red_signal", "Owner sold", stamp(0))
-    assert reasons(document) == ([SENT, signal] if is_new else [])
+    assert reasons(document) == ([SENT] if is_new else [])
 
 
 def test_a_new_red_signal_comes_before_a_new_turning_point(made_up):
-    for hours in range(36, 0, -6):
+    for hours in range(54, 0, -6):
         made_up.live(hours, {5: pool(0.5), 6: OFF})
     document = made_up.live(0, {5: pool(0.9), 6: ON})
     assert [(one["netuid"], one["group"]) for one in document["changed"]] == [(6, 1), (5, 2)]
