@@ -135,3 +135,10 @@ export async function loadPass(): Promise<Pass> {
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.json()
 }
+
+/** Whether the live Spec is reviewed, in words. */
+export function reviewOf({ pass = {} }: Pass) {
+  const { spec, reviewed_spec, unreviewed } = pass
+  if (spec === undefined || reviewed_spec === undefined) return undefined
+  return spec <= reviewed_spec ? 'reviewed' : unreviewed ? `${unreviewed} unreviewed` : 'not reviewed'
+}

@@ -232,10 +232,10 @@ test('text is 11 px or more, inputs are 16 px, and nothing runs off the side', a
   }
 })
 
-test('a phone on its side gets the sheet layout, and keeps the page', async ({ page }) => {
+test('a phone on its side gets the map, and keeps the page', async ({ page }) => {
   await open(page, '/', 'pass.json')
   await expect(page.locator('.map')).toHaveCount(0)
   await page.setViewportSize({ width: 844, height: 390 })
   await expect(page.locator('.map')).toBeVisible()
-  await expect(page.locator('.rail')).toBeVisible()
+  await expect(page.locator('.panel')).toBeVisible()
 })

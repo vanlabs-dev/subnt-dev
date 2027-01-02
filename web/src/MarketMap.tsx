@@ -2,8 +2,8 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { useDelayed, type SetLater } from './delay.ts'
 import { redSignals } from './flags.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
-import { useDrag, useFlight } from './mapMotion.ts'
+import { centredOn, CONTROLS, HOME, layout, MARGIN, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
+import { spotOn, useDrag, useFlight } from './mapMotion.ts'
 import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
 import { logoUrl, type Subnet } from './pass.ts'
 import { Star } from './Star.tsx'
@@ -36,13 +36,14 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
   const isWatched = post ? never : watchlist.isWatched
   const [focused, setFocused] = useState<number>()
 
+  const margin = post ? MARGIN.post : MARGIN.map
   useEffect(() => {
     const observer = new ResizeObserver(([{ contentRect }]) =>
-      setSize({ width: contentRect.width, height: contentRect.height }),
+      setSize({ width: contentRect.width, height: contentRect.height, margin }),
     )
     observer.observe(svg.current!)
     return () => observer.disconnect()
-  }, [])
+  }, [margin])
 
   // The view to return to after a flight. The viewer's own move ends the flight, and there is no return.
   const before = useRef<View>(undefined)
@@ -64,7 +65,8 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
       if (!size) return
       takeOver()
       const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.012 : 0.0016))
-      setView((from) => zoomed(from, factor, event.offsetX, event.offsetY, size))
+      const { x, y } = spotOn(element, event, size)
+      setView((from) => zoomed(from, factor, x, y, size))
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)
@@ -115,12 +117,12 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
                 <line key={tick} x1={x} x2={x} y2={size.height} />
               ))}
               {map.horizontals.map(({ tick, y }) => (
-                <line key={tick} y1={y} y2={y} x2={size.width} />
+                <line key={tick} y1={y} y2={y} x1={-PAST} x2={size.width + PAST} />
               ))}
             </g>
             <g className="axis">
               <line x1={map.centre.x} x2={map.centre.x} y2={size.height} />
-              <line y1={map.centre.y} y2={map.centre.y} x2={size.width} />
+              <line y1={map.centre.y} y2={map.centre.y} x1={-PAST} x2={size.width + PAST} />
             </g>
             <g className="ticks">
               {(post ? map.ticks : [...map.ticks, map.title]).map(({ text, x, y, anchor }) => (
@@ -221,15 +223,18 @@ const redsOf = ({ subnet }: Mark) => redSignals(subnet).length
 const inPassLists = (subnet: Subnet) =>
   [subnet.turning_points, redSignals(subnet), subnet.changes].some((entries) => entries?.length)
 
+/** How far the grounds and lines run past both sides of the map, in px: under the panel, to the edge of the window. */
+const PAST = 600
+
 /** The colour of each quadrant, from the axes to the edges of the map. */
 function Grounds({ centre, size }: { centre: { x: number; y: number }; size: Size }) {
-  const [x, y] = [Math.min(Math.max(centre.x, 0), size.width), Math.min(Math.max(centre.y, 0), size.height)]
-  const [right, low] = [size.width - x, size.height - y]
+  const [x, y] = [Math.min(Math.max(centre.x, -PAST), size.width + PAST), Math.min(Math.max(centre.y, 0), size.height)]
+  const [left, right, low] = [x + PAST, size.width + PAST - x, size.height - y]
   return (
     <g className="grounds">
-      <rect className="turning-up" width={x} height={y} />
+      <rect className="turning-up" x={-PAST} width={left} height={y} />
       <rect className="strong" x={x} width={right} height={y} />
-      <rect className="weak" y={y} width={x} height={low} />
+      <rect className="weak" x={-PAST} y={y} width={left} height={low} />
       <rect className="turning-down" x={x} y={y} width={right} height={low} />
     </g>
   )

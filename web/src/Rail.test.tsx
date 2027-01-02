@@ -183,7 +183,7 @@ test('the Changes tab lists the owner and Red signals, then settings and leverag
   expect(places).toEqual([...places].sort((a, b) => a - b))
   expect(rail().getByText('Contested: set').className).toBe('red')
   expect(rail().getByText('Short opened').className).not.toBe('red')
-  expect(screen.getByRole('group', { name: 'Last change' }).textContent).toBe('Last change: Short cap20% was 10%')
+  expect(screen.getByRole('group', { name: 'Last change', hidden: true }).textContent).toBe('Last change: Short cap20% was 10%')
 
   await open('/', { ...body, subnets: [], parameter_changes: [] })
   fireEvent.click(rail().getByRole('radio', { name: 'Changes' }))

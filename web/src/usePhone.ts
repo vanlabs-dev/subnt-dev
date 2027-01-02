@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-// A phone on its side is wider, and gets the sheet layout. Never read the user agent.
+// A phone on its side is wider, and gets the map. Never read the user agent.
 const query = () => window.matchMedia?.('(pointer: coarse) and (max-width: 600px)')
 
 const subscribe = (listener: () => void) => {
