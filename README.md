@@ -46,7 +46,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > **Live** at [subnt.dev](https://subnt.dev), and on your own machine:
 >
 > - The collector, with 90 days of history and gap filling.
-> - The **Screener**: the **Market map** across the window, with a line to where a subnet would sit without its leverage, and one panel over it with the **Network figures**, search and **Changed**: the subnets that changed in the last 24 hours, each with its price move and its reasons. The rules and the order are in words on the page.
+> - The **Screener**: the **Market map** across the window, with a line to where a subnet would sit without its leverage, and one panel over it with the **Network figures**, search and **Changed**: the subnets that changed in the last 24 hours, each with its price move and its reasons. The picked one leads the panel, with a chart of all their lines on one scale. The rules and the order are in words on the page.
 > - A **Subnet view** for each subnet, **All subnets** as a table you can narrow to the **Red signals** or your **Watchlist**, and a phone layout.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.

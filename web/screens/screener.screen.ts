@@ -33,6 +33,38 @@ test('Changed with every row, and its rules', async ({ page }, { project }) => {
   await expect(rules).toHaveScreenshot('changed-rules.png')
 })
 
+test('a picked subnet leads the panel, also far down the list', async ({ page }, { project }) => {
+  test.skip(project.name === '390', 'the phone layout has its own tests')
+  await open(page, '/', 'pass.json')
+  await page.getByRole('button', { name: '9 more' }).click()
+  const row = page.getByRole('button', { name: 'Show Tidepool' })
+  await row.scrollIntoViewIfNeeded()
+  const before = (await row.boundingBox())!
+  // On the row, beside its name.
+  await row.click({ position: { x: before.width / 2, y: 20 } })
+  await expect(page).toHaveURL('/')
+  const picked = page.getByRole('region', { name: 'Picked subnet' })
+  await expect(picked.getByRole('heading', { name: 'Tidepool' })).toBeInViewport()
+  // The list stays where it was under the pointer.
+  expect((await row.boundingBox())!.y).toBeCloseTo(before.y, 0)
+
+  // By key, and never behind the picked subnet.
+  for (const name of ['hoτfloaτ', 'Actual', 'Almanac', 'Leadpoet', 'Targon', 'Liquidity', 'Bitsec.ai', 'REAX']) {
+    const button = page.getByRole('button', { name: `Show ${name}` })
+    await button.focus()
+    const [lead, focused] = [(await picked.boundingBox())!, (await button.boundingBox())!]
+    expect(focused.y, name).toBeGreaterThanOrEqual(lead.y + lead.height - 1)
+  }
+  await page.keyboard.press('Enter')
+  await expect(picked.getByRole('heading', { name: 'REAX' })).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(picked).toHaveScreenshot('picked.png')
+
+  const chart = (await picked.locator('.day-plot').boundingBox())!
+  await page.mouse.move(chart.x + chart.width / 2, chart.y + 40)
+  await expect(picked.getByText('07:00 UTC')).toBeVisible()
+})
+
 test('a search takes the place of Changed', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
   await open(page, '/', 'pass.json')

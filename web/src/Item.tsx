@@ -20,10 +20,13 @@ type Props = Pointing & {
   caption?: string
   showFlags?: boolean
   signals?: ReactNode
+  /** The row picks its subnet, and only the name opens it. */
+  onPick?: () => void
+  isPicked?: boolean
 }
 
 /** One subnet in a list, with one of its figures. */
-export function Item({ subnet, axis, column, chart, caption, showFlags, signals, onPoint, onLeave }: Props) {
+export function Item({ subnet, axis, column, chart, caption, showFlags, signals, onPick, isPicked, onPoint, onLeave }: Props) {
   const { netuid, name, figures, series } = subnet
   const [placed] = place([subnet], axis)
   // The mouse does not leave an item that goes from under it.
@@ -34,6 +37,7 @@ export function Item({ subnet, axis, column, chart, caption, showFlags, signals,
       onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint?.(netuid)}
       onPointerLeave={() => onLeave?.(netuid)}
     >
+      {onPick && <button type="button" className="pick" aria-label={`Show ${name || `SN${netuid}`}`} aria-pressed={isPicked} onClick={onPick} />}
       {chart ?? <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />}
       <div>
         <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>
