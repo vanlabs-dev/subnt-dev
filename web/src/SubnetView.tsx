@@ -3,7 +3,7 @@ import { PassTime } from './Band.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS, groupsIn } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
-import { flagsShown } from './flags.ts'
+import { flagsShown, redSignals } from './flags.ts'
 import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
@@ -86,7 +86,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
   const { netuid, name, figures = {}, registered_at, registered_time } = subnet
   const listed = [
     ...(subnet.turning_points ?? []).map((signal) => ({ ...signal, red: false })),
-    ...(subnet.red_signals ?? []).map((signal) => ({ ...signal, red: true })),
+    ...redSignals(subnet).map((signal) => ({ ...signal, red: true })),
   ]
   const [period, setPeriod] = useState<Period>('7d')
   const [at, setAt] = useState<number>()
@@ -282,7 +282,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
 function FlagList({ subnet }: { subnet: Subnet }) {
   const { flags = {} } = subnet
   const all = flagsShown(subnet)
-  const shown = all.filter(({ name }) => !subnet.red_signals?.some((red) => red.name === name))
+  const shown = all.filter(({ name }) => !redSignals(subnet).some((red) => red.name === name))
   if (all.length > 0 && shown.length === 0) return null
   return (
     <section>

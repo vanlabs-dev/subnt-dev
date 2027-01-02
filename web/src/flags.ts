@@ -1,5 +1,5 @@
 // The published flags, with the rule of each. The collector decides which apply.
-import type { FlagName, Subnet } from './pass.ts'
+import type { FlagName, Signal, Subnet } from './pass.ts'
 
 /** An `owner` flag shows in one grey tag. `red_signals` in the pass JSON says which others are amber. */
 export type Flag = { name: FlagName; label: string; short: string; rule: string; kind?: 'owner' }
@@ -22,6 +22,9 @@ export const FLAGS: Flag[] = [
   { name: 'null_consensus', label: 'Null consensus', short: 'Null consensus', rule: 'The largest validator alone sets the weights.' },
   { name: 'new_subnet', label: 'New subnet', short: 'New', rule: 'Registered under 90 days ago.' },
 ]
+
+/** The Red signals of a subnet. An older pass JSON has none. */
+export const redSignals = ({ red_signals }: Subnet): Signal[] => red_signals ?? []
 
 /** The flags that apply, and any that could not be read. */
 export const flagsShown = ({ flags }: Subnet) =>

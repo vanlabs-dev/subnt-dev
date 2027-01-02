@@ -179,6 +179,9 @@ Rules from the All subnets prototype (issue #28). The three layouts are kept on 
 - **All subnets shows one column group at a time behind a group switch. The name, the 30-day chart, price and 7d stay in every group.** From 820 px wide the table never scrolls sideways; below 1200 px it uses short headers and a narrower name and chart.
   Why: the owner picked Lens over every column at once (Sheet) and chart rows that open to every figure. *Inferred*: a sideways scroll hides the figures being compared.
   <!-- 2026-12-23: "go with Lens, but pin the headers like Sheet" -->
+- **All subnets has one filter switch: All, Red signals or Watchlist, each with its count. A filter only hides rows, and it is in the address.** With no data, the count is "–", never 0. On a phone the switch is under the title and scrolls away.
+  Why (*inferred*): the standing lists need a home once they leave the front page, and a phone has no height for a third pinned row.
+  <!-- issue #144. -->
 - **The table header is pinned in two rows, the group name over the column names, and the name column is pinned on the left.**
   Why: the owner asked to "pin the headers like Sheet".
   <!-- 2026-12-23: "go with Lens, but pin the headers like Sheet" -->

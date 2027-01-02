@@ -44,6 +44,16 @@ test('All subnets', async ({ page }) => {
   await expect(page).toHaveScreenshot('all-subnets.png')
 })
 
+test('All subnets with a filter', async ({ page }) => {
+  await open(page, '/?view=all&filter=red', 'pass.json')
+  await expect(page).toHaveScreenshot('all-subnets-red.png')
+})
+
+test('All subnets with an empty Watchlist', async ({ page }) => {
+  await open(page, '/?view=all&filter=watchlist', 'pass.json')
+  await expect(page).toHaveScreenshot('all-subnets-unwatched.png')
+})
+
 test('Subnet view', async ({ page }) => {
   await open(page, '/sn/64', 'pass.json')
   await page.reload()
