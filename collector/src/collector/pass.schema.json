@@ -64,7 +64,7 @@
       }
     },
     "changes_since": {
-      "description": "The time of the pass that the Change list compares with, about 24 hours ago. Null when none is stored.",
+      "description": "The time of the pass that the Change log compares with, about 24 hours ago. Null when none is stored.",
       "type": ["string", "null"]
     },
     "parameter_changes": {
@@ -73,11 +73,53 @@
       "items": { "$ref": "#/$defs/parameter_change" }
     },
     "last_parameter_change": {
-      "description": "The newest Parameter change of the last 90 days, for the Network band.",
+      "description": "The newest Parameter change of the last 90 days, for the Network figures.",
       "anyOf": [{ "$ref": "#/$defs/parameter_change" }, { "type": "null" }]
     },
+    "compared_with": {
+      "description": "The time of the live pass of about 24 hours ago, which signals and owner changes are compared with. null when there is none, and then no reason of Changed comes from them and there is no Network event.",
+      "type": ["string", "null"]
+    },
+    "network_news": {
+      "description": "Network news: each Upgrade, Parameter change and Network event of the last 24 hours, newest first. Never counted in Changed.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/news" }
+    },
+    "changed": {
+      "description": "Changed: the subnets that a published rule lists, in the order to show them. Empty when none is.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/changed_subnet" }
+    },
+    "changed_rules": {
+      "description": "How Changed is made, in words, with the thresholds that made it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reasons", "floor", "hold", "network", "order"],
+      "properties": {
+        "reasons": {
+          "description": "The rule of each kind of reason, in the order to show them.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "rule"],
+            "properties": {
+              "kind": { "$ref": "#/$defs/reason_kind" },
+              "rule": { "type": "string" }
+            }
+          }
+        },
+        "floor": { "description": "Which subnets are below_floor.", "type": "string" },
+        "hold": { "description": "How long a change stays listed.", "type": "string" },
+        "network": {
+          "description": "When a signal is a Network event, and so no reason of Changed.",
+          "type": "string"
+        },
+        "order": { "type": "string" }
+      }
+    },
     "network": {
-      "description": "The figures of the whole network, for the Network band.",
+      "description": "The figures of the whole network, for the Network figures.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -230,6 +272,14 @@
           "properties": {
             "pool_tao": { "description": "TAO in the pool.", "$ref": "#/$defs/figure" },
             "alpha_price": { "description": "TAO per alpha.", "$ref": "#/$defs/figure" },
+            "change_24h": {
+              "description": "Alpha price change over 24 hours, in percent.",
+              "$ref": "#/$defs/figure"
+            },
+            "usual_move": {
+              "description": "The Usual move: the median size of the alpha price changes from one midnight UTC to the next, over the last 30 days, in percent. Blank with fewer than 14 of them.",
+              "$ref": "#/$defs/figure"
+            },
             "change_7d": {
               "description": "Alpha price change over 7 days, in percent.",
               "$ref": "#/$defs/figure"
@@ -366,6 +416,14 @@
               "description": "The TAO that open shorts took out of the pool, in percent of it.",
               "$ref": "#/$defs/figure"
             },
+            "net_shorts_24h": {
+              "description": "The shorts opened less those closed over 24 hours, in percent of the pool. Blank while the events of any block of them are unread.",
+              "$ref": "#/$defs/figure"
+            },
+            "net_longs_24h": {
+              "description": "The Buying longs opened less those closed over 24 hours, in percent of the pool. Blank while the events of any block of them are unread.",
+              "$ref": "#/$defs/figure"
+            },
             "short_cap_used": {
               "description": "How much of the short Lending cap is taken, in percent.",
               "$ref": "#/$defs/figure"
@@ -454,7 +512,7 @@
           "items": { "$ref": "#/$defs/signal" }
         },
         "changes": {
-          "description": "The subnet's part of the Change list, in the order to show it.",
+          "description": "The subnet's part of the Change log, in the order to show it.",
           "type": "array",
           "items": {
             "type": "object",
@@ -496,6 +554,89 @@
         "owner_alpha": { "type": "array", "items": { "type": ["number", "null"] } }
       }
     },
+    "reason_kind": {
+      "description": "What kind of change lists a subnet.",
+      "enum": ["owner", "red_signal", "price", "lending", "turning_point", "registration", "red_cleared"]
+    },
+    "changed_subnet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["netuid", "group", "reasons", "multiple", "below_floor"],
+      "properties": {
+        "netuid": { "type": "integer", "minimum": 1 },
+        "group": {
+          "description": "1 for a subnet with an owner change or a new Red signal, which comes first, else 2.",
+          "type": "integer"
+        },
+        "reasons": {
+          "description": "Every reason, in the order to show them.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "label", "detail", "since"],
+            "properties": {
+              "kind": { "$ref": "#/$defs/reason_kind" },
+              "label": { "description": "The reason in words.", "type": "string" },
+              "detail": { "description": "The figures behind it, in words.", "type": ["string", "null"] },
+              "since": {
+                "description": "When it started, or when it ended for red_cleared. Always null for owner, price and lending, and for registration until an archive node gave its time.",
+                "type": ["string", "null"]
+              },
+              "red": {
+                "description": "True for a Red signal that is on: each red_signal, and an owner change that is an Owner sold.",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "multiple": {
+          "description": "The size of change_24h in Usual moves, or in moves of 1% when the Usual move is less. Null when either is blank.",
+          "type": ["number", "null"]
+        },
+        "below_floor": {
+          "description": "True when the Pool is under the floor, but never for a new subnet. The subnet is then not in Changed, and shows only to a viewer who starred it.",
+          "type": "boolean"
+        }
+      }
+    },
+    "news": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "detail", "time", "event"],
+      "properties": {
+        "kind": { "enum": ["upgrade", "parameter_change", "network_event"] },
+        "label": { "description": "The news in words.", "type": "string" },
+        "detail": {
+          "description": "The rest of the line, in words: the old and new value of a Parameter change, or what the same pass as a Network event saw. null when there is no more to say.",
+          "type": ["string", "null"]
+        },
+        "time": { "description": "The time of the pass that saw it.", "type": "string" },
+        "event": {
+          "description": "The parts of a Network event. null for the other kinds.",
+          "anyOf": [{ "$ref": "#/$defs/network_event" }, { "type": "null" }]
+        }
+      }
+    },
+    "network_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal", "change", "count", "same_pass"],
+      "properties": {
+        "signal": { "description": "The name of the signal, as in a subnet's signals.", "type": "string" },
+        "change": { "enum": ["set", "cleared"] },
+        "count": {
+          "description": "On how many subnets, also those below the floor and those on which it turned back since.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "same_pass": {
+          "description": "Each Upgrade and Parameter change that the same pass saw first, in words. It does not say that one caused the event.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
     "parameter_change": {
       "description": "A chain setting that changed, in words.",
       "type": "object",
@@ -518,6 +659,10 @@
         "rule": { "description": "The published rule, with its thresholds.", "type": "string" },
         "detail": {
           "description": "The figures that made it fire, in words, or null for a flag.",
+          "type": ["string", "null"]
+        },
+        "since": {
+          "description": "When it started: the time of the first live pass that saw it on, with none since that saw it off. One that began in a Gap can be older. null when no live pass since signals are stored saw it off, and the first of them had the subnet.",
           "type": ["string", "null"]
         }
       }

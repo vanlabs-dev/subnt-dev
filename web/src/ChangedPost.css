@@ -1,0 +1,288 @@
+/* ---------- The shared chart in a post ---------- */
+
+.post .day-chart {
+  padding-left: 56px;
+}
+
+/* A screenshot has no reading under the pointer. */
+.post .day-plot {
+  pointer-events: none;
+}
+
+.post .day-plot path {
+  stroke-width: 1.75;
+}
+
+.post .day-plot .front {
+  stroke-width: 4;
+}
+
+.post .day-plot > .dot {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+}
+
+.post .day-plot .tick span {
+  top: -10px;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.post .day-chart .day-ends {
+  font-size: 16px;
+  line-height: 20px;
+}
+
+/* ---------- One subnet ---------- */
+
+/* It takes the height that the notes leave. */
+.post .wide > .day-chart {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Clear of a mark at the foot of the plot. */
+.post .wide > .day-chart .day-ends {
+  padding-top: 16px;
+}
+
+.day-plot .mark,
+.day-plot .stem {
+  position: absolute;
+}
+
+.day-plot .stem {
+  bottom: 0;
+  width: 1px;
+  background: var(--faint);
+}
+
+.day-plot .mark,
+.notes .number {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 26px;
+  text-align: center;
+}
+
+.day-plot .mark {
+  margin: -13px;
+}
+
+.day-plot .red,
+.notes .number.red {
+  background: var(--warn);
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 36px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  display: flex;
+  gap: 12px;
+  max-width: 344px;
+}
+
+.notes .number {
+  flex: none;
+}
+
+.notes .reasons {
+  display: inline;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.notes .reasons p {
+  display: inline;
+}
+
+.notes .turn,
+.notes .red:not(.number) {
+  font-weight: 500;
+}
+
+.notes time {
+  white-space: nowrap;
+  color: var(--faint);
+}
+
+/* ---------- All changed subnets ---------- */
+
+.all-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.all-head p {
+  color: var(--mute);
+  font-size: 20px;
+}
+
+.all-lines .day-chart {
+  padding-right: 430px;
+}
+
+/* PLOT in ChangedPost.tsx. */
+.all-lines .day-plot {
+  flex: none;
+  height: 470px;
+}
+
+.day-plot .leaders {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: 32px;
+  height: 100%;
+  fill: none;
+  stroke: var(--edge);
+}
+
+.leaders .on {
+  stroke: var(--ink);
+}
+
+.end-name {
+  position: absolute;
+  left: calc(100% + 34px);
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 396px;
+  padding: 0 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.end-name .logo {
+  width: 1.3em;
+  height: 1.3em;
+  font-size: inherit;
+}
+
+/* A netuid, in a disc of the same size. */
+.end-name span.logo {
+  width: 2.6em;
+  height: 2.6em;
+  font-size: 0.5em;
+  line-height: 2.6em;
+}
+
+:is(.end-name, .all-names li).on {
+  background: var(--raised);
+}
+
+:is(.end-name, .all-names) strong {
+  overflow: hidden;
+  color: var(--mute);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+:is(.end-name, .all-names li).on strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+:is(.end-name, .all-names) b {
+  font-weight: 500;
+}
+
+.post .frame > .unnamed {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  color: var(--faint);
+  font-size: 16px;
+  transform: translateX(-50%);
+}
+
+/* ---------- All changed subnets, upright on a phone ---------- */
+
+/* The chart takes the height that the names leave, so that the post fills the screen and no more. */
+.post .frame:has(> .all-names) {
+  min-height: 100dvh;
+}
+
+.frame:not(.wide) > .all-head {
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.frame:not(.wide) > .all-head p {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.post .frame:not(.wide) > .day-chart {
+  flex: 1;
+  min-height: 120px;
+  padding: 8px 6px 0 40px;
+}
+
+.post .frame:not(.wide) :is(.tick span, .day-ends) {
+  font-size: 12px;
+}
+
+.all-names {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.all-names.two {
+  columns: 2;
+  column-gap: 8px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.all-names li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  border-radius: 6px;
+  break-inside: avoid;
+}
+
+.all-names.two li {
+  gap: 5px;
+  padding: 0 4px;
+}
+
+/* The netuid of a subnet without a logo is 11px too. */
+.all-names .logo {
+  --logo: 20px;
+
+  font-size: 11px;
+  letter-spacing: -0.04em;
+}
+
+/* A long name takes more lines before it is cut. */
+.all-names strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}

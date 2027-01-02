@@ -1,0 +1,13 @@
+/* `--logo` sets another size. */
+.logo {
+  flex: none;
+  width: var(--logo, 32px);
+  height: var(--logo, 32px);
+  border-radius: 50%;
+  background: var(--rule);
+  color: var(--mute);
+  font-size: calc(var(--logo, 32px) * 0.375);
+  font-weight: 500;
+  line-height: var(--logo, 32px);
+  text-align: center;
+}

@@ -1,0 +1,14 @@
+.reasons {
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.items .reasons p {
+  margin: 0;
+  padding: 0;
+}
+
+.reasons .turn {
+  color: var(--ink);
+}

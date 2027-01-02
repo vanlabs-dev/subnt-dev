@@ -5,7 +5,7 @@
   max-height: none;
   padding: 0;
   border: 0;
-  background: var(--map);
+  background: var(--page);
   color: var(--ink);
   cursor: pointer;
 }
@@ -33,10 +33,6 @@ html:has(.post[open]) {
   padding: 16px;
 }
 
-.post .frame:has(.map) {
-  max-width: 1000px;
-}
-
 .post h2 {
   margin: 0;
   font-size: 22px;
@@ -55,15 +51,20 @@ html:has(.post[open]) {
   margin: 0;
 }
 
-.post .time,
 .post .frame > p {
   color: var(--mute);
   font-size: 12px;
 }
 
-.post .frame > .watermark {
-  align-self: flex-end;
+.post .foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   color: var(--faint);
+}
+
+.post .watermark {
+  margin-left: auto;
   font-size: 14px;
   font-weight: 500;
 }
@@ -76,29 +77,140 @@ html:has(.post[open]) {
   border-width: 1px 0;
 }
 
-.post .frame > .price {
-  margin: 8px 0 12px;
+/* A subnet's post and the posts of Changed are read at about a third of their size, so their text is 16px or more. */
+.post .frame:not(:has(.map)) {
+  font-size: 16px;
+  line-height: 24px;
 }
 
-.post .price .value {
+.post .wide.frame {
+  width: 1200px;
+  height: 675px;
+  max-width: none;
+  padding: 36px 48px 28px;
+  outline: 1px solid var(--edge);
+}
+
+.post .wide.frame,
+.post .wide .foot {
+  flex: none;
+}
+
+.post .foot .time {
+  font-size: 16px;
+}
+
+.post .frame:not(:has(.map)) .watermark {
   color: var(--ink);
-  font-size: 22px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.post small {
+  font-size: inherit;
+}
+
+.post-head {
+  --logo: 48px;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  color: var(--mute);
+}
+
+.post-head > div:not(.post-move) {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-head h2 {
+  color: var(--ink);
+}
+
+.post-move {
+  flex: 1 0 100%;
+}
+
+.post-move .move {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 48px;
   font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 52px;
+}
+
+.post-move svg {
+  width: 0.42em;
+  fill: currentColor;
+}
+
+.wide .post-head {
+  --logo: 68px;
+
+  flex-wrap: nowrap;
+  gap: 18px;
+}
+
+.post .wide h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 38px;
+  letter-spacing: -0.02em;
+  line-height: 42px;
+}
+
+.wide .post-move {
+  flex: none;
+  text-align: right;
+}
+
+.wide .post-move .move {
+  justify-content: flex-end;
+  gap: 16px;
+  font-size: 72px;
+  line-height: 64px;
+}
+
+.post .chart polyline {
+  stroke-width: 2;
+}
+
+.post .wide .chart polyline {
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.post .chart .range {
+  width: 72px;
+  font-size: 16px;
+  line-height: 20px;
 }
 
 .post dl {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 12px 0;
+  display: flex;
+  gap: 48px;
+  margin: 16px 0;
 }
 
 .post dt {
   color: var(--faint);
-  font-size: 12px;
 }
 
 .post dd {
   margin: 0;
+  font-weight: 500;
+}
+
+.post .wide .foot {
+  margin-top: auto;
 }
 
 /* Gone before the screenshot. It stays for a screen reader. */
@@ -108,12 +220,26 @@ html:has(.post[open]) {
   margin: 0;
   padding: 6px 12px;
   border: 1px solid var(--edge);
-  background: var(--raised);
+  border-radius: 6px;
+  background: var(--control);
   color: var(--ink);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
   animation: hint-out 300ms 2.2s ease-out forwards;
+}
+
+/* Beside the controls under a wide frame, it is in no one's way. */
+.post .wide + .bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.post .wide + .bar .hint {
+  position: static;
+  animation: none;
 }
 
 @keyframes hint-out {

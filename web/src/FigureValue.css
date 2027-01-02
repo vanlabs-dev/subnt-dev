@@ -9,7 +9,8 @@
   margin-left: 4px;
   padding: 0;
   border: 0;
-  background: var(--raised);
+  border-radius: 6px;
+  background: var(--control);
   color: var(--mute);
   font: inherit;
   font-size: 11px;
@@ -29,7 +30,8 @@
   max-width: 200px;
   padding: 6px 8px;
   border: 1px solid var(--edge);
-  background: var(--raised);
+  border-radius: 6px;
+  background: var(--page);
   color: var(--ink);
   font-size: 12px;
   font-weight: 400;

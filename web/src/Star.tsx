@@ -1,4 +1,4 @@
-import type { Subnet } from './pass.ts'
+import { nameOf, type Subnet } from './pass.ts'
 import { toggleStar, useWatchlist } from './watchlist.ts'
 import './Star.css'
 
@@ -12,7 +12,7 @@ export function Star({ subnet, tabIndex }: { subnet: Subnet; tabIndex?: number }
       className="star"
       tabIndex={tabIndex}
       aria-pressed={on}
-      aria-label={`Watch ${subnet.name || `SN${subnet.netuid}`}`}
+      aria-label={`Watch ${nameOf(subnet)}`}
       title={on ? 'Remove from the Watchlist' : 'Add to the Watchlist'}
       onClick={() => toggleStar(subnet)}
     >

@@ -16,8 +16,12 @@
   line-height: 18px;
 }
 
-.items li:hover {
-  background: var(--panel);
+/* Its line goes with its corners. */
+.items li:hover,
+.items li:has(> .pick[aria-pressed='true']) {
+  border-bottom-color: transparent;
+  border-radius: 6px;
+  background: var(--raised);
 }
 
 .items .spark {
@@ -39,7 +43,7 @@
   grid-column: 4;
 }
 
-.items li > .signals {
+.items li > .why {
   grid-column: 2 / -1;
 }
 
@@ -55,13 +59,36 @@
   white-space: nowrap;
 }
 
-/* The whole item opens the subnet, except its star and marks. */
+/* The whole item opens the subnet, except its star and marks. Where it picks the subnet, only the name opens it. */
 .items a::after {
   position: absolute;
   inset: 0;
   content: '';
 }
 
+.items .pick {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.items .pick ~ div a {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.items .pick ~ div a::after {
+  content: none;
+}
+
+.items .pick ~ div a:hover {
+  text-decoration: underline;
+}
+
+.items .pick ~ div a,
 .items .star,
 .items .status-mark {
   position: relative;

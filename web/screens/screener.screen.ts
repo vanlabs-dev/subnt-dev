@@ -21,17 +21,77 @@ test('Screener by Net flow', async ({ page }) => {
   await expect(page).toHaveScreenshot('screener-flow.png', MAP)
 })
 
-test('Red signals', async ({ page }, { project }) => {
+test('Changed with every row, and its rules', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
-  await open(page, '/?list=Red+signals', 'pass.json')
-  await page.getByText('Why?').first().click()
-  await expect(page).toHaveScreenshot('red-signals.png', MAP)
+  await open(page, '/', 'pass.json')
+  await page.getByRole('button', { name: '9 more' }).click()
+  await expect(page.locator('.panel .items li')).toHaveCount(15)
+  // Off the row that is now under it, or the map flies behind the corners of the panel.
+  await page.mouse.move(0, 0)
+  await expect(page.locator('.panel')).toHaveScreenshot('changed.png')
+  await page.getByRole('button', { name: 'Rules' }).click()
+  const rules = page.getByRole('group', { name: 'Rules' })
+  await expect(rules.getByText(/^Subnets with an owner change/)).toBeVisible()
+  await expect(rules).toHaveScreenshot('changed-rules.png')
 })
 
-test('Changes', async ({ page }, { project }) => {
+test('a picked subnet leads the panel, also far down the list', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
-  await open(page, '/?list=Changes', 'pass.json')
-  await expect(page).toHaveScreenshot('changes.png', MAP)
+  await open(page, '/', 'pass.json')
+  await page.getByRole('button', { name: '9 more' }).click()
+  const row = page.getByRole('button', { name: 'Show Tidepool' })
+  await row.scrollIntoViewIfNeeded()
+  const before = (await row.boundingBox())!
+  // On the row, beside its name.
+  await row.click({ position: { x: before.width / 2, y: 20 } })
+  await expect(page).toHaveURL('/')
+  const picked = page.getByRole('region', { name: 'Picked subnet' })
+  await expect(picked.getByRole('heading', { name: 'Tidepool' })).toBeInViewport()
+  // The list stays where it was under the pointer.
+  expect((await row.boundingBox())!.y).toBeCloseTo(before.y, 0)
+
+  // By key, and never behind the picked subnet.
+  for (const name of ['hoτfloaτ', 'Actual', 'Almanac', 'Leadpoet', 'Targon', 'Liquidity', 'Bitsec.ai', 'REAX']) {
+    const button = page.getByRole('button', { name: `Show ${name}` })
+    await button.focus()
+    const [lead, focused] = [(await picked.boundingBox())!, (await button.boundingBox())!]
+    expect(focused.y, name).toBeGreaterThanOrEqual(lead.y + lead.height - 1)
+  }
+  await page.keyboard.press('Enter')
+  await expect(picked.getByRole('heading', { name: 'REAX' })).toBeVisible()
+  await page.mouse.move(0, 0)
+  await expect(picked).toHaveScreenshot('picked.png')
+
+  const chart = (await picked.locator('.day-plot').boundingBox())!
+  await page.mouse.move(chart.x + chart.width / 2, chart.y + 40)
+  await expect(picked.getByText('07:00 UTC')).toBeVisible()
+})
+
+test('Network news opens in full, and a long starred group leaves room for Changed', async ({ page }, { project }) => {
+  test.skip(project.name === '390', 'the phone layout has its own tests')
+  // All of them changed, and 131 and 137 are below the Pool floor.
+  await page.addInitScript(() => {
+    localStorage.setItem('watchlist', JSON.stringify([12, 131, 137, 92, 22].map((netuid) => ({ netuid }))))
+  })
+  await open(page, '/', 'pass.json')
+  const head = page.locator('.panel-head')
+  await expect(head).toHaveScreenshot('starred.png')
+  const unstar = head.getByRole('button', { name: 'Watch REAX' })
+  await unstar.scrollIntoViewIfNeeded()
+  await unstar.click()
+  await expect(head.getByText('4 of your 4 starred subnets changed')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await page.getByRole('button', { name: 'Upgrade to spec 602' }).click()
+  const news = page.getByRole('group', { name: 'All Network news' })
+  await expect(news.getByText('In the same pass as: Upgrade to spec 602')).toHaveCount(2)
+  await expect(news).toHaveScreenshot('news.png')
+})
+
+test('a search takes the place of Changed', async ({ page }, { project }) => {
+  test.skip(project.name === '390', 'the phone layout has its own tests')
+  await open(page, '/', 'pass.json')
+  await page.getByRole('searchbox').fill('co')
+  await expect(page.locator('.panel')).toHaveScreenshot('search.png')
 })
 
 test('Screener on an older pass JSON', async ({ page }) => {
@@ -44,6 +104,16 @@ test('All subnets', async ({ page }) => {
   await expect(page).toHaveScreenshot('all-subnets.png')
 })
 
+test('All subnets with a filter', async ({ page }) => {
+  await open(page, '/?view=all&filter=red', 'pass.json')
+  await expect(page).toHaveScreenshot('all-subnets-red.png')
+})
+
+test('All subnets with an empty Watchlist', async ({ page }) => {
+  await open(page, '/?view=all&filter=watchlist', 'pass.json')
+  await expect(page).toHaveScreenshot('all-subnets-unwatched.png')
+})
+
 test('Subnet view', async ({ page }) => {
   await open(page, '/sn/64', 'pass.json')
   await page.reload()
@@ -51,10 +121,41 @@ test('Subnet view', async ({ page }) => {
   await expect(page).toHaveScreenshot('subnet.png', { fullPage: true })
 })
 
-test('Subnet view with Red signals', async ({ page }) => {
-  await open(page, '/sn/3', 'pass.json')
-  await page.getByRole('heading', { name: 'Why it is listed' }).scrollIntoViewIfNeeded()
-  await expect(page.getByRole('heading', { name: 'Why it is listed' }).locator('..')).toHaveScreenshot('why-listed.png')
+test('Subnet view with its reasons, in Changed and below the Pool floor', async ({ page }) => {
+  await open(page, '/sn/92', 'pass.json')
+  await expect(page.getByRole('heading', { name: 'Why it is in Changed' })).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveScreenshot('subnet-changed.png')
+  await open(page, '/sn/137', 'pass.json')
+  await expect(page.getByText('Not in Changed: its Pool is under 1,000 TAO')).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveScreenshot('subnet-below-floor.png')
+})
+
+test('Subnet view with its Turning points and Red signals', async ({ page }) => {
+  await open(page, '/sn/92', 'pass.json')
+  const heading = page.getByRole('heading', { name: 'Turning points and Red signals' })
+  await heading.scrollIntoViewIfNeeded()
+  await expect(heading.locator('..')).toHaveScreenshot('standing-signals.png')
+})
+
+test('a link from the first look opens the top of the Subnet view', async ({ page }, { project }) => {
+  await page.addInitScript(() => localStorage.setItem('watchlist', JSON.stringify([{ netuid: 137 }])))
+  const isPhone = project.name === '390'
+  const links = isPhone
+    ? [page.locator('.rows a').nth(5)]
+    : [
+        page.getByRole('region', { name: 'Starred subnets' }).locator('a[href="/sn/137"]'),
+        page.getByRole('region', { name: 'Picked subnet' }).getByRole('link'),
+        page.locator('.panel .items a[href^="/sn/"]').last(),
+      ]
+  for (const link of links) {
+    await open(page, '/', 'pass.json')
+    await link.scrollIntoViewIfNeeded()
+    await link.click()
+    await expect(page).toHaveURL(/\/sn\/\d+$/)
+    await expect(page.locator('.subnet h2')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.subnet .plot').first()).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  }
 })
 
 test('a status mark gives its reason on hover and on tap', async ({ page }) => {

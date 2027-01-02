@@ -33,6 +33,8 @@ export function useSwipe(page: number, pages: number, onTurn: (page: number, pan
     // A second finger changes nothing.
     if (!event.isPrimary || event.button !== 0) return
     swiped.current = false
+    // An open menu or post lies over the page. React sends its events here too.
+    if ((event.target as Element).closest('[popover], dialog')) return
     const { clientX: x, clientY: y, timeStamp: time } = event
     drag.current = { x, y, by: 0, sideways: false, last: { x, time }, speed: 0 }
   }

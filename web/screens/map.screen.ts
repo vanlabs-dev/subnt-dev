@@ -27,7 +27,7 @@ const faults = (page: Page) =>
     const map = document.querySelector('.map')!.getBoundingClientRect()
     const fixed = [...boxes('.map .names text'), ...boxes('.map .ticks text')]
     const labels = boxes('.map .labels text')
-    const controls = boxes('.map .controls')
+    const controls = [...boxes('.map .controls'), ...boxes('.picker'), ...boxes('.key .menu-button'), ...boxes('.breadth')]
     const discs = [...document.querySelectorAll('.map .face, .map .pinned')].map((mark) => ({
       name: mark.getAttribute('aria-label')!,
       box: mark.querySelector('.disc')!.getBoundingClientRect(),
@@ -70,6 +70,34 @@ test('a label with wide letters stays clear too', async ({ page }) => {
   await open(page, '/', 'pass.json', pass)
   await expect(page.locator('.map .labels text')).not.toHaveCount(0)
   expect(await faults(page)).toEqual([])
+})
+
+/** The colour of the ground under each quadrant name. */
+const grounds = (page: Page) =>
+  page.locator('.map .names text').evaluateAll((names) =>
+    Object.fromEntries(
+      names.map((name) => {
+        const { x, y, width, height } = name.getBoundingClientRect()
+        const ground = document.elementsFromPoint(x + width / 2, y + height / 2).find((element) => element.closest('.grounds'))
+        return [name.textContent!.replace(/\d/g, ''), ground && getComputedStyle(ground).fill]
+      }),
+    ),
+  )
+
+test('each quadrant has its own ground, which follows a zoom and a pan', async ({ page }) => {
+  await open(page, '/', 'pass.json')
+  const colours = {
+    'Turning up': 'rgb(45, 58, 63)',
+    Strong: 'rgb(45, 67, 59)',
+    'Turning down': 'rgb(59, 57, 54)',
+    Weak: 'rgb(68, 52, 54)',
+  }
+  expect(await grounds(page)).toEqual(colours)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await drag(page, 80, -60)
+  const moved = await grounds(page)
+  expect(Object.keys(moved).length).toBeGreaterThan(0)
+  expect(colours).toMatchObject(moved)
 })
 
 const place = (page: Page, name: RegExp) => page.getByRole('link', { name }).locator('.disc').boundingBox()

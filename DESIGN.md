@@ -1,8 +1,8 @@
 # Design rules
 
-Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
+Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces, Color and the favicon. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. It is not built yet: until it is, `web/src/tokens.ts` and `check:design` still hold the old values. The build changes both. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
+The rules marked #129 come from branch `prototype/lighter-look`, and the phone rules marked #125 from branch `prototype/phone-first-look` (`/?variant=C`).
 
 ## How design is decided
 
@@ -60,6 +60,9 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **A Red signal is an amber ring with no count. A leverage line shows only on the subnet the viewer points at.**
   Why (*inferred*): standing conditions drew more ink than the changes.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **Standing leverage is grey, never amber: the line and the words on the map, and one tag under the reasons of a subnet in Changed.** The tag says "Held up by longs" or "Held down by shorts" with the size of the move, from 5%.
+  Why (*inferred*): it is a condition that can last for months, not a Red signal.
+  <!-- issue #149. -->
 
 ## Interaction
 
@@ -69,16 +72,25 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 
 ## Responsive layout
 
-- **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width.
+- **The map fills the window. One panel floats over its left side with the changed subnets, and the network's figures head that panel.** There is no strip across the top, no right rail and no board of tiles. A Network button opens every network figure in groups, at every width. Above a phone, All subnets and the Subnet view have the same head at their top.
   Why: the owner picked Map floor, then "go with no bar". *Inferred*: the old band dropped figures on narrow screens.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **The picked subnet leads the panel, above the rows: its name, star, 24-hour move, every reason, and one chart of every changed subnet on one scale.** The picked line is in front in the up or down colour, and the others are grey. Hours with no reading leave a break. It stays in view while the list scrolls, except in a low window. The first row is picked on load, a click on a row picks it, and its name opens the subnet.
+  Why: the owner likes that "all the lines are showing". *Inferred*: a pick far down the list must show its result.
+  <!-- issue #147, from round 4 of issue #129. -->
+- **Network news is one line under search, and the viewer's starred subnets come next, above the heading of Changed.** The news line shows the newest entry and opens all of them. Each starred subnet that changed has one short row, and after three of them the group scrolls. With none, one line says so.
+  Why (*inferred*): both must be seen first, and neither may push the changed subnets out of view.
+  <!-- issue #148. -->
 - **Search sits at the top of the panel, always visible. Matches replace the panel's list as the viewer types, and clearing the text brings the changed subnets back.**
   Why (*inferred*): at the bottom it moved when "N more" opened, and could fall below the fold.
   <!-- 2027-01-01: the owner accepted it, issue #126. -->
 - **The breadth card floats at the map's right edge: one bar for every four subnets, risers above fallers, largest moves at the outer ends.**
   - The height of a colour is its true share of the market. The length of a bar is how far its subnets moved.
   - It counts every subnet with the picked up figure, also those too new for the map. It ignores zoom.
-  - Pointing at a bar dims every other subnet on the map and shows the bar's range, clear of the map's buttons. Pointing at a list row lights its bar.
+  - Pointing at a bar dims every other subnet on the map and shows the bar's range, clear of the map's buttons. Pointing at a list row or a mark lights its bar.
+  - A move that reads 0.0% is neither up nor down. It is grey, between the two colours, in a bar of its own kind.
+  - A last bar of fewer than four subnets is as much shorter, and sits beside the split.
+  - With no figure there is no card. Up to 600 px wide there is no room for it.
   Why: bars level with the map's own scale looked like "an even split at 50/50 while thats not the case".
   <!-- 2026-12-31: "this is good", issue #129. -->
 - **Up to 1024 px wide, the panel sits below the map and the page scrolls.** A phone gets the phone layout instead (see Phone layout).
@@ -87,7 +99,7 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **The page is drawn for about 1680 x 1000. A larger window shows the same page, scaled up as one, to at most 2.4 times. A smaller one is never scaled down.**
   Why: the pages looked "quite different on my 4k screen compared to my smaller laptop screen".
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
-- **The up-axis picker floats at the top centre of the map.** Quadrant names keep clear of it.
+- **The up-axis picker floats at the top centre of the map.** Quadrant names keep clear of it. The map's key is behind a Key button, under the zoom buttons.
   Why (*inferred*): its own strip took height from a map that now fills the window.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
 
@@ -110,9 +122,9 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 
 Rules from the phone prototype (issue #30). Eight variants are kept on branch `prototype/phone-variants`; the owner picked G on a real phone.
 
-- **A phone is a coarse pointer at 600 px wide or less, read with `matchMedia`, never the user agent.** A phone in landscape is wider and keeps the sheet layout.
+- **A phone is a coarse pointer at 600 px wide or less, read with `matchMedia`, never the user agent.** A phone in landscape is wider and keeps the map, with the panel below it.
   Why (*inferred*): width plus pointer was the assumption the owner did not overrule; no landscape layout was asked for.
-  <!-- 2026-12-23: owner approved closing with variant G; landscape kept on the sheet layout as the default. -->
+  <!-- 2026-12-23: owner approved closing with variant G; landscape kept on the wide layout as the default. -->
 - **No market map on a phone home screen.** The map stays on wider screens and in the post view.
   Why: on a phone the owner was "unable to see whats going on simply because of the small screen and it being crammed in there".
   <!-- 2026-12-23: rejected map first, tab bar and list first, all led by the map. -->
@@ -120,10 +132,10 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
   Why: a 2x2 grid of all four was "the closest" but "not a great UX": cramped, and it read as a table. "G feels closest, but add swipe between quadrants." Changed joined as the first page with the first look.
   <!-- 2026-12-23: owner picked G (quadrant tabs, big rows) over swipe cards (F) and a zoomed map (H), then "yes G works". -->
   <!-- 2027-01-02: "go with the fifth tab variant", issue #125, over one shared chart with a bottom bar (A) and big rows with the quadrants below (B). -->
-- **The Changed page holds the network news line, the starred line, then the changed subnets: the first 6, and "N more" opens the rest.** A row has the logo, the name, each reason in short, a 24-hour chart and the 24-hour move. A tap opens the subnet. With no pass to compare with, the count is "–", never 0.
+- **The Changed page holds the network news line, the starred line, then the changed subnets: the first 6, and "N more" opens the rest.** A row has the logo, the name, each reason in short, the grey leverage tag under them, a 24-hour chart and the 24-hour move. A tap opens the subnet, and Back returns to the same place in the list. With no pass or no lending to compare with and nothing listed, the count is "–", never 0. All subnets and the Rules button come after the rows, also when nothing is listed. On a quadrant page, the up-axis picker, All subnets and Share are above the rows.
   Why (*inferred*): the owner sees all six without a scroll, and the detail is one tap away.
   <!-- 2027-01-02: signed off with the fifth tab, issue #125. -->
-- **Search and the Watchlist are two icons in the phone's head, beside Network.** Search opens a full page with one field and covers every subnet. The star opens All subnets with the Watchlist filter, as the starred line does. The TAO price leaves the head and stays under Network.
+- **Search and the Watchlist are two icons in the phone's head, beside Network.** Search opens a full page with one field and covers every subnet. The star opens All subnets with the Watchlist filter, as the starred line does. Network opens every network figure, as on a wide screen, and the TAO price is only there. The head gives the pass's hour and age, and Late. A Spec that is not reviewed has a line under it.
   Why (*inferred*): there is no lists page to hold them, and the head has no room for the price as well.
   <!-- 2027-01-02: signed off with the fifth tab, issue #125. -->
 - **A phone row in a quadrant is large: a 17 px name, the move in a square badge, and a 30-day chart across the full screen width with the last 7 days in colour.**
@@ -147,28 +159,31 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 - **One subnet, or all changed subnets on one scale with a name at each line's end.** On one subnet, numbered marks on the line match short notes under it.
   Why: the owner called the first "very good screenshot material" and likes that "all the lines are showing".
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **The picked subnet or all of them is chosen under the frame, never in it.** In the post of all, the picked line stays in front. A mark sits only where a signal is known to have started, and a reason with no known start has a note without a number. A mark is amber for a Red signal, else white. The frame is smaller only when the window is. Up to 30 subnets get a name, and past that the post says how many lines have none.
+  Why (*inferred*): a guessed place on the line would be a wrong fact in a public image.
+  <!-- issue #154. -->
 - **Text in a post is about 16 px or more.** A day with many subnets may go smaller in the list of names.
   Why (*inferred*): a phone shows the image at about a third of its size.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
-- **On the phone's Changed page, the post is upright and fills the screen: the count, the shared 24h chart, and every changed subnet with its move.** It never shows the starred line or a star. With no changed subnet, or no pass to compare with, the page has no Share.
+- **On the phone's Changed page, the post is upright and fills the screen: the count, the shared 24h chart, and every changed subnet with its move.** The names are under the chart, in the order of the line ends, in two columns past 16. The first row of the list is in front, and its name is marked. Every subnet is named, in text of 11 px or more. Share is after the rows, beside the Rules button. It never shows the starred line or a star. With no changed subnet, or no pass to compare with, the page has no Share.
   Why (*inferred*): the 1200 x 675 frame shrinks its text to about 5 px on a phone, and a post must not show a viewer's Watchlist.
   <!-- 2027-01-02: "yes to all three recommendations", issue #134. -->
-- **The Subnet view's post takes this look and keeps the picked period, 7d or 90d. The desktop has no post of the whole map.**
+- **The Subnet view's post takes this look and keeps the picked period, 7d or 90d. The desktop has no post of the whole map.** On a phone it is upright, with the same text sizes.
   Why (*inferred*): most subnets have no change in 24 hours, and the map already fills the desktop window.
   <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
 
 ## Subnet view
 
-- **A link from the first look opens the top of the page. The subnet's reasons sit between the price chart and the Pool chart, in the same words as on the first look.** The block is headed "Why it is in Changed". Below the Pool floor it is headed "Changed in the last 24 hours" and says why the subnet is not in Changed.
+- **A link from the first look opens the top of the page. The subnet's reasons sit between the price chart and the Pool chart, in the same words as on the first look.** The block is headed "Why it is in Changed". Below the Pool floor it is headed "Changed in the last 24 hours" and says why the subnet is not in Changed. Its standing signals are further down, under "Turning points and Red signals", each with when it started.
   Why (*inferred*): a jump to the reason would skip the price chart, and a row can have several reasons.
   <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
 
 ## Favicon and link card
 
-- **The favicon is a black square with a red square inside: `#000000`, and `#e5342b` centred at half the width.** It is the one exception to the colour rule, and the red is used nowhere else.
+- **The favicon is a black square with a red square inside: `#000000`, and `#e5342b` centred at half the width.** It is the one exception to the colour rule, and the red is used nowhere else. `npm run check:design` enforces both colours.
   Why: the owner wants it "simple". The shades and the size are not the owner's words.
   <!-- 2027-01-02: "the favicon should be a black square with a red square inside, simple", issue #134. -->
-- **The link preview card is one fixed 1200 x 630 image for every link: the new map with its coloured quadrants and no real figures.**
+- **The link preview card is one fixed 1200 x 630 image for every link: the new map with its coloured quadrants and no real figures.** Its marks are at made-up places, and it names no subnet. Its line, "What changed on Bittensor subnets in the last 24 hours", is also the page description.
   Why (*inferred*): sites keep old copies of a card, so a live one could show old changes as current.
   <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
 
@@ -179,6 +194,9 @@ Rules from the All subnets prototype (issue #28). The three layouts are kept on 
 - **All subnets shows one column group at a time behind a group switch. The name, the 30-day chart, price and 7d stay in every group.** From 820 px wide the table never scrolls sideways; below 1200 px it uses short headers and a narrower name and chart.
   Why: the owner picked Lens over every column at once (Sheet) and chart rows that open to every figure. *Inferred*: a sideways scroll hides the figures being compared.
   <!-- 2026-12-23: "go with Lens, but pin the headers like Sheet" -->
+- **All subnets has one filter switch: All, Red signals or Watchlist, each with its count. A filter only hides rows, and it is in the address.** With no data, the count is "–", never 0. On a phone the switch is under the title and scrolls away.
+  Why (*inferred*): the standing lists need a home once they leave the front page, and a phone has no height for a third pinned row.
+  <!-- issue #144. -->
 - **The table header is pinned in two rows, the group name over the column names, and the name column is pinned on the left.**
   Why: the owner asked to "pin the headers like Sheet".
   <!-- 2026-12-23: "go with Lens, but pin the headers like Sheet" -->

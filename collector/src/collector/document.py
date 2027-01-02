@@ -8,7 +8,8 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from collector import review
+from collector import changed, network_news, review
+from collector.changed import Entry
 from collector.changes import ChangeList, ParameterChange
 from collector.files import utc_stamp
 from collector.flags import FLAGS
@@ -24,6 +25,8 @@ from collector.model import (
     Subnet,
     with_estimate,
 )
+from collector.network_news import News
+from collector.signal_times import SignalTimes
 from collector.windows import History
 
 VERSION = 1
@@ -39,7 +42,10 @@ def build(
     taken: Pass,
     history: History,
     registered: dict[int, int],
-    changed: ChangeList,
+    log: ChangeList,
+    listed: list[Entry],
+    news: list[News],
+    times: SignalTimes,
     logos: dict[Identity, str],
     checked_ms: int | None,
 ) -> dict[str, Any]:
@@ -71,9 +77,19 @@ def build(
             for step, slots in history.slots.items()
         },
         "network": _figures(taken.network),
-        "changes_since": _stamp(changed.since_ms),
-        "parameter_changes": [_parameter(change) for change in changed.parameters],
-        "last_parameter_change": changed.last_parameter and _parameter(changed.last_parameter),
+        "changes_since": _stamp(log.since_ms),
+        "parameter_changes": [_parameter(change) for change in log.parameters],
+        "last_parameter_change": log.last_parameter and _parameter(log.last_parameter),
+        "compared_with": _stamp(times.compared_with_ms),
+        "network_news": [_news(one) for one in news],
+        "changed": [_entry(entry) for entry in listed],
+        "changed_rules": {
+            "reasons": [{"kind": kind, "rule": rule.words} for kind, rule in changed.RULES.items()],
+            "floor": changed.FLOOR,
+            "hold": changed.HOLD,
+            "network": changed.NETWORK,
+            "order": changed.ORDER,
+        },
         "subnets": [
             {
                 "netuid": subnet.netuid,
@@ -85,9 +101,9 @@ def build(
                     {name: f for name, f in subnet.figures.items() if name not in FLAGS}
                 ),
                 "flags": _figures({name: subnet.figures[name] for name in FLAGS}),
-                "turning_points": _signals(subnet, "turning"),
-                "red_signals": _signals(subnet, "red"),
-                "changes": [asdict(one) for one in changed.subnets.get(subnet.identity, [])],
+                "turning_points": _signals(subnet, "turning", times),
+                "red_signals": _signals(subnet, "red", times),
+                "changes": [asdict(one) for one in log.subnets.get(subnet.identity, [])],
                 "series": {
                     step: {name: _series(history, step, name, subnet) for name in CHARTED}
                     for step in history.slots
@@ -148,9 +164,52 @@ def _parameter(change: ParameterChange) -> dict[str, Any]:
     }
 
 
-def _signals(subnet: Subnet, kind: SignalKind) -> list[dict[str, Any]]:
+def _news(news: News) -> dict[str, Any]:
+    event = news.event
+    return {
+        "kind": news.kind,
+        "label": news.label,
+        "detail": news.detail,
+        "time": _stamp(news.time_ms),
+        "event": event
+        and {
+            "signal": event.turn.name,
+            "change": network_news.way(event.turn),
+            "count": event.count,
+            "same_pass": event.same_pass,
+        },
+    }
+
+
+def _entry(entry: Entry) -> dict[str, Any]:
+    return {
+        "netuid": entry.subnet.netuid,
+        "group": entry.group,
+        "reasons": [
+            {
+                "kind": reason.kind,
+                "label": reason.label,
+                "detail": reason.detail,
+                "since": _stamp(reason.since_ms),
+                "red": reason.red,
+            }
+            for reason in entry.reasons
+        ],
+        "multiple": entry.multiple,
+        "below_floor": entry.below_floor,
+    }
+
+
+def _signals(subnet: Subnet, kind: SignalKind, times: SignalTimes) -> list[dict[str, Any]]:
+    since = times.since[subnet.identity]
     return [
-        {"name": s.name, "label": s.label, "rule": s.rule, "detail": s.detail}
+        {
+            "name": s.name,
+            "label": s.label,
+            "rule": s.rule,
+            "detail": s.detail,
+            "since": _stamp(since[s.name]),
+        }
         for s in subnet.signals
         if s.kind == kind
     ]

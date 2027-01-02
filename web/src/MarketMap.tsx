@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { barsOf } from './breadth.ts'
+import { Breadth } from './Breadth.tsx'
 import { useDelayed, type SetLater } from './delay.ts'
+import { redSignals } from './flags.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
-import { useDrag, useFlight } from './mapMotion.ts'
-import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
+import { centredOn, CONTROLS, HOME, layout, MARGIN, panned, viewOf, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
+import { spotOn, useDrag, useFlight } from './mapMotion.ts'
+import { AXES, heldText, quadrantOf, type Placed, type Quadrant, type UpAxis } from './market.ts'
 import { logoUrl, type Subnet } from './pass.ts'
 import { Star } from './Star.tsx'
 import { follow } from './url.ts'
@@ -19,29 +22,34 @@ const LINGER = { leave: 300, cross: 120 }
 
 type Props = {
   placed: Placed[]
+  /** The subnets in Changed. Each has its logo. */
+  changed: Subnet[]
   axis: UpAxis
   pointed?: number
-  /** For a post: what to frame. No buttons, no lines that need a key, and nothing of the viewer's own Watchlist. */
-  post?: Framed
+  /** Every subnet of the pass, for the breadth card. A post has no card. */
+  subnets?: Subnet[]
+  /** For a post: the quadrant to frame. No buttons, and nothing of the viewer's own Watchlist. */
+  post?: Quadrant
 }
 
 /** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
-export function MarketMap({ placed, axis, pointed, post }: Props) {
+export function MarketMap({ placed, changed, axis, pointed, subnets, post }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
-  const [view, setView] = useState<View>(() => viewOf(post ?? 'all'))
+  const [view, setView] = useState<View>(() => (post ? viewOf(post) : HOME))
   const [hovered, setHovered] = useDelayed<number>()
   const watchlist = useWatchlist()
   const isWatched = post ? never : watchlist.isWatched
   const [focused, setFocused] = useState<number>()
 
+  const margin = post ? MARGIN.post : MARGIN.map
   useEffect(() => {
     const observer = new ResizeObserver(([{ contentRect }]) =>
-      setSize({ width: contentRect.width, height: contentRect.height }),
+      setSize({ width: contentRect.width, height: contentRect.height, margin }),
     )
     observer.observe(svg.current!)
     return () => observer.disconnect()
-  }, [])
+  }, [margin])
 
   // The view to return to after a flight. The viewer's own move ends the flight, and there is no return.
   const before = useRef<View>(undefined)
@@ -63,7 +71,8 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
       if (!size) return
       takeOver()
       const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.012 : 0.0016))
-      setView((from) => zoomed(from, factor, event.offsetX, event.offsetY, size))
+      const { x, y } = spotOn(element, event, size)
+      setView((from) => zoomed(from, factor, x, y, size))
     }
     element.addEventListener('wheel', onWheel, { passive: false })
     return () => element.removeEventListener('wheel', onWheel)
@@ -72,12 +81,19 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
   const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
   const map = useMemo(
-    () => size && layout(placed, size, view, AXES[axis].title, { isListed: (subnet) => inPassLists(subnet) || isWatched(subnet), post }),
-    [placed, size, view, axis, isWatched, post],
+    () => size && layout(placed, size, view, AXES[axis].title, { isNotable: (subnet) => changed.includes(subnet) || isWatched(subnet), post }),
+    [placed, changed, size, view, axis, isWatched, post],
   )
   const shown = hovered ?? pointed ?? focused
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
+
+  const bars = useMemo(() => barsOf(subnets ?? [], axis), [subnets, axis])
+  const barOf = (netuid?: number) => bars.find(({ moves }) => moves.some((move) => move.netuid === netuid))
+  // A subnet of the bar under the pointer, as a new pass makes new bars.
+  const [inBar, setInBar] = useState<number>()
+  const bar = barOf(inBar)
+  const dim = (netuid: number) => (bar && barOf(netuid) !== bar ? 'dim' : undefined)
 
   const target = map?.marks.find((mark) => mark.netuid === pointed)
   const flyTo = useEffectEvent(() => {
@@ -85,8 +101,9 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
       before.current ??= view
       fly(centredOn(target, view, Math.max(view.zoom, FLY_ZOOM), size))
     } else if (before.current) {
-      // It is forgotten on arrival only: a flight that starts on the way back returns there too.
-      fly(before.current, () => (before.current = undefined))
+      // It is not forgotten on arrival: the last frame may not be drawn yet when the next flight starts, and that
+      // flight would save a place just short of it. Only the viewer's own move ends it.
+      fly(before.current)
     }
   })
   useEffect(() => flyTo(), [pointed])
@@ -107,18 +124,18 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
       <svg ref={svg} role="group" aria-label="Market map" {...drag.handlers}>
         {map && size && (
           <>
-            <rect className="low" y={map.centre.y} width={size.width} height={Math.max(0, size.height - map.centre.y)} />
+            <Grounds centre={map.centre} size={size} />
             <g className="grid">
               {map.verticals.map(({ tick, x }) => (
                 <line key={tick} x1={x} x2={x} y2={size.height} />
               ))}
               {map.horizontals.map(({ tick, y }) => (
-                <line key={tick} y1={y} y2={y} x2={size.width} />
+                <line key={tick} y1={y} y2={y} x1={-PAST} x2={size.width + PAST} />
               ))}
             </g>
             <g className="axis">
               <line x1={map.centre.x} x2={map.centre.x} y2={size.height} />
-              <line y1={map.centre.y} y2={map.centre.y} x2={size.width} />
+              <line y1={map.centre.y} y2={map.centre.y} x1={-PAST} x2={size.width + PAST} />
             </g>
             <g className="ticks">
               {(post ? map.ticks : [...map.ticks, map.title]).map(({ text, x, y, anchor }) => (
@@ -141,8 +158,8 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
               ))}
             </g>
             <g className="held">
-              {!post && map.heldLines.map(({ netuid, by, x1, y1, x2, y2 }) => (
-                <g key={`${netuid}${by}`} className={netuid === shown ? `${by} shown` : by} data-netuid={netuid}>
+              {map.heldLines.filter(({ netuid }) => netuid === shown).map(({ netuid, by, x1, y1, x2, y2 }) => (
+                <g key={by} data-netuid={netuid}>
                   <line x1={x1} y1={y1} x2={x2} y2={y2} />
                   <circle cx={x2} cy={y2} r={3} />
                 </g>
@@ -150,7 +167,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
             </g>
             <g className="marks">
               {map.marks.map((mark) => (
-                <g key={mark.netuid} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
+                <g key={mark.netuid} className={dim(mark.netuid)} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
                   <a
                     href={`/sn/${mark.netuid}`}
                     className={[mark.hasFace && 'face', mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
@@ -174,7 +191,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
                     <circle className="hit" r={Math.max(mark.r, 9)} />
                     <circle className="disc" r={mark.r} />
                     {mark.hasFace && <Face key={mark.subnet.logo} mark={mark} />}
-                    <RedSignals mark={mark} />
+                    {redsOf(mark) > 0 && <circle className="ring" r={mark.r + 2} />}
                     {mark.pin && <path className="pin" d={ARROWS[mark.pin](mark.r + 4)} />}
                   </a>
                 </g>
@@ -182,7 +199,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
             </g>
             <g className="labels">
               {map.labels.map(({ netuid, text, x, y, anchor }) => (
-                <text key={netuid} x={x} y={y} textAnchor={anchor}>
+                <text key={netuid} className={dim(netuid)} x={x} y={y} textAnchor={anchor}>
                   {text}
                 </text>
               ))}
@@ -191,6 +208,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
         )}
       </svg>
       {tip && size && <Tip mark={tip} axis={axis} size={size} onHold={setHovered} />}
+      <Breadth bars={bars} axis={axis} lit={bar ?? barOf(shown)} isPointed={bar !== undefined} onPoint={(to) => setInBar(to?.moves[0].netuid)} />
       {!post && (
         <div className="controls" style={{ top: CONTROLS.inset, right: CONTROLS.inset }}>
           <button type="button" aria-label="Zoom in" onClick={() => zoomBy(STEP)}>
@@ -213,11 +231,24 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
 const never = () => false
 
 const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
-const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
+const redsOf = ({ subnet }: Mark) => redSignals(subnet).length
 
-/** One of the lists that come with the pass names it. */
-const inPassLists = ({ turning_points, red_signals, changes }: Subnet) =>
-  [turning_points, red_signals, changes].some((entries) => entries?.length)
+/** How far the grounds and lines run past both sides of the map, in px: under the panel, to the edge of the window. */
+const PAST = 600
+
+/** The colour of each quadrant, from the axes to the edges of the map. */
+function Grounds({ centre, size }: { centre: { x: number; y: number }; size: Size }) {
+  const [x, y] = [Math.min(Math.max(centre.x, -PAST), size.width + PAST), Math.min(Math.max(centre.y, 0), size.height)]
+  const [left, right, low] = [x + PAST, size.width + PAST - x, size.height - y]
+  return (
+    <g className="grounds">
+      <rect className="turning-up" x={-PAST} width={left} height={y} />
+      <rect className="strong" x={x} width={right} height={y} />
+      <rect className="weak" x={-PAST} y={y} width={left} height={low} />
+      <rect className="turning-down" x={x} y={y} width={right} height={low} />
+    </g>
+  )
+}
 
 /** The logo, or the netuid when there is none or its file does not load. */
 function Face({ mark: { subnet, netuid, r } }: { mark: Mark }) {
@@ -229,24 +260,6 @@ function Face({ mark: { subnet, netuid, r } }: { mark: Mark }) {
       <image href={url} x={-r} y={-r} width={2 * r} height={2 * r} onError={() => setFailed(true)} />
       <circle className="edge" r={r} />
     </>
-  )
-}
-
-/** An amber ring, and how many Red signals the subnet has. */
-function RedSignals({ mark }: { mark: Mark }) {
-  const count = redsOf(mark)
-  if (!count) return null
-  // At the top right, or across from there when the arrow of a pinned mark is in the way.
-  const side = mark.pin === 'up' || mark.pin === 'right' ? -1 : 1
-  const at = side * ((mark.r + 2) * Math.SQRT1_2 + 2)
-  return (
-    <g className="reds">
-      <circle className="ring" r={mark.r + 2} />
-      <g transform={`translate(${at.toFixed(1)} ${(-at).toFixed(1)})`}>
-        <circle className="count" r={5.5} />
-        <text dy="0.36em">{count}</text>
-      </g>
-    </g>
   )
 }
 
@@ -291,11 +304,11 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
         ))}
       </p>
       {mark.held.map((held) => (
-        <p key={held.by} className={held.by}>
+        <p key={held.by} className="leverage">
           {heldText(held)}
         </p>
       ))}
-      {redsOf(mark) > 0 && <p className="red">{mark.subnet.red_signals!.map(({ label }) => label).join(', ')}</p>}
+      {redsOf(mark) > 0 && <p className="red">{redSignals(mark.subnet).map(({ label }) => label).join(', ')}</p>}
       <span
         className="tip-star"
         onPointerEnter={(event) => event.pointerType === 'mouse' && onHold(mark.netuid)}

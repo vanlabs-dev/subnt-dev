@@ -95,6 +95,21 @@
   margin: 0;
 }
 
+/* The reasons are text of the page here, not a note under a row. */
+.subnet .reasons {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.subnet .reasons p,
+.subnet .not-listed {
+  margin: 0 0 4px;
+}
+
+.subnet .not-listed {
+  color: var(--faint);
+}
+
 .flags {
   margin: 0;
   padding: 0;

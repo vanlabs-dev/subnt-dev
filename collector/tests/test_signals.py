@@ -144,12 +144,14 @@ def test_what_fired_is_stored_and_in_the_pass_json(collect):
             "label": "Emission burn high",
             "rule": "Over 50% of the emission is burned or recycled, miner burn included.",
             "detail": None,
+            "since": None,
         },
         {
             "name": "held_by_longs",
             "label": "Held up by longs",
             "rule": "The Long-held premium is 5% or more.",
             "detail": "Long-held premium 15.0%",
+            "since": None,
         },
     ]
     stored = rows(collect.data, "SELECT kind, name, detail FROM signal WHERE netuid = 3")

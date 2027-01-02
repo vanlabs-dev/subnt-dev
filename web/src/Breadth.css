@@ -1,0 +1,90 @@
+/* Beside the right edge of the map, in the room that .market leaves free (Screener.css). */
+.breadth {
+  position: absolute;
+  top: var(--gap);
+  bottom: var(--gap);
+  left: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: var(--card);
+  padding: 10px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--page);
+  box-shadow: var(--cast);
+}
+
+.breadth p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.breadth .bars {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.breadth .side {
+  position: relative;
+  flex: 0 1 0;
+  min-height: 0;
+}
+
+.breadth svg {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The stroke is the gap between two bars. It does not stretch with the bars. */
+.breadth rect {
+  stroke: var(--page);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.breadth .up {
+  fill: var(--up);
+}
+
+.breadth .down {
+  fill: var(--down);
+}
+
+.breadth .flat {
+  fill: var(--faint);
+}
+
+.breadth .lit {
+  fill: var(--ink);
+}
+
+.breadth .hit {
+  fill: transparent;
+  stroke: none;
+}
+
+/* On the map, left of its buttons at every height, so that it keeps its place from bar to bar. */
+.breadth .range {
+  position: absolute;
+  right: calc(100% + 62px);
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--page);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}

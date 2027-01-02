@@ -22,6 +22,8 @@ export type Subnet = {
   figures?: {
     pool_tao?: Figure
     alpha_price?: Figure
+    change_24h?: Figure
+    usual_move?: Figure
     change_7d?: Figure
     change_30d?: Figure
     against_median_7d?: Figure
@@ -32,6 +34,8 @@ export type Subnet = {
     short_held_discount?: Figure
     leverage_out?: Figure
     open_shorts?: Figure
+    net_shorts_24h?: Figure
+    net_longs_24h?: Figure
     short_cap_used?: Figure
     long_cap_used?: Figure
     short_rate?: Figure
@@ -69,14 +73,42 @@ export type Subnet = {
   series?: { hourly?: Series; daily?: Series }
 }
 
-/** An entry of the Change list. `order` is 0 for the owner and Red signals, 1 for leverage and 2 for the rest. */
-export type Change = { order: number; label: string; detail: string | null; red: boolean }
+/** The name, or the netuid when there is none. */
+export const nameOf = ({ name, netuid }: Subnet) => name || `SN${netuid}`
+
+/** A netuid can go to another subnet. */
+export const keyOf = ({ netuid, registered_at }: Subnet) => `${netuid}-${registered_at}`
+
+/** An entry of the Change log. */
+export type Change = { label: string; detail: string | null; red: boolean }
 
 /** A chain setting that changed, in words. */
 export type ParameterChange = { label: string; old: string; new: string; time: string }
 
-/** A Turning point or a Red signal that fired. `detail` holds the figures behind it, and a flag has none. */
-export type Signal = { name: string; label: string; rule: string; detail: string | null }
+/** A Turning point or a Red signal that fired. `detail` holds the figures behind it, and a flag has none.
+ * `since` is when it started: null when no live pass saw it off. */
+export type Signal = { name: string; label: string; rule: string; detail: string | null; since?: string | null }
+
+export type ReasonKind = 'owner' | 'red_signal' | 'price' | 'lending' | 'turning_point' | 'registration' | 'red_cleared'
+
+/** Why a subnet is in Changed, in words. `since` is when it started, or ended for `red_cleared`, where that is known.
+ * `red` is true for a Red signal that is on, which an owner change can be too. */
+export type Reason = { kind: ReasonKind; label: string; detail: string | null; since: string | null; red?: boolean }
+
+/** An entry of Changed. One that is `below_floor` is not in the list, and shows only to a viewer who starred it. */
+export type ChangedSubnet = { netuid: number; group: number; reasons: Reason[]; multiple: number | null; below_floor: boolean }
+
+/** How the collector makes Changed, in words. */
+export type ChangedRules = { reasons: { kind: ReasonKind; rule: string }[]; floor: string; hold: string; network: string; order: string }
+
+/** An entry of Network news. `event` is set for a Network event only. */
+export type News = {
+  kind: 'upgrade' | 'parameter_change' | 'network_event'
+  label: string
+  detail: string | null
+  time: string
+  event: { signal: string; change: 'set' | 'cleared'; count: number; same_pass: string[] } | null
+}
 
 export type FlagName =
   | 'owner_share_high'
@@ -118,10 +150,16 @@ export type Pass = {
     flow_gate_on?: Figure
   }
   times?: { hourly?: string[]; daily?: string[] }
-  /** The time of the pass that the Change list compares with. null when there is none. */
+  /** The time of the pass that the Change log compares with. null when there is none. */
   changes_since?: string | null
-  parameter_changes?: ParameterChange[]
   last_parameter_change?: ParameterChange | null
+  /** The time of the live pass that signals and owner changes are compared with. null when there is none. */
+  compared_with?: string | null
+  /** Newest first. */
+  network_news?: News[]
+  /** In the order to show them. */
+  changed?: ChangedSubnet[]
+  changed_rules?: ChangedRules
   subnets?: Subnet[]
 }
 
@@ -134,4 +172,11 @@ export async function loadPass(): Promise<Pass> {
   const response = await fetch(DATA_URL)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.json()
+}
+
+/** Whether the live Spec is reviewed, in words. */
+export function reviewOf({ pass = {} }: Pass) {
+  const { spec, reviewed_spec, unreviewed } = pass
+  if (spec === undefined || reviewed_spec === undefined) return undefined
+  return spec <= reviewed_spec ? 'reviewed' : unreviewed ? `${unreviewed} unreviewed` : 'not reviewed'
 }

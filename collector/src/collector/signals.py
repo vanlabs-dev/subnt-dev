@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 
 from collector import outflows, store
 from collector.flags import EMISSION_BURN_ABOVE
-from collector.model import BLOCKS_PER_DAY, DAY_MS, Pass, Signal, SignalKind, Subnet
+from collector.model import BLOCKS_PER_DAY, DAY_MS, Identity, Pass, Signal, SignalKind, Subnet
 from collector.outflows import Outflow
 from collector.windows import REACH_MS
 
@@ -32,8 +32,14 @@ OWNER_SOLD_SHARE = 5
 OWNER_SOLD_DAYS = 7
 GATE_FLOOR = 0.9
 
+# Standing leverage is a condition and not news, so these make no Network event.
+STANDING = ("shorts_at_cap", "held_by_longs")
+# These never put a subnet in Changed.
+UNLISTED = ("flow_turning", *STANDING)
+
 # The figures that a rule compares with the pass of about 24 hours ago.
 DAY_AGO = ("flow_rank", "gate_multiplier")
+LONGS_OUT = ("change_30d_longs_out", "change_7d_longs_out")
 
 
 class Values:
@@ -69,6 +75,8 @@ class Rule:
     rule: str
     # The figures that make it fire, in words. None when it does not fire.
     fires: Callable[[Values], str | None]
+    # The figures it reads. With one of them blank, whether it would fire is not known.
+    reads: tuple[str, ...]
 
 
 def _turning_up(values: Values) -> str | None:
@@ -167,6 +175,7 @@ RULES: dict[str, Rule] = {
         f"The Longs-out price fell {-TURN_UP_30D}% or more in 30 days"
         f" and rose {TURN_UP_7D}% or more in 7.",
         _turning_up,
+        LONGS_OUT,
     ),
     "turning_down": Rule(
         "turning",
@@ -174,24 +183,28 @@ RULES: dict[str, Rule] = {
         f"The Longs-out price rose {TURN_DOWN_30D}% or more in 30 days"
         f" and fell {-TURN_DOWN_7D}% or more in 7.",
         _turning_down,
+        LONGS_OUT,
     ),
     "flow_turning": Rule(
         "turning",
         "Flow turning",
         f"The Flow rank got better by {FLOW_RANK_PLACES} places or more in 24 hours.",
         _flow_turning,
+        ("flow_rank",),
     ),
     "gate_opening": Rule(
         "turning",
         "Gate opening",
         f"The Gate multiplier rose {GATE_RISE} or more in 24 hours.",
         _gate_opening,
+        ("gate_multiplier",),
     ),
     "gamma_diverted": Rule(
         "red",
         "Gamma diverted",
         "Part of the emission buys other subnets' Gamma.",
         _flag("gamma_diverted"),
+        ("gamma_diverted",),
     ),
     "emission_burn_high": Rule(
         "red",
@@ -199,42 +212,56 @@ RULES: dict[str, Rule] = {
         f"Over {EMISSION_BURN_ABOVE:.0%} of the emission is burned or recycled,"
         " miner burn included.",
         _flag("emission_burn_high"),
+        ("emission_burn_high",),
     ),
     "emission_off": Rule(
-        "red", "Emission off", "The subnet gets no TAO emission.", _flag("emission_off")
+        "red",
+        "Emission off",
+        "The subnet gets no TAO emission.",
+        _flag("emission_off"),
+        ("emission_off",),
     ),
     "transfers_off": Rule(
-        "red", "Transfers off", "Holders cannot transfer the alpha.", _flag("transfers_off")
+        "red",
+        "Transfers off",
+        "Holders cannot transfer the alpha.",
+        _flag("transfers_off"),
+        ("transfers_off",),
     ),
     "contested": Rule(
         "red",
         "Contested",
         "The hotkey with the most Conviction is not the owner's.",
         _flag("contested"),
+        ("contested",),
     ),
     "shorts_at_cap": Rule(
         "red",
         "Shorts at the cap",
         f"Open shorts use {SHORT_CAP_USED}% or more of the Lending cap.",
         _shorts_at_the_cap,
+        ("short_cap_used",),
     ),
     "held_by_longs": Rule(
         "red",
         "Held up by longs",
         f"The Long-held premium is {LONG_HELD_PREMIUM}% or more.",
         _held_up_by_longs,
+        ("long_held_premium",),
     ),
     "near_deregistration": Rule(
         "red",
         "Near deregistration",
         f"The Prune rank is {PRUNE_RANK} or lower.",
         _near_deregistration,
+        ("prune_rank",),
     ),
     "gate_fell": Rule(
         "red",
         f"Gate fell below {GATE_FLOOR}",
         f"The Gate multiplier was {GATE_FLOOR} or more 24 hours ago and is lower now.",
         _gate_fell,
+        ("gate_multiplier",),
     ),
     "owner_sold": Rule(
         "red",
@@ -243,6 +270,7 @@ RULES: dict[str, Rule] = {
         " and the pool took in at least half of it."
         f" It holds for {OWNER_SOLD_DAYS} days.",
         _owner_sold,
+        ("owner_alpha", "pool_alpha"),
     ),
 }
 
@@ -257,17 +285,24 @@ def evaluate(values: Values, days_old: float) -> list[Signal]:
     ]
 
 
-def add_signals(db: sqlite3.Connection, taken: Pass) -> None:
-    """Add what fired to each subnet of a live pass that is stored with its window figures."""
+def held_outflows(db: sqlite3.Connection, taken: Pass) -> dict[Identity, list[Outflow]]:
+    """The Owner outflows of each subnet in the days that Owner sold holds for."""
     held_from = taken.time_ms - OWNER_SOLD_DAYS * DAY_MS
     # A day more, for an outflow that began before.
-    recent_outflows = outflows.read(db, taken, held_from - DAY_MS)
+    found = outflows.read(db, taken, held_from - DAY_MS)
+    return {
+        identity: [one for one in recent if one.time_ms >= held_from]
+        for identity, recent in found.items()
+    }
+
+
+def add_signals(db: sqlite3.Connection, taken: Pass) -> None:
+    """Add what fired to each subnet of a live pass that is stored with its window figures."""
+    recent = held_outflows(db, taken)
     start = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
     before = {name: store.values_in(db, name, start) for name in DAY_AGO}
     for subnet in taken.subnets:
         day_ago = {name: values.get(subnet.identity) for name, values in before.items()}
         days_old = (taken.block - subnet.registered_at) / BLOCKS_PER_DAY
-        recent = [
-            one for one in recent_outflows.get(subnet.identity, []) if one.time_ms >= held_from
-        ]
-        subnet.signals.extend(evaluate(Values(subnet, day_ago, recent), days_old))
+        values = Values(subnet, day_ago, recent.get(subnet.identity, []))
+        subnet.signals.extend(evaluate(values, days_old))

@@ -1,0 +1,94 @@
+/* The scale is at the left. The lines may touch the top and bottom of the plot, so it keeps a little room there. */
+.day-chart {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 6px 0 44px;
+}
+
+.day-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  touch-action: pan-y;
+}
+
+.day-plot svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.day-plot path {
+  fill: none;
+  stroke: var(--faint);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.45;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.day-plot .front {
+  stroke: currentColor;
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+
+.day-plot .tick,
+.day-plot .cross,
+.day-plot .dot {
+  position: absolute;
+  pointer-events: none;
+}
+
+.day-plot .tick {
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--rule);
+}
+
+.day-plot .zero {
+  background: var(--edge);
+}
+
+.day-plot .tick span {
+  position: absolute;
+  top: -6px;
+  right: calc(100% + 8px);
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.day-plot .cross {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--edge);
+}
+
+.day-plot .dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.day-chart .day-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 0 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.day-ends b {
+  color: var(--ink);
+  font-weight: 500;
+}

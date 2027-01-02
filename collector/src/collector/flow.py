@@ -89,13 +89,13 @@ FORMULAS: dict[str, Versions] = {
 }
 
 
-# For the Network band. A switch is 1 or 0.
+# For the Network figures. A switch is 1 or 0.
 NETWORK: dict[str, Versions] = since(
     FIRST_LIVE,
     {
         "price_gate_on": ("flow_params", lambda params: int(params["price_gate_enabled"])),
         "flow_gate_on": ("flow_params", lambda params: int(params["flow_gate_enabled"])),
-        # For the Change list.
+        # For the Change log.
         "flow_cut_rank": ("flow_params", lambda params: params["bar_rank"]),
         "flow_temperature": ("flow_params", lambda params: params["temperature"] / ONE),
         "flow_decay": ("flow_params", lambda params: params["decay_rate"]),

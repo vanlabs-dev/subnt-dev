@@ -13,6 +13,9 @@ export function FigureValue({ figure, format }: { figure?: Figure; format: Forma
   )
 }
 
+/** The mark of a figure that is blank, for a place that has words of its own for the others. */
+export const BlankMark = ({ figure }: { figure?: Figure }) => figure?.status === 'blank' && <StatusMark status="blank" reason={figure.reason} />
+
 /** Shows the reason on hover, and on the focus that a tap gives. */
 function StatusMark({ status, reason }: { status: string; reason?: string }) {
   const note = statusNote(status, reason)

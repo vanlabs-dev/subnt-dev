@@ -21,6 +21,11 @@ PATHS: dict[str, list[str]] = json.loads(PATHS_FILE.read_text())
 
 # The days that each window figure looks back, and the stored figures that it is made from.
 WINDOWS: dict[str, tuple[int, tuple[str, ...]]] = {
+    "change_24h": (1, ("alpha_price",)),
+    "usual_move": (30, ("alpha_price",)),
+    # Made from events, so these stand for the same lending code and the Pool that sizes them.
+    "net_shorts_24h": (1, ("open_shorts", "pool_tao")),
+    "net_longs_24h": (1, ("long_held_premium", "pool_tao")),
     "chain_buys": (1, ("chain_buy", "pool_tao")),
     "median_change_7d": (7, ("alpha_price",)),
     "against_median_7d": (7, ("alpha_price",)),

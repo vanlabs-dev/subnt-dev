@@ -11,9 +11,10 @@ import pytest
 import xxhash
 from bittensor._transport import SubstrateConnection
 
-from collector import backfill, wire
-from collector.collect import run_pass
+from collector import backfill, store, wire
+from collector.collect import network_tables, run_pass, save, save_live, subnet_tables
 from collector.loop import run_loop
+from collector.model import HOUR_MS, RAO, BlockEvents, Figure, Origin, Pass, Subnet
 from collector.registry import EVENTS as EVENTS_READ
 from collector.registry import READS
 from collector.specs import TESTNET
@@ -422,6 +423,96 @@ def screen(past, tmp_path):
         return json.loads((tmp_path / "pass.json").read_text())
 
     return SimpleNamespace(fill=fill, lose=lose, live=live, data=tmp_path)
+
+
+# What a made-up subnet reads when a test does not say. It fires no signal.
+QUIET = dict.fromkeys(subnet_tables(), 0) | {
+    "pool_tao": 5000 * RAO,
+    "alpha_price": RAO,
+    "flow_rank": 50,
+    "gate_multiplier": 1.0,
+    "prune_rank": 100,
+}
+
+
+class MadeUpPasses:
+    """Made-up passes in a real store, each by its age in hours. A live one gives its pass JSON.
+
+    The figures of each subnet are by netuid: `{5: {"alpha_price": 2 * RAO}}`. What a pass works
+    out from the ones before it is never made up.
+    """
+
+    def __init__(self, db: sqlite3.Connection) -> None:
+        self.db = db
+
+    def live(
+        self,
+        hours_ago: float,
+        subnets: dict[int, dict],
+        found: BlockEvents | None = None,
+        **chain,
+    ) -> dict:
+        """`chain` holds the `spec` and the figures of the whole network, when they matter."""
+        taken = self._pass(hours_ago, subnets, "live", **chain)
+        is_first = store.newest_live_block(self.db) is None
+        document = save_live(self.db, taken, None, found or {})
+        if is_first:
+            self._keep_a_signal(taken.block)
+        return document
+
+    def _keep_a_signal(self, block: int) -> None:
+        """A real live pass always has a signal on some subnet. That tells it from a live pass of
+        before signals were stored."""
+        with self.db:
+            self.db.execute("INSERT INTO signal VALUES (0, 0, 'red', 'made_up', ?, NULL)", (block,))
+
+    def backfill(self, hours_ago: float, subnets: dict[int, dict], **chain) -> None:
+        taken = self._pass(hours_ago, subnets, "backfilled", **chain)
+        with self.db:
+            save(self.db, taken, None, store.nearest_slot(taken))
+
+    @staticmethod
+    def block(hours_ago: float) -> int:
+        return RECORDED_BLOCK - round(hours_ago * 300)
+
+    def _pass(
+        self, hours_ago: float, subnets: dict[int, dict], origin: Origin, spec: int = 602, **network
+    ) -> Pass:
+        def figures(names, values: dict) -> dict[str, Figure]:
+            return {
+                name: Figure(None, "blank", values.get("blank_reason", "Made up."))
+                if values[name] is None
+                else Figure(values[name], "ok")
+                for name in names
+            }
+
+        return Pass(
+            self.block(hours_ago),
+            "0x",
+            round(RECORDED_AT * 1000 - hours_ago * HOUR_MS),
+            spec,
+            "abc",
+            origin,
+            figures(
+                network_tables(origin),
+                dict.fromkeys(network_tables(origin), 0) | {"unlock_blocks": 934_866} | network,
+            ),
+            [
+                Subnet(
+                    netuid,
+                    values.get("registered_at", 100),
+                    values.get("name", f"Subnet {netuid}"),
+                    figures(subnet_tables(origin), QUIET | values),
+                )
+                for netuid, values in subnets.items()
+            ],
+        )
+
+
+@pytest.fixture
+def made_up(tmp_path):
+    with open_store(tmp_path / "store.sqlite3") as db:
+        yield MadeUpPasses(db)
 
 
 @pytest.fixture(autouse=True)

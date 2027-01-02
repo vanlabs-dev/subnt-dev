@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { AllSubnets } from './AllSubnets.tsx'
-import { Band } from './Band.tsx'
-import { CrossCheck } from './CrossCheck.tsx'
+import { NetworkHead } from './NetworkHead.tsx'
 import { loadPass, type Pass, type Subnet } from './pass.ts'
-import { PhoneHome } from './PhoneHome.tsx'
-import { PhoneLists } from './PhoneLists.tsx'
 import { PhoneAllSubnets } from './PhoneAllSubnets.tsx'
+import { PhoneHead } from './PhoneHead.tsx'
+import { PhoneHome } from './PhoneHome.tsx'
+import { PhoneSearch } from './PhoneSearch.tsx'
 import { Screener } from './Screener.tsx'
 import { SubnetView } from './SubnetView.tsx'
 import { usePage } from './url.ts'
 import { usePhone } from './usePhone.ts'
+import { useScale } from './useScale.ts'
 import { checkStars } from './watchlist.ts'
 import './Phone.css'
 
@@ -22,6 +23,7 @@ const NONE: Subnet[] = []
 export default function App() {
   const { page, opened } = usePage()
   const phone = usePhone()
+  useScale()
   const [pass, setPass] = useState<Pass>()
   const [failed, setFailed] = useState(false)
 
@@ -45,19 +47,19 @@ export default function App() {
   if (!pass) return <p className="message">Loading the latest pass</p>
 
   const subnets = pass.subnets ?? NONE
-  const hasRail = page.view === 'lists' || (page.view === 'screener' && !phone)
+  // A wider screen has search in its panel.
+  const hasPanel = !phone && (page.view === 'screener' || page.view === 'search')
   return (
     <>
       {/* On a phone these pages have a head of their own. */}
-      {!(phone && (page.view === 'subnet' || page.view === 'lists')) && <Band pass={pass} now={now} phone={phone} />}
-      {page.view === 'screener' && (phone ? <PhoneHome subnets={subnets} time={pass.pass?.time} /> : <Screener pass={pass} />)}
-      {page.view === 'lists' &&
-        (phone ? <PhoneLists pass={pass} now={now} opened={opened} /> : <Screener pass={pass} />)}
+      {phone && page.view !== 'subnet' && page.view !== 'search' && <PhoneHead pass={pass} now={now} />}
+      {!phone && !hasPanel && <NetworkHead pass={pass} now={now} />}
+      {hasPanel && <Screener pass={pass} now={now} />}
+      {phone && page.view === 'screener' && <PhoneHome pass={pass} />}
+      {phone && page.view === 'search' && <PhoneSearch pass={pass} now={now} opened={opened} />}
       {page.view === 'all' &&
         (phone ? <PhoneAllSubnets subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}
       {page.view === 'subnet' && <SubnetView pass={pass} netuid={page.netuid} opened={opened} now={now} phone={phone} />}
-      {/* The rail has it at the end of its lists, so that it takes no height from the map. */}
-      {!hasRail && <CrossCheck pass={pass} />}
     </>
   )
 }

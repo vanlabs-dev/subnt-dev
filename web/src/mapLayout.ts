@@ -1,27 +1,23 @@
 // The geometry of the Market map: marks, ticks, quadrant names and labels for one size and view.
 // Positions are in px from the map's top left corner.
+import { redSignals } from './flags.ts'
 import { signed } from './format.ts'
 import { quadrantOf, type Placed, type Quadrant } from './market.ts'
 import type { Subnet } from './pass.ts'
 
-export type Size = { width: number; height: number }
+/** `margin` is what the cloud leaves free above and below it at zoom 1, for its names and the up-axis picker. */
+export type Size = { width: number; height: number; margin: number }
 
 /** `x` and `y` move the cloud's centre from the map's centre, in halves of the frame, so a resize keeps them. */
 export type View = { zoom: number; x: number; y: number }
 export const HOME: View = { zoom: 1, x: 0, y: 0 }
 
-/** What a post shows. */
-export type Framed = Quadrant | 'all'
-
-/** The view with one quadrant across the whole frame, or with all four. */
-export const viewOf = (framed: Framed): View =>
-  framed === 'all'
-    ? HOME
-    : {
-        zoom: 2,
-        x: framed === 'Strong' || framed === 'Turning down' ? -1 : 1,
-        y: framed === 'Strong' || framed === 'Turning up' ? 1 : -1,
-      }
+/** The view with one quadrant across the whole frame. */
+export const viewOf = (quadrant: Quadrant): View => ({
+  zoom: 2,
+  x: quadrant === 'Strong' || quadrant === 'Turning down' ? -1 : 1,
+  y: quadrant === 'Strong' || quadrant === 'Turning up' ? 1 : -1,
+})
 
 type Anchor = 'start' | 'middle' | 'end'
 export type Text = { x: number; y: number; anchor: Anchor; text: string }
@@ -34,6 +30,8 @@ export const LARGEST = 12
 const PLAIN_R = 4
 /** A small mark with a logo, or with its netuid when it has none. */
 const FACE_R = 9
+/** How far the ring of a Red signal runs past its mark. */
+const RING = 3
 const NARROW = 1024
 
 // Percent changes are spread by a log on both sides of zero, linear near it. A smaller number
@@ -56,16 +54,22 @@ const labelWidth = (text: string) =>
     return sum + (/[MWmw@%—]/.test(letter) ? WIDE : /[A-Z]/.test(letter) ? CAPITAL : TEXT)
   }, 4)
 
-/** The zoom buttons in the top right corner. No text goes under them. */
-export const CONTROLS = { width: 34, height: 100, inset: 10 }
+/** The zoom buttons in the top right corner, with the key under them. No text goes under them. */
+export const CONTROLS = { width: 34, height: 140, inset: 10 }
+
+/** The up-axis picker at the top centre. No text goes under it, and the names of the quadrants stay below its line. */
+const PICKER = { width: 310, height: 46 }
+
+/** `Size.margin` for a map with the picker, and for a post, which has none. */
+export const MARGIN = { map: 84, post: 64 }
 
 const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), Math.max(low, high))
 const spread = (n: number, by: number) => Math.sign(n) * Math.log1p(Math.abs(n) / by)
 
 /** Half of the frame that holds the cloud at zoom 1. A low map gives up the room for its names. */
-function frame({ width, height }: Size) {
+function frame({ width, height, margin }: Size) {
   const narrow = width <= NARROW
-  return { halfWidth: width / 2 - (narrow ? 64 : 84), halfHeight: Math.max(height / 2 - 64, height / 4) }
+  return { halfWidth: width / 2 - (narrow ? 64 : 84), halfHeight: Math.max(height / 2 - margin, height / 4) }
 }
 
 /** Keeps the map's centre over the cloud, so that the viewer cannot lose it. */
@@ -109,16 +113,16 @@ const reach = (values: number[]) => {
 }
 
 type Options = {
-  isListed: (subnet: Subnet) => boolean
+  /** Gives a subnet its logo, whatever its Pool. */
+  isNotable: (subnet: Subnet) => boolean
   /** In a post nothing answers a pointer: there are no buttons to keep clear, and each logo has its name. The text of
    * the post names the axes and a single quadrant. */
-  post?: Framed
+  post?: Quadrant
 }
 
-export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, { isListed, post }: Options) {
+export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, { isNotable, post }: Options) {
   const { width, height } = size
   const { halfWidth, halfHeight } = frame(size)
-  const isOneQuadrant = post !== undefined && post !== 'all'
   const reachAcross = reach(placed.map(({ across }) => spread(across, SPREAD.across)))
   const reachUp = reach(placed.map(({ up }) => spread(up, SPREAD.up)))
   const centre = { x: width / 2 + view.x * halfWidth, y: height / 2 + view.y * halfHeight }
@@ -138,7 +142,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   const all: Mark[] = byPool.map((subnet, i) => {
     const { across, up } = shares(subnet)
     const large = i < LARGEST
-    const hasFace = large || isListed(subnet.subnet)
+    const hasFace = large || isNotable(subnet.subnet)
     return {
       ...subnet,
       ...spotOf({ across, up }),
@@ -149,7 +153,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     }
   })
 
-  const marks = isOneQuadrant ? all.filter((mark) => quadrantOf(mark) === post) : all
+  const marks = post ? all.filter((mark) => quadrantOf(mark) === post) : all
 
   // Each runs from the edge of a disc to where the subnet would sit without what holds its price.
   const heldLines = marks.flatMap((mark) =>
@@ -175,7 +179,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     w: CONTROLS.width,
     h: CONTROLS.height,
   }
-  if (!post) claimed.push(controls)
+  if (!post) claimed.push(controls, { x: width / 2 - PICKER.width / 2, y: 0, w: PICKER.width, h: PICKER.height })
 
   const counts: Partial<Record<Quadrant, number>> = {}
   for (const mark of placed) counts[quadrantOf(mark)] = (counts[quadrantOf(mark)] ?? 0) + 1
@@ -183,12 +187,12 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   const corner = (quadrant: Quadrant, { right = false, low = false }) => {
     const count = `${counts[quadrant] ?? 0}`
     const w = quadrant.length * NAME + 8 + count.length * TEXT
-    const max = (right && !low && !post ? controls.x : width) - 12
+    const max = (right && !low ? controls.x : width) - 12
     const x = right ? clamp(atX(1), 12 + w, max) : clamp(atX(-1), 12, max - w)
     // Above or below the cloud. Zoomed in, that is outside the map, so the name stops at its edge.
-    const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, 24, height - 80)
+    const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, PICKER.height + 20, height - 80)
     const box = { x: right ? x - w : x, y: y - 20, w, h: 26 }
-    if (isOneQuadrant || box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
+    if (post || box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
     claimed.push(box)
     return [{ quadrant, count, x, y, anchor: (right ? 'end' : 'start') as Anchor }]
   }
@@ -228,12 +232,12 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     }),
   ]
 
+  const ringOf = ({ subnet }: Mark) => (redSignals(subnet).length ? RING : 0)
   const plain: Box[] = []
-  for (const { x, y, r, hasFace, pin, subnet } of marks) {
-    // The count of Red signals sticks out of a mark.
-    const out = subnet.red_signals?.length ? 9 : 2
-    const box = { x: x - r - out, y: y - r - out, w: 2 * (r + out), h: 2 * (r + out) }
-    if (hasFace || pin) claimed.push(box)
+  for (const mark of marks) {
+    const out = mark.r + ringOf(mark) + 2
+    const box = { x: mark.x - out, y: mark.y - out, w: 2 * out, h: 2 * out }
+    if (mark.hasFace || mark.pin || ringOf(mark)) claimed.push(box)
     else plain.push(box)
   }
 
@@ -243,7 +247,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     const value = signed(mark.pin === 'up' || mark.pin === 'down' ? mark.up : mark.across)
     const text = mark.pin ? `${mark.name} ${value}` : mark.name
     const w = labelWidth(text)
-    const gap = mark.r + (mark.pin ? 12 : mark.subnet.red_signals?.length ? 10 : 6)
+    const gap = mark.r + (mark.pin ? 12 : ringOf(mark) + 6)
     const beside = [
       { x: mark.x + gap, y: mark.y + 4, anchor: 'start' as Anchor },
       { x: mark.x - gap, y: mark.y + 4, anchor: 'end' as Anchor },

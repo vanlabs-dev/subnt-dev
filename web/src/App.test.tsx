@@ -61,13 +61,17 @@ test('lists every subnet of the pass with its figures', async () => {
   expect(chutes.getByText('SN64')).toBeTruthy()
   expect(chutes.getByText('0.05515')).toBeTruthy()
   expect(chutes.getByText('179,119')).toBeTruthy()
-  expect(screen.getAllByRole('row')).toHaveLength(2 + 142)
+  expect(screen.getAllByRole('row')).toHaveLength(2 + 143)
   expect(screen.getByText(/9,787,326/)).toBeTruthy()
 })
 
-const cell = (label: string) => screen.findByRole('group', { name: label })
+/** What the Network button opens: every network figure, also those at the head of the panel. jsdom cannot open it, so it
+ * is hidden here. screens/panel.screen.ts opens it. */
+const network = async () => within(await screen.findByLabelText('Network'))
+const cell = async (label: string) => (await network()).getByRole('group', { name: label, hidden: true })
+const head = async () => within(await screen.findByRole('banner', { name: 'Network figures' }))
 
-test('the band shows the pass and the network figures', async () => {
+test('the Network button opens every network figure, and the main ones head the panel', async () => {
   at('2026-12-23T19:11:30Z')
   serve(passJson)
   render(<App />)
@@ -80,18 +84,43 @@ test('the band shows the pass and the network figures', async () => {
   expect((await cell('Long cap')).textContent).toBe('Long cap10% on')
   expect((await cell('Lending term')).textContent).toBe('Lending term365 days')
   expect((await cell('Long rate')).textContent).toBe('Long rate18% a year')
-  expect((await cell('Subnets')).textContent).toBe('Subnets142 of 160')
-  expect(screen.getByText('2026-12-23 18:59 UTC')).toBeTruthy()
-  expect(screen.getByText('12 min ago')).toBeTruthy()
+  expect((await cell('Subnets')).textContent).toBe('Subnets143 of 160')
+  expect((await cell('Block')).textContent).toBe('Block9,787,326')
+  const last = passJson.last_parameter_change
+  expect((await cell('Last change')).textContent).toBe(`Last change: ${last.label}${last.new} was ${last.old}`)
+  expect((await network()).getByText(/^Cross-checked with TaoStats/).textContent).toBe('Cross-checked with TaoStats 2026-12-23 18:01 UTC')
+
+  const top = await head()
+  expect(top.getByText('2026-12-23 18:59 UTC')).toBeTruthy()
+  expect(top.getByText('12 min ago')).toBeTruthy()
+  const main = top.getAllByRole('group').filter((one) => !one.closest('[popover]'))
+  expect(main.map((one) => one.textContent)).toEqual(['TAO price$167.14', 'Median 7d change−2.3%'])
+})
+
+test.each(['/?view=all', '/sn/64'])('%s has the same head', async (path) => {
+  visit(path)
+  serve(passJson)
+  render(<App />)
+  expect((await head()).getByText('2026-12-23 18:59 UTC')).toBeTruthy()
+  expect((await cell('Long rate')).textContent).toBe('Long rate18% a year')
+})
+
+test('a doubt about a figure behind the Network button shows on the button', async () => {
+  const flow = { value: 0, status: 'stale', reason: 'The last pass is over an hour old.' }
+  serve({ ...passJson, network: { ...passJson.network, flow_gate_on: flow } })
+  render(<App />)
+  expect((await head()).getByRole('button', { name: 'Network stale' })).toBeTruthy()
+  expect((await cell('Gates')).title).toBe('Stale: The last pass is over an hour old.')
 })
 
 test.each([
   [12, 'Spec603 12 unreviewed'],
   [0, 'Spec603 not reviewed'],
-])('the band says that a spec is not reviewed, with %i figures in doubt', async (unreviewed, text) => {
+])('the head says that a spec is not reviewed, with %i figures in doubt', async (unreviewed, text) => {
   serve({ pass: { spec: 603, reviewed_spec: 602, unreviewed }, subnets: [] })
   render(<App />)
   expect((await cell('Spec')).textContent).toBe(text)
+  expect((await head()).getByText(text.replace('Spec', 'Spec '))).toBeTruthy()
 })
 
 test('an unreviewed figure shows its value, marked with the reason', async () => {
@@ -104,20 +133,48 @@ test('an unreviewed figure shows its value, marked with the reason', async () =>
   expect(screen.getAllByRole('button', { name: `Unreviewed: ${reason}` }).length).toBeGreaterThan(0)
 })
 
-test('a band cell with no figure stays, blank, and says why when it knows', async () => {
+test('a network cell with no figure stays, blank, and says why when it knows', async () => {
   const reason = 'The chain read failed.'
   serve({ network: { tao_usd: { value: null, status: 'blank', reason } }, subnets: [] })
   render(<App />)
 
   const price = await cell('TAO price')
-  expect([price.textContent, price.title]).toEqual(['TAO price', reason])
+  // The same mark as on any other blank figure, in the menu and in the head.
+  for (const place of [price, (await head()).getAllByRole('group', { name: 'TAO price' })[0]]) {
+    expect(place.textContent).toBe(`TAO price?Blank: ${reason}`)
+    expect(within(place).getByRole('button', { name: `Blank: ${reason}`, hidden: true })).toBeTruthy()
+  }
   expect((await cell('Median 7d change')).textContent).toBe('Median 7d change')
   expect((await cell('Spec')).textContent).toBe('Spec')
   expect((await cell('Subnets')).textContent).toBe('Subnets0')
   expect(screen.queryByText('Late')).toBeNull()
 })
 
-test('the band says that a lending switch is off, and when the two terms differ', async () => {
+test('a cell of two figures marks each blank one, beside what the other says', async () => {
+  const ok = { value: 1, status: 'ok' }
+  const blank = (reason: string) => ({ value: null, status: 'blank', reason })
+  serve({
+    network: {
+      price_gate_on: ok, flow_gate_on: blank('No gate.'),
+      short_cap: blank('No cap.'), shorts_on: ok,
+      short_term: blank('No term.'), long_term: { value: 365, status: 'ok' },
+      long_cap: blank('No cap.'), buying_longs_on: { value: 1, status: 'stale', reason: 'Old.' },
+      long_rate: blank('No rate.'), subnet_limit: blank('No limit.'),
+    },
+    subnets: [],
+  })
+  render(<App />)
+  const marks = async (label: string) => within(await cell(label)).getAllByRole('button', { hidden: true }).map((mark) => mark.getAttribute('aria-label'))
+  expect([await marks('Gates'), await marks('Short cap'), await marks('Lending term'), await marks('Long rate'), await marks('Subnets')]).toEqual([
+    ['Blank: No gate.'], ['Blank: No cap.'], ['Blank: No term.'], ['Blank: No rate.'], ['Blank: No limit.'],
+  ])
+  expect((await cell('Lending term')).textContent).toContain('365 days long')
+  expect(within(await cell('Long cap')).getByRole('img', { name: 'stale', hidden: true })).toBeTruthy()
+  expect(await marks('Long cap')).toEqual(['Blank: No cap.'])
+  expect((await cell('Gates')).textContent).toContain('price on')
+})
+
+test('the Network menu says that a lending switch is off, and when the two terms differ', async () => {
   const ok = (value: number) => ({ value, status: 'ok' })
   serve({ network: { short_cap: ok(20), shorts_on: ok(0), short_term: ok(7), long_term: ok(365) } })
   render(<App />)
@@ -127,7 +184,7 @@ test('the band says that a lending switch is off, and when the two terms differ'
   expect((await cell('Long cap')).textContent).toBe('Long cap')
 })
 
-test('a band figure that is not ok still shows, with its status word', async () => {
+test('a network figure that is not ok still shows, with its status word', async () => {
   const reason = 'The last pass is over an hour old.'
   serve({
     network: {
@@ -283,7 +340,7 @@ test('the Screener opens on the Market map, with each subnet linked to its page'
   const chutes = await mark('Chutes')
   expect(chutes.getAttribute('href')).toBe('/sn/64')
   expect(marks()).toHaveLength(128)
-  expect(screen.getByText('14 subnets without both changes not placed')).toBeTruthy()
+  expect(screen.getByText('15 subnets without both changes not placed')).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
   expect(screen.getByRole('link', { name: 'All subnets' }).getAttribute('href')).toBe('/?view=all')
 })
@@ -309,7 +366,7 @@ test('a subnet with one change is counted, not placed', async () => {
 
 /** The dashed lines on the map, as `longs 1`. */
 const heldLines = (container: HTMLElement) =>
-  [...container.querySelectorAll('.held g')].map((line) => `${line.getAttribute('class')} ${line.getAttribute('data-netuid')}`)
+  [...container.querySelectorAll('.held g')].map((line) => line.getAttribute('data-netuid'))
 const spot = (container: HTMLElement, netuid: number) => {
   const end = container.querySelector(`[data-netuid="${netuid}"] circle`)!
   return ['cx', 'cy'].map((name) => Number(end.getAttribute(name)))
@@ -317,7 +374,7 @@ const spot = (container: HTMLElement, netuid: number) => {
 const placeOf = (element: Element) =>
   element.closest('g')!.getAttribute('transform')!.match(/[\d.]+/g)!.map(Number)
 
-test('leverage of 5% or more draws a line to where the subnet would sit without it', async () => {
+test('pointing at a subnet draws a line to where it would sit without leverage of 5% or more', async () => {
   const leverage = (premium: number, discount: number, out30 = 0, out7 = 0) => ({
     long_held_premium: ok(premium),
     short_held_discount: ok(discount),
@@ -337,19 +394,26 @@ test('leverage of 5% or more draws a line to where the subnet would sit without 
   const { container } = render(<App />)
 
   const near = (a: number[], b: number[]) => a.forEach((value, i) => expect(value).toBeCloseTo(b[i], 0))
-  const b = placeOf(await mark('B'))
-  expect(heldLines(container)).toEqual(['longs 1', 'shorts 3'])
-  expect(screen.getByText('Without its longs')).toBeTruthy()
-  expect(screen.getByText('Without its shorts')).toBeTruthy()
-  near(spot(container, 1), b)
-  near(spot(container, 3), placeOf(await mark('D')))
-  const a = await mark('A')
+  const [a, b, c] = [await mark('A'), await mark('B'), await mark('C')]
+  expect(heldLines(container)).toEqual([])
+  expect(screen.getByText('A line runs from the subnet you point at to its place without its longs or without its shorts')).toBeTruthy()
   expect(a.getAttribute('aria-label')).toBe('A, SN1, Strong, 30d +20.0%, 7d +15.0%, Longs hold the price up 5.0%')
   fireEvent.focusIn(a)
   expect(container.querySelector('.tip')?.textContent).toContain('Longs hold the price up 5.0%')
+  expect(heldLines(container)).toEqual(['1'])
+  near(spot(container, 1), placeOf(b))
   fireEvent.focusOut(a)
-  fireEvent.focusIn(await mark('C'))
+  expect(heldLines(container)).toEqual([])
+  fireEvent.focusIn(c)
   expect(container.querySelector('.tip')?.textContent).toContain('Shorts hold the price down 10.0%')
+  expect(heldLines(container)).toEqual(['3'])
+  near(spot(container, 3), placeOf(await mark('D')))
+  fireEvent.focusOut(c)
+
+  fireEvent.pointerEnter(a, { pointerType: 'mouse' })
+  await waitFor(() => expect(heldLines(container)).toEqual(['1']))
+  fireEvent.pointerLeave(a, { pointerType: 'mouse' })
+  await waitFor(() => expect(heldLines(container)).toEqual([]))
 })
 
 test.each([
@@ -363,7 +427,7 @@ test.each([
   fireEvent.focusIn(await mark('A'))
   expect(container.querySelector('.tip')?.textContent).toContain('Longs hold the price up 12.0% stale')
   expect(heldLines(container)).toEqual([])
-  expect(screen.queryByText('Without its longs')).toBeNull()
+  expect(screen.queryByText(/^A line runs/)).toBeNull()
 })
 
 test('the longs-out axis moves both changes, and the line runs back to the price', async () => {
@@ -374,10 +438,10 @@ test('the longs-out axis moves both changes, and the line runs back to the price
 
   expect((await axis('7d longs out')).checked).toBe(true)
   expect((await mark('A')).getAttribute('aria-label')).toBe('A, SN1, Weak, 30d longs out −3.0%, 7d longs out −6.0%, Longs hold the price up 12.0%')
-  expect(heldLines(container)).toEqual(['longs 1'])
-  expect(screen.getByText('With its longs')).toBeTruthy()
+  fireEvent.focusIn(await mark('A'))
+  expect(heldLines(container)).toEqual(['1'])
+  expect(screen.getByText('A line runs from the subnet you point at to its place with its longs')).toBeTruthy()
   expect(screen.getByText('30d longs out →')).toBeTruthy()
-  expect(screen.queryByText('Without its shorts')).toBeNull()
   spot(container, 1).forEach((value, i) => expect(value).toBeCloseTo(placeOf(container.querySelector('[href="/sn/2"]')!)[i], 0))
 })
 
@@ -546,22 +610,16 @@ test('a pass with no time still draws its charts', async () => {
   expect(line.join()).not.toMatch('NaN')
 })
 
-test('the footer gives the time of the last Cross-check', async () => {
-  serve(passJson)
-  render(<App />)
-  expect((await screen.findByRole('contentinfo')).textContent).toBe('Cross-checked with TaoStats 2026-12-23 18:01 UTC')
-})
-
-test('the footer says when there was no Cross-check, and an older pass JSON has no footer', async () => {
+test('the Network menu says when there was no Cross-check, and an older pass JSON has no note', async () => {
   serve({ ...passJson, pass: { ...passJson.pass, cross_checked: null } })
   render(<App />)
-  expect((await screen.findByRole('contentinfo')).textContent).toBe('Not cross-checked with TaoStats yet')
+  expect((await network()).getByText('Not cross-checked with TaoStats yet')).toBeTruthy()
 
   cleanup()
   serve({ ...passJson, pass: { ...passJson.pass, cross_checked: undefined } })
   render(<App />)
-  await screen.findByRole('main')
-  expect(screen.queryByRole('contentinfo')).toBeNull()
+  await network()
+  expect(screen.queryByText(/cross-checked/i)).toBeNull()
 })
 
 test('a chain estimate has a mark that says so, and a value from TaoStats has none', async () => {

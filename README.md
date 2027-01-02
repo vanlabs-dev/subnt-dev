@@ -20,9 +20,9 @@ A subnet screener that reads its figures straight from the chain, and says so wh
 
 [Glossary](GLOSSARY.md) · [Decisions](docs/adr/) · [Design](DESIGN.md) · [Issues](https://github.com/vanlabs-dev/subnt-dev/issues)
 
-<img src="docs/images/screener.png" width="880" alt="The Market map: every subnet placed by its 30-day price change across and its 7-day change up, with rings that count Red signals and dashed lines to where it would sit without its longs or shorts, beside the list of Turning points">
+<img src="docs/images/screener.png" width="880" alt="The Screener: the Market map fills the window with a mark for each subnet on four coloured quadrants. A panel over its left side lists the subnets that changed in the last 24 hours, with one chart of all their lines. A card at the right edge shows how many subnets rose and fell">
 
-*The Screener on a real pass, at block 9,794,888.*
+*The Screener on test data, not the live market. The changes of the last 24 hours and the logos are made up.*
 
 </div>
 
@@ -46,17 +46,19 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > **Live** at [subnt.dev](https://subnt.dev), and on your own machine:
 >
 > - The collector, with 90 days of history and gap filling.
-> - The **Screener**: the **Market map**, with a line to where a subnet would sit without its leverage, under the **Network band**, beside search and your **Watchlist**.
-> - A **Subnet view** for each subnet, **All subnets** as a table, and a phone layout.
+> - The **Screener**: the **Market map** across the window, with a line from the subnet you point at to where it would sit without its leverage, and one panel over it with the **Network figures**, search and **Changed**: the subnets that changed in the last 24 hours, each with its price move, its reasons and a grey tag for **Standing leverage**. The picked one leads the panel, with a chart of all their lines on one scale. The rules and the order are in words on the page.
+> - In the same panel, the **Network news** and your starred subnets that changed. At the map's right edge, a card shows how many subnets rose and fell, and how far.
+> - A **Subnet view** for each subnet, which also says why it is in **Changed** and since when each **Turning point** and **Red signal** is on, **All subnets** as a table you can narrow to the **Red signals** or your **Watchlist**, and a phone layout: **Changed** and the four quadrants, one page each.
+> - **Share** opens a clean image of one subnet or of every changed one, to post as a screenshot.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.
 > - **Net flow** over 7 and 30 days, **Flow rank** and **Gate multiplier**. Net flow 30d starts on 2027-01-14.
 > - What could push a price down or end a subnet: **Sell supply**, **Chain buys**, locked alpha and its 30d unlock, **Prune rank** and **Immune**. The Subnet view also has buy and sell **Depth**.
 > - The owner's hold on its subnet: **Owner exit drop** and **Owner locked share**, with its free and locked alpha, its **Lock** and its total over time on the Subnet view.
 > - Ten flags on each subnet, such as emission off, transfers off and contested.
-> - **Turning points** and **Red signals** beside the map, each with its published rule. The map rings a subnet with Red signals and counts them. It shows the logo of each subnet that a list names, and of the 12 largest pools.
-> - The **Change list** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
-> - After an **Upgrade**, each figure whose Subtensor source changed shows as **Unreviewed**, until a merged review raises the **Reviewed spec**. The band shows the count.
+> - **Turning points** and **Red signals**, each with its published rule. The map rings a subnet with a Red signal. It shows the logo of each subnet in **Changed**, of those you starred and of the 12 largest pools. The others are grey dots.
+> - The **Change log** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
+> - After an **Upgrade**, each figure whose Subtensor source changed shows as **Unreviewed**, until a merged review raises the **Reviewed spec**. The **Network figures** show the count.
 > - An hourly **Cross-check** with TaoStats, when there is a key. A figure they disagree on keeps its value and gets a mark with both values and the block.
 > - **Liquidation ratio** and **Revenue** of 30 days, from TaoStats. After a day with no answer, a chain estimate takes over and gets a mark.
 >
@@ -226,12 +228,13 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of these scripts ([A
    - Set `since` when an older spec lacks the item, `live_only` when a stored pass from the past has no use for it, and `can_be_unset` when the chain has no key for a value until someone sets it.
 3. Write its formula in `leverage.py`, `flow.py`, `pressure.py` or `owner.py`, and add it to `pass.schema.json`. `collect.py` runs the formulas. A figure that is a read as it stands goes in `READ_FIGURES` in `model.py`. One with a chart goes in `CHARTED` too, in `series` in the schema, and in `SubnetView.tsx`.
    - Each formula says the first spec it holds for. When an upgrade changes a meaning, add a `Version` and keep the old one: a pass uses the one for its own spec.
-   - A figure that looks back over stored passes goes in `windows.py`, and in `WINDOWS` in `review.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
+   - A figure that looks back over stored passes or events goes in `windows.py`, and in `WINDOWS` in `review.py`. It reads the figures named in `AT_START` from the pass at the window's start. Or it reads a figure at many slots with `store.values_at_slots`. A figure stored only for one of these is also named in `INPUTS` in `model.py`, which keeps it out of the pass JSON.
    - A figure that TaoStats is first for goes in `primary.py`, with its chain formula under the name in `CHAIN_BACKUPS` in `model.py`.
    - A figure of the whole network goes under `network`. Name its read in `NETWORK_READS` in `model.py`, and in `SCALED` in `document.py` when the chain holds it times 10^9.
    - A flag is a yes or no figure. Its rule goes in `FLAGS` in `flags.py`, under `flags` in the schema, in `FlagName` in `web/src/pass.ts` and in `web/src/flags.ts`. It needs no column. A flag that is a **Red signal** also gets a rule in `signals.py`. Any other also gets its words in `FLAG_LABELS` in `changes.py`.
-   - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. A figure it compares with a day ago goes in `DAY_AGO`. The page needs no change.
-   - A chain setting whose changes the **Change list** shows is a figure of the whole network that also goes in `PARAMETERS` in `changes.py`, with its words. Name it in `INPUTS` when the page does not show it.
-4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.
+   - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. It names the figures it reads, because a blank one leaves the signal unknown. A figure it compares with a day ago goes in `DAY_AGO`. `signal_times.py` works out when it started, and whether it is new or cleared. `network_news.py` turns one that a pass set or cleared on many subnets into a **Network event**. One that must not put a subnet in **Changed** goes in `UNLISTED` in `signals.py`, and one that is **Standing leverage** in `STANDING`, so it makes no event either. The page needs no change.
+   - A reason that puts a subnet in **Changed** is a rule in `RULES` in `changed.py`, in the order the page shows the reasons, with its thresholds and its words. `is_first` puts its subnets before all others. A change with a size is a `Move`: the store keeps the ones a live pass listed, so the next pass can hold them.
+   - A chain setting whose changes the **Change log** shows is a figure of the whole network that also goes in `PARAMETERS` in `changes.py`, with its words. Name it in `INPUTS` when the page does not show it.
+4. Add it as an optional field in `web/src/pass.ts`. One that **All subnets** or the **Subnet view** shows is also a column in `web/src/columns.ts`, where `viewOnly` keeps it to the **Subnet view**.
 
 </details>

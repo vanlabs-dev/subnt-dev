@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections.abc import Iterator
 from contextlib import closing
 from importlib.resources import files
 from pathlib import Path
@@ -177,6 +178,82 @@ def save_signals(db: sqlite3.Connection, taken: Pass) -> None:
     )
 
 
+def signals_since(db: sqlite3.Connection, block: int, since_ms: int) -> dict[Identity, set[str]]:
+    """The names of what fired for each subnet in any pass from a time on, up to a block."""
+    found: dict[Identity, set[str]] = {}
+    for netuid, registered_at, name in db.execute(
+        "SELECT DISTINCT netuid, registered_at, name FROM signal"
+        " WHERE block IN (SELECT block FROM pass WHERE time_ms >= ? AND block <= ?)",
+        (since_ms, block),
+    ):
+        found.setdefault((netuid, registered_at), set()).add(name)
+    return found
+
+
+def first_block_with_signals(db: sqlite3.Connection) -> int | None:
+    """The first live pass that stored signals. What was on in an older one is not known."""
+    return db.execute("SELECT min(block) FROM signal").fetchone()[0]
+
+
+def signal_states(
+    db: sqlite3.Connection,
+    blocks: range,
+    identity: Identity,
+    name: str,
+    reads: tuple[str, ...],
+    known_blank: str,
+) -> Iterator[tuple[int, bool]]:
+    """The time of each live pass in some blocks, newest first, and whether a signal was on.
+
+    Left out is a pass where the signal is not known: it is not on, and a figure it `reads` is
+    blank for another reason than `known_blank`.
+    """
+    marks = ", ".join("?" * len(reads))
+    # CROSS JOIN makes SQLite go by the key of subnet_pass, which has the blocks in order.
+    found = db.execute(
+        "SELECT p.time_ms, fired.block IS NOT NULL AS is_on"
+        " FROM subnet_pass s CROSS JOIN pass p USING (block)"
+        " LEFT JOIN signal fired ON fired.netuid = s.netuid"
+        " AND fired.registered_at = s.registered_at AND fired.name = ? AND fired.block = s.block"
+        " WHERE s.netuid = ? AND s.registered_at = ? AND s.block BETWEEN ? AND ?"
+        " AND p.origin = 'live' AND (fired.block IS NOT NULL OR ? = ("
+        "  SELECT count(*) FROM figure f WHERE f.netuid = s.netuid"
+        "  AND f.registered_at = s.registered_at AND f.block = s.block"
+        f"  AND f.figure IN ({marks}) AND (f.value IS NOT NULL OR f.reason = ?)))"
+        " ORDER BY s.block DESC",
+        (name, *identity, blocks[0], blocks[-1], len(reads), *reads, known_blank),
+    )
+    return ((time_ms, bool(is_on)) for time_ms, is_on in found)
+
+
+def save_listed_moves(
+    db: sqlite3.Connection, taken: Pass, moves: list[tuple[Identity, str, bool]]
+) -> None:
+    """Store the moves that a stored pass listed, each with its name and whether it is up, in the
+    caller's transaction."""
+    db.executemany(
+        "INSERT INTO listed_move (netuid, registered_at, move, block, is_up)"
+        " VALUES (?, ?, ?, ?, ?)",
+        [(*identity, move, taken.block, is_up) for identity, move, is_up in moves],
+    )
+
+
+def held_moves(
+    db: sqlite3.Connection, taken: Pass, reach_ms: int
+) -> dict[tuple[Identity, str], bool]:
+    """The moves that the last live pass before this one listed, and whether each was up.
+
+    Empty when that pass is more than `reach_ms` older.
+    """
+    found = db.execute(
+        "SELECT netuid, registered_at, move, is_up FROM listed_move WHERE block ="
+        " (SELECT max(block) FROM pass WHERE origin = 'live' AND block < ?)"
+        " AND block IN (SELECT block FROM pass WHERE time_ms >= ?)",
+        (taken.block, taken.time_ms - reach_ms),
+    )
+    return {((netuid, at), move): bool(is_up) for netuid, at, move, is_up in found}
+
+
 def save_events(db: sqlite3.Connection, events: BlockEvents) -> None:
     """Store the events of each block read, in the caller's transaction."""
     db.executemany("INSERT OR IGNORE INTO event_block (block) VALUES (?)", [(b,) for b in events])
@@ -226,6 +303,14 @@ def undated_registrations(db: sqlite3.Connection) -> list[int]:
 
 def newest_live_block(db: sqlite3.Connection) -> int | None:
     return db.execute("SELECT max(block) FROM pass WHERE origin = 'live'").fetchone()[0]
+
+
+def live_time_before(db: sqlite3.Connection, time_ms: int) -> int | None:
+    """The time of the last live pass before a time."""
+    found = db.execute(
+        "SELECT max(time_ms) FROM pass WHERE origin = 'live' AND time_ms < ?", (time_ms,)
+    )
+    return found.fetchone()[0]
 
 
 def unread_blocks(db: sqlite3.Connection) -> list[range]:
@@ -300,6 +385,16 @@ def block_near(db: sqlite3.Connection, time_ms: int, reach_ms: int) -> int | Non
     """The block of the pass nearest a time. None when none is within `reach_ms`."""
     found = db.execute(
         "SELECT block FROM pass WHERE time_ms BETWEEN ? AND ? ORDER BY abs(time_ms - ?) LIMIT 1",
+        (time_ms - reach_ms, time_ms + reach_ms, time_ms),
+    ).fetchone()
+    return found and found[0]
+
+
+def live_block_near(db: sqlite3.Connection, time_ms: int, reach_ms: int) -> int | None:
+    """The block of the live pass nearest a time. None when none is within `reach_ms`."""
+    found = db.execute(
+        "SELECT block FROM pass WHERE origin = 'live' AND time_ms BETWEEN ? AND ?"
+        " ORDER BY abs(time_ms - ?) LIMIT 1",
         (time_ms - reach_ms, time_ms + reach_ms, time_ms),
     ).fetchone()
     return found and found[0]
@@ -392,6 +487,28 @@ def leverage_events(db: sqlite3.Connection, after: int) -> dict[int, list[Levera
     return found
 
 
+def lending_moves(
+    db: sqlite3.Connection, blocks: range
+) -> dict[int, list[tuple[int, str, float]]] | None:
+    """The block, side and signed size of each opening and closing in the blocks, by netuid.
+
+    The side is 'short' or 'long', and the size is in percent of the Pool, below zero for a closing.
+    None unless the events of all the blocks were read.
+    """
+    ends = (blocks.start, blocks.stop)
+    read = db.execute("SELECT count(*) FROM event_block WHERE block >= ? AND block < ?", ends)
+    if read.fetchone()[0] != len(blocks):
+        return None
+    found: dict[int, list[tuple[int, str, float]]] = {}
+    for block, netuid, kind, share in db.execute(
+        "SELECT block, netuid, kind, pool_share FROM leverage_event WHERE block >= ? AND block < ?",
+        ends,
+    ):
+        side, way = kind.split("_")
+        found.setdefault(netuid, []).append((block, side, share if way == "opened" else -share))
+    return found
+
+
 def network_changes(
     db: sqlite3.Connection, figures: tuple[str, ...], since_ms: int
 ) -> list[tuple[str, int, float, float]]:
@@ -409,6 +526,16 @@ def network_changes(
         " AND value IS NOT NULL AND time_ms >= ?)"
         " WHERE old <> value ORDER BY time_ms DESC, figure",
         (*figures, since_ms),
+    ).fetchall()
+
+
+def upgrades(db: sqlite3.Connection, since_ms: int) -> list[tuple[int, int]]:
+    """The time and the spec of each pass since a time that saw a new spec, newest first."""
+    return db.execute(
+        "SELECT time_ms, spec FROM ("
+        " SELECT time_ms, spec, lag(spec) OVER (ORDER BY block) AS old FROM pass)"
+        " WHERE old <> spec AND time_ms >= ? ORDER BY time_ms DESC",
+        (since_ms,),
     ).fetchall()
 
 

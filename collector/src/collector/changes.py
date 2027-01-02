@@ -1,4 +1,4 @@
-"""The Change list: what changed on each subnet since the pass of about 24 hours ago.
+"""The Change log: what changed on each subnet since the pass of about 24 hours ago.
 
 The rules are those of the v1 spec, https://github.com/vanlabs-dev/subnt-dev/issues/39.
 """
@@ -20,8 +20,9 @@ OUTFLOW_SHARE = 2
 LEVERAGE_SHARE = 1
 # Locked alpha that is this much below what decay leaves did not go by decay alone, in percent.
 LOCK_SLACK = 1
-# How far back the band looks for the last Parameter change.
+# How far back the Network figures look for the last Parameter change.
 PARAMETER_DAYS = 90
+OWNER_FIGURES = ("owner_share", "owner_locked_alpha", "owner_lock_perpetual", "owner_auto_lock")
 
 # The order of the list. Parameter changes come with the leverage moves.
 FIRST, LEVERAGE, REST = range(3)
@@ -107,30 +108,23 @@ PARAMETERS: dict[str, tuple[str, Callable[[Any], str]]] = {
 
 
 def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
-    """The Change list of a live pass that is stored."""
-    parameters = _parameter_changes(db, taken)
+    """The Change log of a live pass that is stored."""
+    parameters = parameter_changes(db, taken)
     last = parameters[0] if parameters else None
     start = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
     if start is None:
         return ChangeList(last_parameter=last)
     since_ms = store.time_of(db, start)
-    before = _Before(db, start)
-    found_outflows = outflows.read(db, taken, since_ms)
-    owner_events = store.owner_events(db, start)
-    # An owner change in one of these is not known.
-    unread = any(blocks.stop > start for blocks in store.unread_blocks(db))
+    before = _Before(db, start, tuple(FLAGS))
+    by_owner = owner_changes(db, taken, start)
     leverage = store.leverage_events(db, start)
-    days = (taken.block - start) / BLOCKS_PER_DAY
-    unlock_blocks = taken.network["unlock_blocks"].value
     subnets = {}
     for subnet in taken.subnets:
-        if subnet.identity not in before.names:
+        if subnet.identity not in by_owner:
             subnets[subnet.identity] = [Change(REST, "Registered")]
             continue
-        events = owner_events.get(subnet.netuid, [])
         found = [
-            *_owner_changes(subnet, before, events, unread, days, unlock_blocks),
-            *_outflow(found_outflows.get(subnet.identity, []), events),
+            *by_owner[subnet.identity],
             *_flags(subnet, before),
             *_leverage(leverage.get(subnet.netuid, [])),
             *_renamed(subnet, before),
@@ -140,20 +134,35 @@ def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
     return ChangeList(since_ms, subnets, recent, last)
 
 
+def owner_changes(db: sqlite3.Connection, taken: Pass, start: int) -> dict[Identity, list[Change]]:
+    """What the owner of each subnet did since the pass at block `start`.
+
+    A subnet that was not in that pass is new, and has no entry.
+    """
+    before = _Before(db, start, OWNER_FIGURES)
+    found_outflows = outflows.read(db, taken, store.time_of(db, start))
+    owner_events = store.owner_events(db, start)
+    # An owner change in one of these is not known.
+    unread = any(blocks.stop > start for blocks in store.unread_blocks(db))
+    days = (taken.block - start) / BLOCKS_PER_DAY
+    unlock_blocks = taken.network["unlock_blocks"].value
+    found = {}
+    for subnet in taken.subnets:
+        if subnet.identity in before.names:
+            events = owner_events.get(subnet.netuid, [])
+            found[subnet.identity] = [
+                *_owner_changes(subnet, before, events, unread, days, unlock_blocks),
+                *_outflow(found_outflows.get(subnet.identity, []), events),
+            ]
+    return found
+
+
 class _Before:
     """The pass of about a day ago."""
 
-    FIGURES = (
-        *FLAGS,
-        "owner_share",
-        "owner_locked_alpha",
-        "owner_lock_perpetual",
-        "owner_auto_lock",
-    )
-
-    def __init__(self, db: sqlite3.Connection, block: int) -> None:
+    def __init__(self, db: sqlite3.Connection, block: int, figures: tuple[str, ...]) -> None:
         self.names = store.names_in(db, block)
-        self._values = {name: store.values_in(db, name, block) for name in self.FIGURES}
+        self._values = {name: store.values_in(db, name, block) for name in figures}
 
     def pair(self, subnet: Subnet, name: str) -> tuple[Any, Any] | None:
         """A figure then and now. None when either is blank."""
@@ -262,7 +271,7 @@ def _renamed(subnet: Subnet, before: _Before) -> list[Change]:
     return [Change(REST, "Renamed", f"{old} to {subnet.name}")]
 
 
-def _parameter_changes(db: sqlite3.Connection, taken: Pass) -> list[ParameterChange]:
+def parameter_changes(db: sqlite3.Connection, taken: Pass) -> list[ParameterChange]:
     """The Parameter changes of the last 90 days, newest first."""
     found = store.network_changes(db, tuple(PARAMETERS), taken.time_ms - PARAMETER_DAYS * DAY_MS)
     return [

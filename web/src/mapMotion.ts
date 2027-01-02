@@ -6,16 +6,23 @@ import { mixed, panned, zoomed, type Size, type View } from './mapLayout.ts'
 export const SLOP = 6
 const FLIGHT_MS = 460
 
+/** Where a pointer is on the map, in the map's own px. On a large window the whole page is scaled up (useScale.ts), and a
+ * px of the pointer is less than one of the map. */
+export function spotOn(map: SVGSVGElement, { clientX, clientY }: { clientX: number; clientY: number }, size: Size) {
+  const box = map.getBoundingClientRect()
+  const scale = box.width / size.width || 1
+  return { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale }
+}
+
 /** Moves the view over time. A new flight starts from where the last one is. */
 export function useFlight(view: View, setView: (view: View) => void) {
   const frame = useRef(0)
   const stop = useCallback(() => cancelAnimationFrame(frame.current), [])
   useEffect(() => stop, [stop])
-  const fly = (to: View, arrived?: () => void) => {
+  const fly = (to: View) => {
     stop()
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setView(to)
-      return arrived?.()
+      return setView(to)
     }
     let start: number | undefined
     const step = (now: number) => {
@@ -23,7 +30,6 @@ export function useFlight(view: View, setView: (view: View) => void) {
       const done = Math.min((now - start) / FLIGHT_MS, 1)
       setView(mixed(view, to, done < 0.5 ? 4 * done ** 3 : 1 - (2 - 2 * done) ** 3 / 2))
       if (done < 1) frame.current = requestAnimationFrame(step)
-      else arrived?.()
     }
     frame.current = requestAnimationFrame(step)
   }
@@ -47,12 +53,12 @@ export function useDrag(
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || !size) return
     if (pointers.current.size === 0) {
       travelled.current = 0
       moved.current = false
     }
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    pointers.current.set(event.pointerId, spotOn(svg.current!, event, size))
   }
 
   const onPointerMove = (event: PointerEvent) => {
@@ -61,25 +67,17 @@ export function useDrag(
     // The button was let go outside the map, before the drag began.
     if (event.buttons === 0) return onPointerEnd(event)
     const before = middle()
-    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const spot = spotOn(svg.current!, event, size)
+    pointers.current.set(event.pointerId, spot)
     const after = middle()
-    travelled.current += Math.hypot(event.clientX - last.x, event.clientY - last.y)
+    travelled.current += Math.hypot(spot.x - last.x, spot.y - last.y)
     if (travelled.current < SLOP) return
     moved.current = true
     const map = svg.current!
     // Not on the press: a captured pointer sends its click to the map, not to the mark.
     if (!map.hasPointerCapture(event.pointerId)) map.setPointerCapture(event.pointerId)
-    const corner = map.getBoundingClientRect()
     const factor = before.apart && after.apart ? after.apart / before.apart : 1
-    setView((from) =>
-      zoomed(
-        panned(from, after.x - before.x, after.y - before.y, size),
-        factor,
-        after.x - corner.left,
-        after.y - corner.top,
-        size,
-      ),
-    )
+    setView((from) => zoomed(panned(from, after.x - before.x, after.y - before.y, size), factor, after.x, after.y, size))
   }
 
   const onPointerEnd = (event: PointerEvent) => void pointers.current.delete(event.pointerId)

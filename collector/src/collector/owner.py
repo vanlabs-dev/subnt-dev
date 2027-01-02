@@ -82,13 +82,13 @@ LIVE_FORMULAS: dict[str, Versions] = since(
         "owner_unlock_7d": lambda subnet: _unlock(subnet, 7),
         "owner_unlock_30d": lambda subnet: _unlock(subnet, 30),
         "owner_holds_long": _holds_long,
-        # For the Change list.
+        # For the Change log.
         "owner_share": lambda subnet: subnet["emission_weights"][2] / SHARE_ONE * 100,
         "owner_locked_alpha": lambda subnet: subnet["owner_stake"]["locked"],
     },
 )
 
-# For the Change list.
+# For the Change log.
 NETWORK: dict[str, Versions] = since(
     FIRST_LIVE,
     {

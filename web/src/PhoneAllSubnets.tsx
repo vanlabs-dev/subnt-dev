@@ -1,17 +1,20 @@
 import { useRef } from 'react'
 import { Choice } from './Choice.tsx'
+import { FilterChoice } from './FilterChoice.tsx'
 import { Item } from './Item.tsx'
 import { Link } from './Link.tsx'
-import type { Subnet } from './pass.ts'
+import { keyOf, type Subnet } from './pass.ts'
 import { showStart } from './scroll.ts'
 import { inOrder, startsDown } from './sort.ts'
 import { viewUrl } from './url.ts'
+import { useFilter } from './useFilter.ts'
 import { useGroupAndSort } from './useGroupAndSort.ts'
 import { useUpAxis } from './useUpAxis.ts'
 
 /** All subnets on a phone: one figure at a time, which also sorts the list. */
 export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
   const { groups, group, own, sort, pickGroup, pickSort } = useGroupAndSort(subnets)
+  const filter = useFilter(subnets)
   const figure = own.find(({ name }) => name === sort.by) ?? own[0]
   const { axis } = useUpAxis(subnets)
   const pinned = useRef<HTMLDivElement>(null)
@@ -23,8 +26,9 @@ export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
       <div className="phone-strip">
         <h2>All subnets</h2>
         <Link className="quiet" href={viewUrl()}>
-          Quadrants
+          Front page
         </Link>
+        <FilterChoice {...filter} />
       </div>
       <div ref={pinned} className="pinned pickers">
         <Choice
@@ -63,10 +67,11 @@ export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
         </p>
       </div>
       <ul ref={list} className="items badges">
-        {inOrder(subnets, { by: figure.name, down }).map((subnet) => (
-          <Item key={`${subnet.netuid}-${subnet.registered_at}`} subnet={subnet} axis={axis} column={figure} showFlags />
+        {inOrder(filter.rows, { by: figure.name, down }).map((subnet) => (
+          <Item key={keyOf(subnet)} subnet={subnet} axis={axis} column={figure} showFlags />
         ))}
       </ul>
+      {filter.empty && <p className="message">{filter.empty}</p>}
     </main>
   )
 }
