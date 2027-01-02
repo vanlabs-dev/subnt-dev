@@ -26,7 +26,7 @@ export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
       <div className="phone-strip">
         <h2>All subnets</h2>
         <Link className="quiet" href={viewUrl()}>
-          Quadrants
+          Front page
         </Link>
         <FilterChoice {...filter} />
       </div>
