@@ -21,16 +21,30 @@
   cursor: grabbing;
 }
 
-.map .low {
-  fill: var(--low);
+.map .strong {
+  fill: var(--strong);
 }
 
-.map .grid {
-  stroke: var(--panel);
+.map .weak {
+  fill: var(--weak);
+}
+
+.map .turning-up {
+  fill: var(--turning-up);
+}
+
+.map .turning-down {
+  fill: var(--turning-down);
+}
+
+.map .grid,
+.map .axis {
+  stroke: var(--ink);
+  stroke-opacity: 0.06;
 }
 
 .map .axis {
-  stroke: var(--ring);
+  stroke-opacity: 0.22;
 }
 
 .map .ticks,
@@ -40,7 +54,7 @@
 }
 
 .map .ticks {
-  fill: var(--faint);
+  fill: var(--mute);
   font-size: 10.5px;
 }
 
@@ -53,7 +67,7 @@
 }
 
 .map .names .count {
-  fill: var(--faint);
+  fill: var(--mute);
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -61,7 +75,7 @@
 
 .map .held {
   pointer-events: none;
-  fill: var(--map);
+  fill: var(--page);
 }
 
 .map .held line {
@@ -92,15 +106,11 @@
 
 .map .disc {
   fill: var(--rule);
-  stroke: var(--ring);
+  stroke: var(--faint);
 }
 
-.map .face .disc {
-  fill: var(--raised);
-}
-
-.map .face:has(image) .disc {
-  fill: var(--rule);
+.map .face {
+  filter: drop-shadow(var(--logo-cast));
 }
 
 /* Its edge is under the ring. */
@@ -111,7 +121,7 @@
 /* Over the logo, which would cover the ring of the disc. */
 .map .edge {
   fill: none;
-  stroke: var(--ring);
+  stroke: var(--faint);
 }
 
 .map .marks a:hover :is(.disc, .edge) {
@@ -145,7 +155,7 @@
 }
 
 .map .marks .reds text {
-  fill: var(--map);
+  fill: var(--page);
   font-size: 8px;
   font-weight: 500;
 }
@@ -166,8 +176,10 @@
   position: absolute;
   display: flex;
   flex-direction: column;
+  overflow: clip;
   border: 1px solid var(--edge);
-  background: var(--panel);
+  border-radius: 6px;
+  background: var(--control);
 }
 
 .controls button {
@@ -197,7 +209,8 @@
   position: absolute;
   padding: 8px 10px;
   border: 1px solid var(--edge);
-  background: var(--raised);
+  border-radius: 6px;
+  background: var(--page);
   font-size: 12px;
   line-height: 18px;
   pointer-events: none;

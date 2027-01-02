@@ -129,7 +129,7 @@ test('every page says that the pass is Late, and which figures are in doubt', as
   figures.change_7d = { value: null, status: 'blank', reason: 'No reading.' }
   for (const path of ['/', '/?up=longsout', '/?view=all', '/?view=lists', '/sn/64']) {
     await open(page, path, 'pass.json', pass)
-    await expect(page.getByText('Late', { exact: true })).toHaveCSS('background-color', 'rgb(238, 238, 238)')
+    await expect(page.getByText('Late', { exact: true })).toHaveCSS('background-color', 'rgb(247, 247, 247)')
   }
   await expect(page.locator('.periods label')).toHaveText([/^7d – blank$/, /^90d .*% stale$/])
 })

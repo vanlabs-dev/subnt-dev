@@ -56,7 +56,7 @@
   z-index: 2;
   top: 0;
   height: 28px;
-  background: var(--panel);
+  background: var(--control);
   color: var(--mute);
   font-size: 12px;
   font-weight: 500;
@@ -108,14 +108,14 @@
   max-width: 260px;
   overflow: hidden;
   border-right: 1px solid var(--edge);
-  background: var(--map);
+  background: var(--page);
   line-height: 18px;
   text-overflow: ellipsis;
 }
 
 .table thead .name {
   z-index: 3;
-  background: var(--panel);
+  background: var(--control);
 }
 
 /* A note is above the pinned header and names. */

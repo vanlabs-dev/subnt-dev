@@ -72,6 +72,34 @@ test('a label with wide letters stays clear too', async ({ page }) => {
   expect(await faults(page)).toEqual([])
 })
 
+/** The colour of the ground under each quadrant name. */
+const grounds = (page: Page) =>
+  page.locator('.map .names text').evaluateAll((names) =>
+    Object.fromEntries(
+      names.map((name) => {
+        const { x, y, width, height } = name.getBoundingClientRect()
+        const ground = document.elementsFromPoint(x + width / 2, y + height / 2).find((element) => element.closest('.grounds'))
+        return [name.textContent!.replace(/\d/g, ''), ground && getComputedStyle(ground).fill]
+      }),
+    ),
+  )
+
+test('each quadrant has its own ground, which follows a zoom and a pan', async ({ page }) => {
+  await open(page, '/', 'pass.json')
+  const colours = {
+    'Turning up': 'rgb(45, 58, 63)',
+    Strong: 'rgb(45, 67, 59)',
+    'Turning down': 'rgb(59, 57, 54)',
+    Weak: 'rgb(68, 52, 54)',
+  }
+  expect(await grounds(page)).toEqual(colours)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await drag(page, 80, -60)
+  const moved = await grounds(page)
+  expect(Object.keys(moved).length).toBeGreaterThan(0)
+  expect(colours).toMatchObject(moved)
+})
+
 const place = (page: Page, name: RegExp) => page.getByRole('link', { name }).locator('.disc').boundingBox()
 
 test('nothing runs off the side of a small phone', async ({ page }) => {
