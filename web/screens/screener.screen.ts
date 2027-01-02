@@ -26,6 +26,8 @@ test('Changed with every row, and its rules', async ({ page }, { project }) => {
   await open(page, '/', 'pass.json')
   await page.getByRole('button', { name: '9 more' }).click()
   await expect(page.locator('.panel .items li')).toHaveCount(15)
+  // Off the row that is now under it, or the map flies behind the corners of the panel.
+  await page.mouse.move(0, 0)
   await expect(page.locator('.panel')).toHaveScreenshot('changed.png')
   await page.getByRole('button', { name: 'Rules' }).click()
   const rules = page.getByRole('group', { name: 'Rules' })
