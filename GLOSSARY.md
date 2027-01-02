@@ -25,7 +25,7 @@ A job **Grokbot** runs on its own schedule: the hourly check for **Alerts**, the
 _Avoid_: Cron job, task, schedule
 
 **Screener**:
-The front page: the **Market map** under the **Network band**, beside lists of **Turning points**, **Red signals**, the **Change list** and the **Watchlist**. It shows where to look closer, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
+The front page: **Changed** over the **Market map**, with the **Network figures** and search. On a phone, **Changed** and the map's four quadrants are pages of their own, with no map. It shows where to look closer, to decide where to buy alpha, when to exit, and what to avoid. It is the main thing **subnt-dev** exists to show.
 _Avoid_: Dashboard, board, table
 
 ## Chain
@@ -65,7 +65,7 @@ One registration of a netuid, from the block it was registered until it is dereg
 _Avoid_: Netuid (as an identity), network
 
 **Subnet view**:
-The page for one subnet, opened from its mark on the **Market map** or from a list on the **Screener**. It shows that subnet's history, flags and **Change list** in depth, to judge it on its own.
+The page for one subnet, opened from its mark on the **Market map**, from **Changed**, from search or from **All subnets**. It shows that subnet's history, flags and **Change log** in depth, to judge it on its own.
 _Avoid_: Evaluation page, detail page, subnet page
 
 **Pass**:
@@ -96,12 +96,12 @@ _Avoid_: Command, action, job
 A comparison of the chain with TaoStats at the same block, once an hour. For **Revenue** it compares whole UTC days. A disagreement marks the figures of the passes after it, but never hides or replaces them.
 _Avoid_: Validation, conflict check, verification
 
-**Network band**:
-The network-wide figures across the top of the **Screener**: the live **Spec** and whether it is reviewed, the emission gates, the **Lending caps**, the **Lending term** and the long rate, the TAO price, the median 7d change, the subnet count and the latest **Parameter change**. It holds only what changes a per-subnet decision.
-_Avoid_: Strip, header, vitals
+**Network figures**:
+The figures of the whole network that change a per-subnet decision: the live **Spec** and whether it is reviewed, the emission gates, the **Lending caps**, the **Lending term** and the long rate, the TAO price, the median 7d change, the subnet count and the latest **Parameter change**.
+_Avoid_: Network band, strip, header, vitals
 
 **All subnets**:
-The table of every subnet's figures, one link away from the **Screener**. It is for checking, not for the first look.
+The table of every subnet's figures, one link away from the **Screener**. It can be narrowed to the subnets with a **Red signal** or to the **Watchlist**. It is for checking, not for the first look.
 _Avoid_: Table view, grid, list
 
 **Market map**:
@@ -129,16 +129,32 @@ A subnet whose latest move runs against its trend by a published rule: the **Lon
 _Avoid_: Signal, opportunity, setup
 
 **Red signal**:
-One published risk on a subnet: a risk flag, shorts at the **Lending cap**, a large **Long-held premium**, a **Prune rank** near the front, the **Gate multiplier** falling below 0.9, or **Owner sold**. Subnets are ordered by how many apply, a count and never a score. **Owner share high** and **Owner free alpha high** are not red signals, because they are too common to stand out.
+One published risk on a subnet: a risk flag, a **Prune rank** near the front, the **Gate multiplier** falling below 0.9, or **Owner sold**. It is never turned into a score. **Owner share high** and **Owner free alpha high** are not red signals, because they are too common to stand out. Neither is **Standing leverage**, which can last for months.
 _Avoid_: Red flag score, risk score, alert
+
+**Usual move**:
+A subnet's median daily price change over 30 days, up or down. A 24h price move is judged against it, because a small **Pool** moves far more often than a deep one.
+_Avoid_: Volatility, normal, baseline
+
+**Network event**:
+The same signal set or cleared on many subnets in one **Pass**, often by an **Upgrade** or a **Parameter change**. It is news about the network, not about any one of those subnets.
+_Avoid_: Mass signal, burst
 
 **Watchlist**:
 The subnets a viewer has starred, kept in that viewer's browser only. **subnt-dev** never shows a wallet or holdings.
 _Avoid_: Favourites, portfolio, holdings
 
-**Change list**:
-What changed on each subnet since the **Pass** of about 24 hours ago: flags set or cleared, owner and name changes, new subnets, any **Parameter change**, large lending opens and closes, each **Owner outflow**, and an owner's **Lock** made to decay, its auto-lock switched off, or its locked alpha falling faster than decay allows.
-_Avoid_: Diff, alerts, feed
+**Changed**:
+The subnets with a change in the last 24 hours that a published rule counts as large or important enough to look into. It is the same for every viewer, and a standing condition never puts a subnet in it.
+_Avoid_: Movers, attention list, highlights, what changed
+
+**Change log**:
+Everything that changed on one subnet since the **Pass** of about 24 hours ago, large or small, shown in its **Subnet view**: flags set or cleared, owner and name changes, its registration, large lending opens and closes, each **Owner outflow**, and an owner's **Lock** made to decay, its auto-lock switched off, or its locked alpha falling faster than decay allows. A subnet can have entries here and not be in **Changed**.
+_Avoid_: Change list, diff, alerts, feed
+
+**Network news**:
+Any **Upgrade**, **Parameter change** or **Network event** of the last 24 hours, shown above **Changed** and never counted in it.
+_Avoid_: Announcements, network alerts
 
 **Parameter change**:
 A change in a chain setting the **Screener** depends on, such as a **Lending cap**, a lending switch, the flow gate or a flow setting. It is shown with its old and new value.
@@ -255,6 +271,10 @@ _Avoid_: Squeeze potential, short pressure
 **Shorts-out price**:
 The alpha price with every open short bought back: the price plus its **Short-held discount**. The price does not tend to return to it: a short's close lifts the price in one block, and the lift fades within a day.
 _Avoid_: Real price, fair price, squeeze price
+
+**Standing leverage**:
+Open shorts or **Buying longs** large enough to move a subnet's price 5% or more if every one closed. The subnet is "held up by longs" or "held down by shorts". It is a condition, not news and not a **Red signal**.
+_Avoid_: Squeeze, leverage warning, shorts at the cap
 
 **Cap used**:
 How much of its **Lending cap** a subnet has taken on one side, as the chain counts it. The short side can stay high for weeks after shorts close.
