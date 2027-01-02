@@ -4,7 +4,7 @@ import pytest
 from conftest import RECORDED_AT, subnet
 
 from collector.files import utc_stamp
-from collector.model import HOUR_MS, RAO
+from collector.model import HOUR_MS, RAO, OwnerEvent
 from collector.pressure import IMMUNE
 
 ON = {"contested": 1}
@@ -79,7 +79,7 @@ def test_a_subnet_that_came_with_a_signal_has_its_start(made_up):
         made_up.live(hours, {6: {}})
     document = run(made_up, {18: ON, 12: ON, 6: ON, 0: ON})
     assert red(document) == {"contested": stamp(18)}
-    assert reasons(document) == []
+    assert reasons(document) == [("registration", "New subnet", None)]
 
 
 @pytest.mark.parametrize(
@@ -165,6 +165,12 @@ def test_a_blank_figure_is_neither_on_nor_off(made_up, then, now):
     assert reasons(made_up.live(-6, {5: now})) == []
 
 
+def test_a_signal_whose_figure_goes_blank_has_not_cleared(made_up):
+    document = run(made_up, spread(36, 6, OFF) | {3: ON, 0: {"contested": None}})
+    assert red(document) == {}
+    assert reasons(document) == []
+
+
 def test_an_immune_subnet_is_known_to_be_far_from_deregistration(made_up):
     immune = {"prune_rank": None, "blank_reason": IMMUNE}
     document = run(made_up, spread(30, 6, immune) | {0: {"prune_rank": 3}})
@@ -174,7 +180,7 @@ def test_an_immune_subnet_is_known_to_be_far_from_deregistration(made_up):
 def test_a_new_subnet_on_the_netuid_has_its_own_signals(made_up):
     again = ON | {"registered_at": 200}
     document = run(made_up, spread(36, 6, OFF) | {3: again, 0: again})
-    assert reasons(document) == []
+    assert reasons(document) == [("registration", "New subnet", None)]
 
 
 def pool(gate: float) -> dict:
@@ -224,27 +230,49 @@ SOLD = {"owner_alpha": 90 * RAO, "pool_alpha": 1010 * RAO}
 HELD = {"owner_alpha": 190 * RAO, "pool_alpha": 910 * RAO}
 
 
-def test_owner_sold_is_new_and_its_end_after_7_days_is_no_clearing(made_up):
-    read = {block: [] for block in range(made_up.block(240), made_up.block(0) + 1)}
-    for hours in range(240, 198, -6):
+def events(made_up, oldest: float, sold: float, kind: str) -> dict:
+    """Every block from one age on as read, with what the owner did at another."""
+    read = {block: [] for block in range(made_up.block(oldest), made_up.block(0) + 1)}
+    block = made_up.block(sold)
+    return read | {block: [OwnerEvent(block, 1, 5, kind, 100 * RAO)]}
+
+
+SOLD_ONCE = ("owner", "Owner sold", None)
+SENT = ("owner", "Owner transfer", None)
+
+
+@pytest.mark.parametrize("kind", ["sale", "transfer"])
+def test_owner_sold_is_new_and_shows_once(made_up, kind):
+    read = events(made_up, 36, 3, kind)
+    for hours in spread(36, 6, HELD):
         made_up.live(hours, {5: HELD}, read)
-    document = run(made_up, spread(198, 180, SOLD))
-    assert reasons(document) == [("red_signal", "Owner sold", stamp(198))]
-    assert list(red(run(made_up, spread(174, 30, SOLD)))) == ["owner_sold"]
-    document = run(made_up, spread(24, 0, SOLD))
-    assert red(document) == {}
-    assert reasons(document) == []
+    document = run(made_up, {3: SOLD, 0: SOLD})
+    assert red(document) == {"owner_sold": stamp(3)}
+    signal = ("red_signal", "Owner sold", stamp(3))
+    assert reasons(document) == ([SOLD_ONCE] if kind == "sale" else [SENT, signal])
+    assert document["changed"][0]["group"] == 1
+
+
+def test_the_end_of_owner_sold_after_7_days_is_no_clearing(made_up):
+    read = events(made_up, 240, 198, "sale")
+    for hours in spread(240, 204, HELD):
+        made_up.live(hours, {5: HELD}, read)
+    assert list(red(run(made_up, spread(198, 30, SOLD)))) == ["owner_sold"]
+    for hours in (24, 18, 0):
+        document = made_up.live(hours, {5: SOLD})
+        assert red(document) == {}
+        assert reasons(document) == []
 
 
 @pytest.mark.parametrize(("sold", "is_new"), [(36, False), (12, True)])
 def test_a_sale_that_was_found_late_is_as_old_as_the_sale(made_up, sold, is_new):
-    """The events of a block were not read, so an owner change could not be ruled out."""
+    """Some events were not read, so a change of owner could not be ruled out."""
     for hours in range(72, 0, -6):
         made_up.live(hours, {5: HELD if hours > sold else SOLD})
-    read = {block: [] for block in range(made_up.block(72), made_up.block(0) + 1)}
-    document = made_up.live(0, {5: SOLD}, read)
+    document = made_up.live(0, {5: SOLD}, events(made_up, 72, sold, "transfer"))
     assert red(document) == {"owner_sold": stamp(0)}
-    assert reasons(document) == ([("red_signal", "Owner sold", stamp(0))] if is_new else [])
+    signal = ("red_signal", "Owner sold", stamp(0))
+    assert reasons(document) == ([SENT, signal] if is_new else [])
 
 
 def test_a_new_red_signal_comes_before_a_new_turning_point(made_up):

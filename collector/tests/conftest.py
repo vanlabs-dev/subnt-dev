@@ -475,12 +475,15 @@ class MadeUpPasses:
             602,
             "abc",
             origin,
-            figures(network_tables(origin), dict.fromkeys(network_tables(origin), 0)),
+            figures(
+                network_tables(origin),
+                dict.fromkeys(network_tables(origin), 0) | {"unlock_blocks": 934_866},
+            ),
             [
                 Subnet(
                     netuid,
                     values.get("registered_at", 100),
-                    f"Subnet {netuid}",
+                    values.get("name", f"Subnet {netuid}"),
                     figures(subnet_tables(origin), QUIET | values),
                 )
                 for netuid, values in subnets.items()
