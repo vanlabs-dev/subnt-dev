@@ -35,6 +35,9 @@ export function changedIn(pass: Pass): { rows: Row[]; count: string; note?: stri
   return { rows, count: String(rows.length), note: rows.length ? undefined : 'No subnet met the rules in the last 24 hours.' }
 }
 
+/** The subnets of the main list, which the map marks with a logo. */
+export const changedSubnets = (pass: Pass): Subnet[] => changedIn(pass).rows.map(({ subnet }) => subnet)
+
 /** The starred subnets that changed, also those below the Pool floor, and the line over them. `starred` is every starred
  * subnet of the pass. With none, there is no group. */
 export function starredIn(pass: Pass, starred: Subnet[]): { rows: Row[]; line: string } | undefined {

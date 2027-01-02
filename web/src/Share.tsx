@@ -4,6 +4,7 @@ import { Late } from './Band.tsx'
 import { utcMinute } from './format.ts'
 import { MarketMap } from './MarketMap.tsx'
 import { AXES, quadrantOf, type Placed, type Quadrant, type UpAxis } from './market.ts'
+import type { Subnet } from './pass.ts'
 import './Share.css'
 import './Star.css'
 
@@ -54,8 +55,10 @@ function Post({ title, time, children, onClose }: Props & { onClose: () => void 
   )
 }
 
+type ShareMapProps = { placed: Placed[]; changed: Subnet[]; axis: UpAxis; time?: string; quadrant?: Quadrant }
+
 /** Shares the Market map: one quadrant, or all four. */
-export function ShareMap({ placed, axis, time, quadrant }: { placed: Placed[]; axis: UpAxis; time?: string; quadrant?: Quadrant }) {
+export function ShareMap({ placed, changed, axis, time, quadrant }: ShareMapProps) {
   const count = quadrant ? placed.filter((mark) => quadrantOf(mark) === quadrant).length : placed.length
   const subnets = count === 1 ? 'subnet' : 'subnets'
   return (
@@ -68,7 +71,7 @@ export function ShareMap({ placed, axis, time, quadrant }: { placed: Placed[]; a
       }
     >
       <div className="map-box" inert>
-        <MarketMap placed={placed} axis={axis} post={quadrant ?? 'all'} />
+        <MarketMap placed={placed} changed={changed} axis={axis} post={quadrant ?? 'all'} />
       </div>
       <p>
         {count === 0 && 'No subnet is here in this pass. '}

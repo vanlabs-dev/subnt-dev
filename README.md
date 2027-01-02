@@ -46,7 +46,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > **Live** at [subnt.dev](https://subnt.dev), and on your own machine:
 >
 > - The collector, with 90 days of history and gap filling.
-> - The **Screener**: the **Market map** across the window, with a line to where a subnet would sit without its leverage, and one panel over it with the **Network figures**, search and **Changed**: the subnets that changed in the last 24 hours, each with its price move and its reasons. The picked one leads the panel, with a chart of all their lines on one scale. The rules and the order are in words on the page.
+> - The **Screener**: the **Market map** across the window, with a line from the subnet you point at to where it would sit without its leverage, and one panel over it with the **Network figures**, search and **Changed**: the subnets that changed in the last 24 hours, each with its price move, its reasons and a grey tag for **Standing leverage**. The picked one leads the panel, with a chart of all their lines on one scale. The rules and the order are in words on the page.
 > - A **Subnet view** for each subnet, **All subnets** as a table you can narrow to the **Red signals** or your **Watchlist**, and a phone layout.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.
@@ -54,7 +54,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 > - What could push a price down or end a subnet: **Sell supply**, **Chain buys**, locked alpha and its 30d unlock, **Prune rank** and **Immune**. The Subnet view also has buy and sell **Depth**.
 > - The owner's hold on its subnet: **Owner exit drop** and **Owner locked share**, with its free and locked alpha, its **Lock** and its total over time on the Subnet view.
 > - Ten flags on each subnet, such as emission off, transfers off and contested.
-> - **Turning points** and **Red signals**, each with its published rule. The map rings a subnet with Red signals and counts them. It shows the logo of each subnet with a signal or a change, and of the 12 largest pools.
+> - **Turning points** and **Red signals**, each with its published rule. The map rings a subnet with a Red signal. It shows the logo of each subnet in **Changed**, of those you starred and of the 12 largest pools. The others are grey dots.
 > - The **Change log** of the last 24 hours: flags, owners, names, large lending moves, each **Owner outflow** and any **Parameter change**. A large sale by an owner stays a Red signal for 7 days, as **Owner sold**.
 > - After an **Upgrade**, each figure whose Subtensor source changed shows as **Unreviewed**, until a merged review raises the **Reviewed spec**. The **Network figures** show the count.
 > - An hourly **Cross-check** with TaoStats, when there is a key. A figure they disagree on keeps its value and gets a mark with both values and the block.

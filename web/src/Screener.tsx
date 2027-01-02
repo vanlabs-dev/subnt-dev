@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { AxisChoice } from './AxisChoice.tsx'
+import { changedSubnets } from './changed.ts'
 import { Changed } from './Changed.tsx'
 import { useDelayed } from './delay.ts'
 import { LARGEST } from './mapLayout.ts'
@@ -22,6 +23,7 @@ const NONE: Subnet[] = []
 export function Screener({ pass, now }: { pass: Pass; now: number }) {
   const { subnets = NONE } = pass
   const { axis, has, pick, placed } = useUpAxis(subnets)
+  const changed = useMemo(() => changedSubnets(pass), [pass])
   const unplaced = subnets.length - placed.length
 
   const [pointed, setPointed] = useDelayed<number>()
@@ -38,6 +40,7 @@ export function Screener({ pass, now }: { pass: Pass; now: number }) {
   }
 
   const drawn = (by: Held['by']) => placed.some(({ held }) => held.some((one) => one.by === by && one.to))
+  const lines = [drawn('longs') && (axis === 'price' ? 'without its longs' : 'with its longs'), drawn('shorts') && 'without its shorts'].filter(Boolean)
 
   return (
     <main className="screener">
@@ -49,11 +52,11 @@ export function Screener({ pass, now }: { pass: Pass; now: number }) {
           axis={axis}
           onPoint={onPoint}
           onLeave={onLeave}
-          action={<ShareMap placed={placed} axis={axis} time={pass.pass?.time} />}
+          action={<ShareMap placed={placed} changed={changed} axis={axis} time={pass.pass?.time} />}
         />
       </aside>
       <div className="market">
-        <MarketMap placed={placed} axis={axis} pointed={pointed} />
+        <MarketMap placed={placed} changed={changed} axis={axis} pointed={pointed} />
         <div className="picker">
           <AxisChoice axis={axis} has={has} onPick={pick} />
         </div>
@@ -61,17 +64,16 @@ export function Screener({ pass, now }: { pass: Pass; now: number }) {
           <Menu label="Key">
             <ul>
               <li>Size is Pool TAO for the {LARGEST} largest pools</li>
+              <li>A logo means changed, starred or one of those {LARGEST}</li>
               <li>An arrow means a change past the edge</li>
-              {drawn('longs') && (
+              <li>An amber ring means a Red signal</li>
+              {lines.length > 0 && (
                 <li>
-                  <HeldKey by="longs" />
-                  {axis === 'price' ? 'Without its longs' : 'With its longs'}
-                </li>
-              )}
-              {drawn('shorts') && (
-                <li>
-                  <HeldKey by="shorts" />
-                  Without its shorts
+                  <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
+                    <line y1="4" x2="15" y2="4" />
+                    <circle cx="18" cy="4" r="3" />
+                  </svg>
+                  A line runs from the subnet you point at to its place {lines.join(' or ')}
                 </li>
               )}
               {unplaced > 0 && (
@@ -86,11 +88,3 @@ export function Screener({ pass, now }: { pass: Pass; now: number }) {
     </main>
   )
 }
-
-/** The line of the map, as its key shows it. */
-const HeldKey = ({ by }: { by: Held['by'] }) => (
-  <svg className={by} width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
-    <line y1="4" x2="15" y2="4" />
-    <circle cx="18" cy="4" r="3" />
-  </svg>
-)

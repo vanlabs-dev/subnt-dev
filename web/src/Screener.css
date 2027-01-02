@@ -82,18 +82,7 @@
 .key svg {
   margin-right: 6px;
   fill: none;
-}
-
-.key line {
-  stroke-dasharray: 3 3;
-}
-
-.key .longs {
-  stroke: var(--warn);
-}
-
-.key .shorts {
-  stroke: var(--faint);
+  stroke: var(--mute);
 }
 
 @media (min-width: 1025px) and (max-width: 1439px) {

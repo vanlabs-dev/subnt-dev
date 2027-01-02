@@ -338,7 +338,7 @@ test('a subnet with one change is counted, not placed', async () => {
 
 /** The dashed lines on the map, as `longs 1`. */
 const heldLines = (container: HTMLElement) =>
-  [...container.querySelectorAll('.held g')].map((line) => `${line.getAttribute('class')} ${line.getAttribute('data-netuid')}`)
+  [...container.querySelectorAll('.held g')].map((line) => line.getAttribute('data-netuid'))
 const spot = (container: HTMLElement, netuid: number) => {
   const end = container.querySelector(`[data-netuid="${netuid}"] circle`)!
   return ['cx', 'cy'].map((name) => Number(end.getAttribute(name)))
@@ -346,7 +346,7 @@ const spot = (container: HTMLElement, netuid: number) => {
 const placeOf = (element: Element) =>
   element.closest('g')!.getAttribute('transform')!.match(/[\d.]+/g)!.map(Number)
 
-test('leverage of 5% or more draws a line to where the subnet would sit without it', async () => {
+test('pointing at a subnet draws a line to where it would sit without leverage of 5% or more', async () => {
   const leverage = (premium: number, discount: number, out30 = 0, out7 = 0) => ({
     long_held_premium: ok(premium),
     short_held_discount: ok(discount),
@@ -366,19 +366,26 @@ test('leverage of 5% or more draws a line to where the subnet would sit without 
   const { container } = render(<App />)
 
   const near = (a: number[], b: number[]) => a.forEach((value, i) => expect(value).toBeCloseTo(b[i], 0))
-  const b = placeOf(await mark('B'))
-  expect(heldLines(container)).toEqual(['longs 1', 'shorts 3'])
-  expect(screen.getByText('Without its longs')).toBeTruthy()
-  expect(screen.getByText('Without its shorts')).toBeTruthy()
-  near(spot(container, 1), b)
-  near(spot(container, 3), placeOf(await mark('D')))
-  const a = await mark('A')
+  const [a, b, c] = [await mark('A'), await mark('B'), await mark('C')]
+  expect(heldLines(container)).toEqual([])
+  expect(screen.getByText('A line runs from the subnet you point at to its place without its longs or without its shorts')).toBeTruthy()
   expect(a.getAttribute('aria-label')).toBe('A, SN1, Strong, 30d +20.0%, 7d +15.0%, Longs hold the price up 5.0%')
   fireEvent.focusIn(a)
   expect(container.querySelector('.tip')?.textContent).toContain('Longs hold the price up 5.0%')
+  expect(heldLines(container)).toEqual(['1'])
+  near(spot(container, 1), placeOf(b))
   fireEvent.focusOut(a)
-  fireEvent.focusIn(await mark('C'))
+  expect(heldLines(container)).toEqual([])
+  fireEvent.focusIn(c)
   expect(container.querySelector('.tip')?.textContent).toContain('Shorts hold the price down 10.0%')
+  expect(heldLines(container)).toEqual(['3'])
+  near(spot(container, 3), placeOf(await mark('D')))
+  fireEvent.focusOut(c)
+
+  fireEvent.pointerEnter(a, { pointerType: 'mouse' })
+  await waitFor(() => expect(heldLines(container)).toEqual(['1']))
+  fireEvent.pointerLeave(a, { pointerType: 'mouse' })
+  await waitFor(() => expect(heldLines(container)).toEqual([]))
 })
 
 test.each([
@@ -392,7 +399,7 @@ test.each([
   fireEvent.focusIn(await mark('A'))
   expect(container.querySelector('.tip')?.textContent).toContain('Longs hold the price up 12.0% stale')
   expect(heldLines(container)).toEqual([])
-  expect(screen.queryByText('Without its longs')).toBeNull()
+  expect(screen.queryByText(/^A line runs/)).toBeNull()
 })
 
 test('the longs-out axis moves both changes, and the line runs back to the price', async () => {
@@ -403,10 +410,10 @@ test('the longs-out axis moves both changes, and the line runs back to the price
 
   expect((await axis('7d longs out')).checked).toBe(true)
   expect((await mark('A')).getAttribute('aria-label')).toBe('A, SN1, Weak, 30d longs out −3.0%, 7d longs out −6.0%, Longs hold the price up 12.0%')
-  expect(heldLines(container)).toEqual(['longs 1'])
-  expect(screen.getByText('With its longs')).toBeTruthy()
+  fireEvent.focusIn(await mark('A'))
+  expect(heldLines(container)).toEqual(['1'])
+  expect(screen.getByText('A line runs from the subnet you point at to its place with its longs')).toBeTruthy()
   expect(screen.getByText('30d longs out →')).toBeTruthy()
-  expect(screen.queryByText('Without its shorts')).toBeNull()
   spot(container, 1).forEach((value, i) => expect(value).toBeCloseTo(placeOf(container.querySelector('[href="/sn/2"]')!)[i], 0))
 })
 

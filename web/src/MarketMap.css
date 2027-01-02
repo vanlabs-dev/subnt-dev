@@ -76,23 +76,7 @@
 .map .held {
   pointer-events: none;
   fill: var(--page);
-}
-
-.map .held line {
-  stroke-dasharray: 3 3;
-}
-
-/* Lines cross, so the one of the mark under the pointer is solid. */
-.map .held .shown line {
-  stroke-dasharray: none;
-}
-
-.map .longs {
-  stroke: var(--warn);
-}
-
-.map .shorts {
-  stroke: var(--faint);
+  stroke: var(--mute);
 }
 
 .map .marks a {
@@ -144,20 +128,10 @@
   font-size: 8.5px;
 }
 
-.map .reds .ring {
+.map .ring {
   fill: none;
   stroke: var(--warn);
   stroke-width: 1.5;
-}
-
-.map .reds .count {
-  fill: var(--warn);
-}
-
-.map .marks .reds text {
-  fill: var(--page);
-  font-size: 8px;
-  font-weight: 500;
 }
 
 .map .pin,
@@ -232,15 +206,8 @@
 }
 
 .tip .quadrant,
-.tip .change {
-  color: var(--mute);
-}
-
-.tip .longs {
-  color: var(--warn);
-}
-
-.tip .shorts {
+.tip .change,
+.tip .leverage {
   color: var(--mute);
 }
 

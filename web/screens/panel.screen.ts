@@ -120,6 +120,7 @@ test('the menus of the panel and the map', async ({ page }, { project }) => {
   await expect(page.getByRole('group', { name: 'Network' })).toBeHidden()
   const key = page.getByRole('group', { name: 'Key' })
   await expect(key).toBeVisible()
+  await expect(key).toHaveScreenshot('key.png')
   const { x, width } = (await key.boundingBox())!
   expect(x + width).toBeLessThanOrEqual(page.viewportSize()!.width)
 })
