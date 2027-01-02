@@ -132,7 +132,7 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 - **A subnet on a phone puts its name, price and chart inside the first 300 px. Each period button carries its own change, and a compact name and price bar slides in once the price scrolls away.**
   Why (*inferred*): a reader arriving from a link on X sees the subnet first (research #29).
   <!-- 2026-12-23: signed off with variant G; the subnet page was shared by every variant. -->
-- **Share opens a post view: a clean frame with the title, the pass time and a `subnt.dev` watermark, no controls. The owner screenshots it.** On the phone home screen it frames the current quadrant on a zoomed map. The desktop rules are under Post view.
+- **Share opens a post view: a clean frame with the title, the pass time and a `subnt.dev` watermark, no controls. The owner screenshots it.** On a phone's quadrant page it frames that quadrant on a zoomed map. The other posts are under Post view.
   Why (*inferred*): people post screenshots, and a watermark keeps the source when cropped (research #29).
   <!-- 2026-12-23: signed off with variant G. -->
 - **Phone inputs are 16 px and phone text 11 px or more.**
@@ -150,6 +150,27 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 - **Text in a post is about 16 px or more.** A day with many subnets may go smaller in the list of names.
   Why (*inferred*): a phone shows the image at about a third of its size.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **On the phone's Changed page, the post is upright and fills the screen: the count, the shared 24h chart, and every changed subnet with its move.** It never shows the starred line or a star. With no changed subnet, or no pass to compare with, the page has no Share.
+  Why (*inferred*): the 1200 x 675 frame shrinks its text to about 5 px on a phone, and a post must not show a viewer's Watchlist.
+  <!-- 2027-01-02: "yes to all three recommendations", issue #134. -->
+- **The Subnet view's post takes this look and keeps the picked period, 7d or 90d. The desktop has no post of the whole map.**
+  Why (*inferred*): most subnets have no change in 24 hours, and the map already fills the desktop window.
+  <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
+
+## Subnet view
+
+- **A link from the first look opens the top of the page. The subnet's reasons sit between the price chart and the Pool chart, in the same words as on the first look.** The block is headed "Why it is in Changed". Below the Pool floor it is headed "Changed in the last 24 hours" and says why the subnet is not in Changed.
+  Why (*inferred*): a jump to the reason would skip the price chart, and a row can have several reasons.
+  <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
+
+## Favicon and link card
+
+- **The favicon is a black square with a red square inside: `#000000`, and `#e5342b` centred at half the width.** It is the one exception to the colour rule, and the red is used nowhere else.
+  Why: the owner wants it "simple". The shades and the size are not the owner's words.
+  <!-- 2027-01-02: "the favicon should be a black square with a red square inside, simple", issue #134. -->
+- **The link preview card is one fixed 1200 x 630 image for every link: the new map with its coloured quadrants and no real figures.**
+  Why (*inferred*): sites keep old copies of a card, so a live one could show old changes as current.
+  <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
 
 ## All subnets
 
