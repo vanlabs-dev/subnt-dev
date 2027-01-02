@@ -25,7 +25,7 @@ INPUTS = (
     "short_lift",
     "chain_buy",
     "pool_tax_bps",
-    # For the Change list.
+    # For the Change log.
     "pool_alpha",
     "owner_share",
     "owner_locked_alpha",
@@ -120,7 +120,7 @@ class Pass:
     spec: int
     commit: str
     origin: Origin
-    # The Network band's figures.
+    # The Network figures.
     network: dict[str, Figure]
     subnets: list[Subnet]
 

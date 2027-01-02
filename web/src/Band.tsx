@@ -9,7 +9,7 @@ const LATE_MS = 90 * 60_000
 
 type Props = { pass: Pass; now: number; phone?: boolean }
 
-/** The Network band. A cell with no value stays, blank. On a phone its title stays in view, with search and the Watchlist. */
+/** The Network figures. A cell with no value stays, blank. On a phone its title stays in view, with search and the Watchlist. */
 export function Band({ pass, now, phone = false }: Props) {
   const { block, time, spec, reviewed_spec, unreviewed } = pass.pass ?? {}
   const network = pass.network ?? {}
@@ -83,7 +83,7 @@ export function Band({ pass, now, phone = false }: Props) {
   )
   if (!phone) {
     return (
-      <header className="band" aria-label="Network band">
+      <header className="band" aria-label="Network figures">
         {title}
         {cells}
       </header>
@@ -104,7 +104,7 @@ export function Band({ pass, now, phone = false }: Props) {
           </svg>
         </Link>
       </header>
-      <section className="band" aria-label="Network band">
+      <section className="band" aria-label="Network figures">
         {cells}
       </section>
     </>

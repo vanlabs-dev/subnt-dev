@@ -1,4 +1,4 @@
-"""The Change list: what changed on each subnet since the pass of about 24 hours ago.
+"""The Change log: what changed on each subnet since the pass of about 24 hours ago.
 
 The rules are those of the v1 spec, https://github.com/vanlabs-dev/subnt-dev/issues/39.
 """
@@ -20,7 +20,7 @@ OUTFLOW_SHARE = 2
 LEVERAGE_SHARE = 1
 # Locked alpha that is this much below what decay leaves did not go by decay alone, in percent.
 LOCK_SLACK = 1
-# How far back the band looks for the last Parameter change.
+# How far back the Network figures look for the last Parameter change.
 PARAMETER_DAYS = 90
 
 # The order of the list. Parameter changes come with the leverage moves.
@@ -107,7 +107,7 @@ PARAMETERS: dict[str, tuple[str, Callable[[Any], str]]] = {
 
 
 def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
-    """The Change list of a live pass that is stored."""
+    """The Change log of a live pass that is stored."""
     parameters = _parameter_changes(db, taken)
     last = parameters[0] if parameters else None
     start = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
