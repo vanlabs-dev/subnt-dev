@@ -73,6 +73,7 @@ test('the band shows the pass and the network figures', async () => {
   render(<App />)
 
   expect((await cell('Spec')).textContent).toBe('Spec602 reviewed')
+  expect(screen.getByRole('banner', { name: 'Network figures' })).toBeTruthy()
   expect((await cell('TAO price')).textContent).toBe('TAO price$167.14')
   expect((await cell('Median 7d change')).textContent).toBe('Median 7d change−2.3%')
   expect((await cell('Gates')).textContent).toBe('Gatesprice on flow off ')

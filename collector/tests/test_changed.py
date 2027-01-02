@@ -118,7 +118,7 @@ def test_the_floor_reads_the_larger_of_the_pool_now_and_a_day_ago(made_up, then,
 
 @pytest.fixture
 def held(made_up):
-    """Subnet 5, listed by a move in an earlier live pass. Its threshold is 12%, so half of it is 6%."""
+    """Subnet 5, listed by an earlier live pass. Its threshold is 12%, so half of it is 6%."""
 
     def start(move: float, hours_ago: float = 0.5, **also) -> None:
         daily(made_up, {5: 4}, days=15, **also)

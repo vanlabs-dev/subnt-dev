@@ -110,7 +110,7 @@ def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
 
 
 def _price(subnet: Subnet, taken: Pass) -> list[Move]:
-    """The price move of 24 hours, large or small. None when it is blank or the subnet too young."""
+    """The price move of 24 hours. Empty when it is blank or the subnet is too young."""
     change, usual = subnet.figures["change_24h"].value, subnet.figures["usual_move"].value
     if change is None or taken.block - subnet.registered_at < PRICE_FROM_DAYS * BLOCKS_PER_DAY:
         return []

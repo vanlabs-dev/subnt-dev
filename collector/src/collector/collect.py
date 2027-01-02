@@ -277,7 +277,7 @@ def subnet_tables(origin: Origin = "live") -> dict[str, Versions]:
 
 
 def network_tables(origin: Origin = "live") -> dict[str, Versions]:
-    """The same for the Network band. A formula is a read, and the value in it."""
+    """The same for the Network figures. A formula is a read, and the value in it."""
     tables = since(ANY, {name: (name, lambda value: value) for name in NETWORK_READS})
     if origin == "live":
         tables |= leverage.NETWORK | flow.NETWORK | owner.NETWORK

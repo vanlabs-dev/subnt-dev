@@ -1,4 +1,4 @@
-"""The Change list between two passes, and what the events say of an owner's alpha.
+"""The Change log between two passes, and what the events say of an owner's alpha.
 
 The blocks of spec 601 in `fixtures/events.json.gz` are real: the sale by the owner of subnet 12,
 and a Buying long that the owner of subnet 22 opened. Spec 602 kept the layout of these events.

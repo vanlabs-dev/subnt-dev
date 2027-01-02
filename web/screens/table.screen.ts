@@ -1,4 +1,4 @@
-// The All subnets table and the Network band, as a mouse gets them at any width.
+// The All subnets table and the Network figures, as a mouse gets them at any width.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { open } from './open.ts'
