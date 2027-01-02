@@ -4,7 +4,7 @@ import { FigureValue } from './FigureValue.tsx'
 import { FlagTags } from './FlagTags.tsx'
 import { Link } from './Link.tsx'
 import { place, quadrantOf, type UpAxis } from './market.ts'
-import type { Subnet } from './pass.ts'
+import { nameOf, type Subnet } from './pass.ts'
 import { Spark } from './Spark.tsx'
 import { Star } from './Star.tsx'
 import { usePointing, type Pointing } from './usePointing.ts'
@@ -18,23 +18,23 @@ type Props = Pointing & {
   chart?: ReactNode
   caption?: string
   showFlags?: boolean
-  signals?: ReactNode
+  reasons?: ReactNode
   /** The row picks its subnet, and only the name opens it. */
   onPick?: () => void
   isPicked?: boolean
 }
 
 /** One subnet in a list, with one of its figures. */
-export function Item({ subnet, axis, column, chart, caption, showFlags, signals, onPick, isPicked, onPoint, onLeave }: Props) {
-  const { netuid, name, figures, series } = subnet
+export function Item({ subnet, axis, column, chart, caption, showFlags, reasons, onPick, isPicked, onPoint, onLeave }: Props) {
+  const { netuid, figures, series } = subnet
   const [placed] = place([subnet], axis)
   const pointing = usePointing(netuid, { onPoint, onLeave })
   return (
     <li {...pointing}>
-      {onPick && <button type="button" className="pick" aria-label={`Show ${name || `SN${netuid}`}`} aria-pressed={isPicked} onClick={onPick} />}
+      {onPick && <button type="button" className="pick" aria-label={`Show ${nameOf(subnet)}`} aria-pressed={isPicked} onClick={onPick} />}
       {chart ?? <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />}
       <div>
-        <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>
+        <Link href={`/sn/${netuid}`}>{nameOf(subnet)}</Link>
         <small>
           SN{netuid} · {placed ? quadrantOf(placed) : 'No quadrant'}
         </small>
@@ -49,7 +49,7 @@ export function Item({ subnet, axis, column, chart, caption, showFlags, signals,
         {caption && <small>{caption}</small>}
       </div>
       <Star subnet={subnet} />
-      {signals}
+      {reasons}
     </li>
   )
 }

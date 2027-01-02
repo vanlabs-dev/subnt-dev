@@ -35,7 +35,7 @@
   line-height: 22px;
 }
 
-.phone-head .late {
+.phone-head .notice {
   font-size: 11px;
   line-height: 16px;
 }
@@ -51,7 +51,7 @@
 }
 
 /* Under the head, only while the Spec is not reviewed. */
-.phone-head + .late {
+.phone-head + .notice {
   padding: 4px 14px;
   font-size: 12px;
 }

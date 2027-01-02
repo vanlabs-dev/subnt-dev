@@ -1,5 +1,4 @@
-import { keyOf } from './changed.ts'
-import type { Pass, Subnet } from './pass.ts'
+import { keyOf, type Pass, type Subnet } from './pass.ts'
 import { PassTime } from './PassTime.tsx'
 import { DayRow } from './PhoneChanged.tsx'
 import { Search } from './Search.tsx'

@@ -32,6 +32,12 @@ const FOLLOWED = 'followed'
 
 export type Page = { view: 'screener' | 'all' | 'search' } | { view: 'subnet'; netuid: number }
 
+/** The lists page is gone. What its old links asked for would open search matches over the Screener. */
+function dropOldLists() {
+  if (new URLSearchParams(location.search).get('view') !== 'lists') return
+  for (const name of ['view', 'list', 'find']) setQuery(name)
+}
+
 function pageAt({ pathname, search }: Location): Page {
   const subnet = /^\/sn\/(\d+)$/.exec(pathname)
   if (subnet) return { view: 'subnet', netuid: Number(subnet[1]) }
@@ -41,7 +47,10 @@ function pageAt({ pathname, search }: Location): Page {
 
 /** The page at the address. `opened` is true when the viewer came to it by a link in the app. */
 export function usePage() {
-  const [state, setState] = useState(() => ({ page: pageAt(location), opened: false }))
+  const [state, setState] = useState(() => {
+    dropOldLists()
+    return { page: pageAt(location), opened: false }
+  })
   useEffect(() => {
     const onMove = (event: Event) => setState({ page: pageAt(location), opened: event.type === FOLLOWED })
     addEventListener('popstate', onMove)

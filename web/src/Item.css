@@ -43,7 +43,7 @@
   grid-column: 4;
 }
 
-.items li > :is(.signals, .why) {
+.items li > .why {
   grid-column: 2 / -1;
 }
 

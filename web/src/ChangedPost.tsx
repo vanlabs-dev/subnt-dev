@@ -1,17 +1,15 @@
 import { Fragment, useState } from 'react'
-import { dayChange, dayScale, keyOf, type DayLine, type Row } from './changed.ts'
+import { dayChange, dayScale, type DayLine, type Row } from './changed.ts'
 import { Choice } from './Choice.tsx'
 import { DayChart } from './DayChart.tsx'
 import { isRed } from './flags.ts'
-import { direction, percent, show, signed, utcMinute } from './format.ts'
+import { direction, percent, show, signed, utcHour, utcMinute } from './format.ts'
 import { Logo } from './Logo.tsx'
-import type { Pass, Reason, Subnet } from './pass.ts'
+import { keyOf, nameOf, type Pass, type Reason, type Subnet } from './pass.ts'
 import type { Point } from './points.ts'
 import { Reasons } from './Reasons.tsx'
 import { Doubt, PostHead, Share } from './Share.tsx'
 import './ChangedPost.css'
-
-const nameOf = ({ name, netuid }: Subnet) => name || `SN${netuid}`
 
 /** Shares the picked subnet, or every subnet of the main list together. */
 export function ShareChanged({ pass, rows, lead }: { pass: Pass; rows: Row[]; lead: Row }) {
@@ -35,7 +33,7 @@ export function ShareChanged({ pass, rows, lead }: { pass: Pass; rows: Row[]; le
         )
       }
     >
-      {shown === 'one' || rows.length === 1 ? <OneSubnet pass={pass} {...lead} /> : <AllSubnets pass={pass} rows={rows} lead={lead.subnet} />}
+      {shown === 'one' || rows.length === 1 ? <OneSubnet pass={pass} {...lead} /> : <AllChanged pass={pass} rows={rows} lead={lead.subnet} />}
     </Share>
   )
 }
@@ -61,11 +59,11 @@ function OneSubnet({ pass, subnet, reasons }: Row & { pass: Pass }) {
     if (last && x(at) - x(last.at) < APART) last.reasons.push(reason)
     else marks.push({ at, reasons: [reason] })
   }
-  const redClass = (name: string, of: Reason[]) => (of.some(({ label }) => isRed(subnet, label)) ? `${name} red` : name)
+  const redClass = (name: string, of: Reason[]) => (of.some(isRed) ? `${name} red` : name)
   const note = (reason: Reason, i: number) => (
     <div key={i}>
-      <Reasons subnet={subnet} reasons={[reason]} />
-      {reason.since && <time dateTime={reason.since}> {startOf(reason) >= from ? `${reason.since.slice(11, 16)} UTC` : utcMinute(reason.since)}</time>}
+      <Reasons reasons={[reason]} />
+      {reason.since && <time dateTime={reason.since}> {startOf(reason) >= from ? utcHour(reason.since) : utcMinute(reason.since)}</time>}
     </div>
   )
 
@@ -126,7 +124,7 @@ const PLOT = 470
 const ROW = 34
 
 /** Every subnet of the main list on one scale, with its name at the end of its line. The picked one is in front. */
-function AllSubnets({ pass, rows, lead }: { pass: Pass; rows: Row[]; lead: Subnet }) {
+function AllChanged({ pass, rows, lead }: { pass: Pass; rows: Row[]; lead: Subnet }) {
   const end = Date.parse(pass.pass?.time ?? '')
   const lines = rows.map(({ subnet }) => dayChange(pass, subnet))
   const named = [...lines.filter(({ subnet }) => subnet === lead), ...lines.filter(({ subnet }) => subnet !== lead)].slice(0, MOST_NAMES)

@@ -6,7 +6,7 @@ import { flagsShown, redSignals } from './flags.ts'
 import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
-import type { Pass, Series, Subnet } from './pass.ts'
+import { keyOf, nameOf, type Pass, type Series, type Subnet } from './pass.ts'
 import { PassTime } from './PassTime.tsx'
 import { nearest, type Point } from './points.ts'
 import { Reasons } from './Reasons.tsx'
@@ -45,14 +45,14 @@ export function SubnetView({ pass, netuid, opened, now, phone = false }: Props) 
         </a>
         {isCompact && subnet && (
           <p className="compact" aria-hidden="true">
-            <b>{subnet.name || `SN${netuid}`}</b> {show(alpha_price, price)} <Doubt figure={alpha_price} />{' '}
+            <b>{nameOf(subnet)}</b> {show(alpha_price, price)} <Doubt figure={alpha_price} />{' '}
             <span className={direction(change_7d?.value)}>{show(change_7d, signed)}</span> <Doubt figure={change_7d} />
           </p>
         )}
         {phone && subnet && <Star subnet={subnet} />}
       </div>
       {subnet ? (
-        <Details key={`${netuid}-${subnet.registered_at}`} subnet={subnet} pass={pass} lead={lead} phone={phone} now={now} />
+        <Details key={keyOf(subnet)} subnet={subnet} pass={pass} lead={lead} phone={phone} now={now} />
       ) : (
         <>
           <h2>SN{netuid}</h2>
@@ -156,7 +156,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
         <Share time={pass.pass?.time} isWide={!phone}>
           <PostHead
             subnet={subnet}
-            name={name || `SN${netuid}`}
+            name={nameOf(subnet)}
             under={
               <>
                 SN{netuid} · {show(figures.alpha_price, price)} TAO per alpha <Doubt figure={figures.alpha_price} />
@@ -207,7 +207,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
       {changed && changed.reasons.length > 0 && (
         <section>
           <h3>{changed.below_floor ? 'Changed in the last 24 hours' : 'Why it is in Changed'}</h3>
-          <Reasons subnet={subnet} reasons={changed.reasons} />
+          <Reasons reasons={changed.reasons} />
           {changed.below_floor && <p className="not-listed">Not in Changed: its Pool is under 1,000 TAO</p>}
         </section>
       )}

@@ -139,11 +139,39 @@ test('a network cell with no figure stays, blank, and says why when it knows', a
   render(<App />)
 
   const price = await cell('TAO price')
-  expect([price.textContent, price.title]).toEqual(['TAO price', reason])
+  // The same mark as on any other blank figure, in the menu and in the head.
+  for (const place of [price, (await head()).getAllByRole('group', { name: 'TAO price' })[0]]) {
+    expect(place.textContent).toBe(`TAO price?Blank: ${reason}`)
+    expect(within(place).getByRole('button', { name: `Blank: ${reason}`, hidden: true })).toBeTruthy()
+  }
   expect((await cell('Median 7d change')).textContent).toBe('Median 7d change')
   expect((await cell('Spec')).textContent).toBe('Spec')
   expect((await cell('Subnets')).textContent).toBe('Subnets0')
   expect(screen.queryByText('Late')).toBeNull()
+})
+
+test('a cell of two figures marks each blank one, beside what the other says', async () => {
+  const ok = { value: 1, status: 'ok' }
+  const blank = (reason: string) => ({ value: null, status: 'blank', reason })
+  serve({
+    network: {
+      price_gate_on: ok, flow_gate_on: blank('No gate.'),
+      short_cap: blank('No cap.'), shorts_on: ok,
+      short_term: blank('No term.'), long_term: { value: 365, status: 'ok' },
+      long_cap: blank('No cap.'), buying_longs_on: { value: 1, status: 'stale', reason: 'Old.' },
+      long_rate: blank('No rate.'), subnet_limit: blank('No limit.'),
+    },
+    subnets: [],
+  })
+  render(<App />)
+  const marks = async (label: string) => within(await cell(label)).getAllByRole('button', { hidden: true }).map((mark) => mark.getAttribute('aria-label'))
+  expect([await marks('Gates'), await marks('Short cap'), await marks('Lending term'), await marks('Long rate'), await marks('Subnets')]).toEqual([
+    ['Blank: No gate.'], ['Blank: No cap.'], ['Blank: No term.'], ['Blank: No rate.'], ['Blank: No limit.'],
+  ])
+  expect((await cell('Lending term')).textContent).toContain('365 days long')
+  expect(within(await cell('Long cap')).getByRole('img', { name: 'stale', hidden: true })).toBeTruthy()
+  expect(await marks('Long cap')).toEqual(['Blank: No cap.'])
+  expect((await cell('Gates')).textContent).toContain('price on')
 })
 
 test('the Network menu says that a lending switch is off, and when the two terms differ', async () => {

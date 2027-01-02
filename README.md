@@ -235,6 +235,6 @@ PRs run `main`'s copy of `.github/workflows/checks.yml` and of these scripts ([A
    - A **Turning point** or **Red signal** is a rule in `signals.py`, with its thresholds and its words. It names the figures it reads, because a blank one leaves the signal unknown. A figure it compares with a day ago goes in `DAY_AGO`. `signal_times.py` works out when it started, and whether it is new or cleared. `network_news.py` turns one that a pass set or cleared on many subnets into a **Network event**. One that must not put a subnet in **Changed** goes in `UNLISTED` in `signals.py`, and one that is **Standing leverage** in `STANDING`, so it makes no event either. The page needs no change.
    - A reason that puts a subnet in **Changed** is a rule in `RULES` in `changed.py`, in the order the page shows the reasons, with its thresholds and its words. `is_first` puts its subnets before all others. A change with a size is a `Move`: the store keeps the ones a live pass listed, so the next pass can hold them.
    - A chain setting whose changes the **Change log** shows is a figure of the whole network that also goes in `PARAMETERS` in `changes.py`, with its words. Name it in `INPUTS` when the page does not show it.
-4. Add it as an optional field in `web/src/pass.ts`, and as a column in `web/src/columns.ts`. `viewOnly` keeps it to the **Subnet view**.
+4. Add it as an optional field in `web/src/pass.ts`. One that **All subnets** or the **Subnet view** shows is also a column in `web/src/columns.ts`, where `viewOnly` keeps it to the **Subnet view**.
 
 </details>

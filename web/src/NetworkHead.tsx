@@ -31,7 +31,7 @@ export function SpecInDoubt({ pass }: { pass: Pass }) {
   const review = reviewOf(pass)
   if (review === undefined || review === 'reviewed') return null
   return (
-    <strong className="late">
+    <strong className="notice">
       Spec {pass.pass?.spec} {review}
     </strong>
   )
