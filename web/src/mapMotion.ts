@@ -11,11 +11,10 @@ export function useFlight(view: View, setView: (view: View) => void) {
   const frame = useRef(0)
   const stop = useCallback(() => cancelAnimationFrame(frame.current), [])
   useEffect(() => stop, [stop])
-  const fly = (to: View, arrived?: () => void) => {
+  const fly = (to: View) => {
     stop()
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setView(to)
-      return arrived?.()
+      return setView(to)
     }
     let start: number | undefined
     const step = (now: number) => {
@@ -23,7 +22,6 @@ export function useFlight(view: View, setView: (view: View) => void) {
       const done = Math.min((now - start) / FLIGHT_MS, 1)
       setView(mixed(view, to, done < 0.5 ? 4 * done ** 3 : 1 - (2 - 2 * done) ** 3 / 2))
       if (done < 1) frame.current = requestAnimationFrame(step)
-      else arrived?.()
     }
     frame.current = requestAnimationFrame(step)
   }

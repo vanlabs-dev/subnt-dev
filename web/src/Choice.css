@@ -2,8 +2,10 @@
   display: flex;
   margin: 0;
   padding: 0;
+  overflow: clip;
   border: 1px solid var(--edge);
-  background: transparent;
+  border-radius: 6px;
+  background: var(--control);
   color: var(--mute);
   font-size: 12px;
   line-height: 16px;
@@ -42,7 +44,7 @@
 
 .choice label:has(:checked) {
   background: var(--ink);
-  color: var(--map);
+  color: var(--page);
 }
 
 .choice label:has(:focus-visible) {

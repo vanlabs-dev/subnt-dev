@@ -2,7 +2,7 @@
 
 Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. It is not built yet: until it is, `web/src/tokens.ts` and `check:design` still hold the old values. The build changes both. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
+The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners and shadows are built; its layout, map marks and posts are not yet. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
 
 ## How design is decided
 
