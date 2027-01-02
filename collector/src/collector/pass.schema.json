@@ -407,6 +407,14 @@
               "description": "The TAO that open shorts took out of the pool, in percent of it.",
               "$ref": "#/$defs/figure"
             },
+            "net_shorts_24h": {
+              "description": "The shorts opened less those closed over 24 hours, in percent of the pool. Blank while the events of any block of them are unread.",
+              "$ref": "#/$defs/figure"
+            },
+            "net_longs_24h": {
+              "description": "The Buying longs opened less those closed over 24 hours, in percent of the pool. Blank while the events of any block of them are unread.",
+              "$ref": "#/$defs/figure"
+            },
             "short_cap_used": {
               "description": "How much of the short Lending cap is taken, in percent.",
               "$ref": "#/$defs/figure"

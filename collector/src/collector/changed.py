@@ -21,6 +21,9 @@ PRICE_USUALS = 3
 # A younger subnet has no Usual move worth the name.
 PRICE_FROM_DAYS = 14
 
+# In percent of the Pool, for each side on its own.
+LENDING_MOVE = 5
+
 # These signals never list a subnet.
 UNLISTED = ("flow_turning", "shorts_at_cap", "held_by_longs")
 
@@ -54,6 +57,10 @@ RULES: dict[str, Rule] = {
         f"The price moved {PRICE_MOVE}% or more in 24 hours, up or down, and at least"
         f" {PRICE_USUALS} times the Usual move. The subnet is {PRICE_FROM_DAYS} days old or more."
     ),
+    "lending": Rule(
+        f"Openings less closings over 24 hours are {LENDING_MOVE}% of the Pool or more, up or down."
+        " Shorts and Buying longs each count on their own."
+    ),
     "turning_point": Rule(
         "Turning up, Turning down or Gate opening started in the last 24 hours, and was off for"
         " the 24 hours before."
@@ -71,8 +78,8 @@ FLOOR = (
     " and was under it 24 hours ago too. A new subnet is never left out."
 )
 HOLD = (
-    "A price move stays listed until it falls below half of the size its rule asks for,"
-    " or turns direction."
+    "A price or lending change stays listed until it falls below half of the size its rule"
+    " asks for, or turns direction."
 )
 ORDER = (
     "Subnets with an owner change or a new Red signal come first, then all others."
@@ -130,7 +137,7 @@ def read(db: sqlite3.Connection, taken: Pass, times: SignalTimes) -> list[Entry]
     for subnet in taken.subnets:
         moves = [
             move
-            for move in _price(subnet, taken)
+            for move in (*_price(subnet, taken), *_lending(subnet))
             if _is_listed(move, held.get((subnet.identity, move.name)))
         ]
         listed_moves += [(subnet.identity, move.name, move.size > 0) for move in moves]
@@ -180,6 +187,18 @@ def _price(subnet: Subnet, taken: Pass) -> list[Move]:
         held_from = lists_from / 2
     reason = Reason("price", "Price up" if change > 0 else "Price down", detail)
     return [Move("price", change, lists_from, held_from, reason)]
+
+
+def _lending(subnet: Subnet) -> list[Move]:
+    """The net lending of 24 hours, a move for each side that has a figure."""
+    moves = []
+    for name, side in (("shorts", "shorts"), ("longs", "Buying longs")):
+        net = subnet.figures[f"net_{name}_24h"].value
+        if net is not None:
+            label = f"Net {side} {'opened' if net > 0 else 'closed'}"
+            reason = Reason("lending", label, f"{abs(net):.1f}% of the Pool in 24h")
+            moves.append(Move(name, net, LENDING_MOVE, LENDING_MOVE / 2, reason))
+    return moves
 
 
 def _signals(subnet: Subnet, times: SignalTimes) -> list[Reason]:

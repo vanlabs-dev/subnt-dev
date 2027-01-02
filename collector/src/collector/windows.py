@@ -4,6 +4,7 @@ A stored value belongs to a Subnet, which is a netuid and its registration block
 joins two registrations of one netuid.
 """
 
+import math
 import sqlite3
 import statistics
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ WINDOW_DAYS = (7, 30)
 # What a window needs of the pass at its start.
 AT_START = ("alpha_price", "long_held_premium", "pool_tao", "emission_counter", "short_lift")
 REACH_MS = 6 * HOUR_MS
+# The side of lending that each figure counts.
+NET_LENDING = {"net_shorts_24h": "short", "net_longs_24h": "long"}
 
 DRAWDOWN_DAYS = 90
 # The days that the Usual move looks back, and the daily changes it needs.
@@ -48,7 +51,8 @@ class History:
 def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
     """Add the window figures of each subnet and the network to a live pass, before it is stored.
 
-    A backfilled pass gets none: the passes before it are read after it.
+    The events up to its block are stored first, since net lending counts them. A backfilled
+    pass gets none: the passes before it are read after it.
     """
     starts: dict[int, int | None] = {}
     for days in WINDOW_DAYS:
@@ -91,6 +95,8 @@ def add_figures(db: sqlite3.Connection, taken: Pass) -> None:
         )
         subnet.figures["change_24h"] = _change(subnet, day_ago, 1)
         subnet.figures["usual_move"] = _usual_move(at_slots, daily[-USUAL_DAYS - 1 :])
+
+    _add_net_lending(db, taken)
 
     for days, start in starts.items():
         if start is not None:
@@ -191,6 +197,25 @@ def _usual_move(at_slots: dict[int, int], midnights: range) -> Figure:
             f" This needs {USUAL_LEAST}."
         )
     return Figure(statistics.median(sizes), "ok")
+
+
+def _add_net_lending(db: sqlite3.Connection, taken: Pass) -> None:
+    """Openings less closings of each side over the blocks of 24 hours, in percent of the Pool."""
+    blocks = range(taken.block - BLOCKS_PER_DAY + 1, taken.block + 1)
+    lending = store.lending_moves(db, blocks)
+    for subnet in taken.subnets:
+        for name, side in NET_LENDING.items():
+            if lending is None:
+                net = _blank("The chain events of the last 24 hours are not all read yet.")
+            else:
+                sizes = [
+                    size
+                    for block, its_side, size in lending.get(subnet.netuid, [])
+                    # An older one is of the subnet that had the netuid before.
+                    if its_side == side and block >= subnet.registered_at
+                ]
+                net = Figure(math.fsum(sizes), "ok")
+            subnet.figures[name] = net
 
 
 def _longs_out(
