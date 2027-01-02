@@ -462,7 +462,7 @@ class MadeUpPasses:
     def _pass(self, hours_ago: float, subnets: dict[int, dict], origin: Origin) -> Pass:
         def figures(names, values: dict) -> dict[str, Figure]:
             return {
-                name: Figure(None, "blank", "Made up.")
+                name: Figure(None, "blank", values.get("blank_reason", "Made up."))
                 if values[name] is None
                 else Figure(values[name], "ok")
                 for name in names

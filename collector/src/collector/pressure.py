@@ -88,6 +88,10 @@ def _sell_depth(subnet: SubnetReadings) -> float:
     return _pool_tao(subnet) * (1 - (1 - DEPTH_MOVE) ** _alpha_weight(subnet)) / RAO
 
 
+# Why an Immune subnet has no Prune rank. That blank is an answer, not a missing reading.
+IMMUNE = "This subnet is Immune: too young to be deregistered."
+
+
 def _is_immune(readings: Readings, netuid: int) -> bool:
     registered_at = readings.whole("registered_at")[netuid]
     return readings.block < registered_at + readings.whole("immunity_blocks")
@@ -97,7 +101,7 @@ def _prune_rank(subnet: SubnetReadings) -> int:
     """The chain ends the subnet with the lowest slow price first, and the oldest on a tie."""
     readings = subnet.readings
     if _is_immune(readings, subnet.netuid):
-        raise Blank("This subnet is Immune: too young to be deregistered.")
+        raise Blank(IMMUNE)
     added = readings.whole("added")
     registered_at = readings.whole("registered_at")
     prices = readings.whole("slow_price")
