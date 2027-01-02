@@ -137,7 +137,7 @@ A subnet's median daily price change over 30 days, up or down. A 24h price move 
 _Avoid_: Volatility, normal, baseline
 
 **Network event**:
-One cause, such as an **Upgrade** or a **Parameter change**, that sets or clears the same signal on many subnets in one **Pass**. It is news about the network, not about any one of those subnets.
+The same signal set or cleared on many subnets in one **Pass**, often by an **Upgrade** or a **Parameter change**. It is news about the network, not about any one of those subnets.
 _Avoid_: Mass signal, burst
 
 **Watchlist**:
