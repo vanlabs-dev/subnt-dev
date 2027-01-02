@@ -1,8 +1,10 @@
-/* The grounds of the map run under the panel to the edge of the window. The map itself is what the panel leaves free, so
- * nothing on it is placed, flown to or named under the panel. */
+/* The grounds of the map run under the panel and the breadth card to the edges of the window. The map itself is what
+ * these leave free, so nothing on it is placed, flown to or named under them. */
 .screener {
   --panel: 460px;
   --gap: 16px;
+  --card: 80px;
+  --right: 0px;
 
   position: relative;
   flex: 1 1 0;
@@ -10,9 +12,14 @@
   overflow: clip;
 }
 
+/* A pass with no figure for it has no card, and the map keeps the room. */
+.screener:has(.breadth) {
+  --right: calc(var(--card) + var(--gap));
+}
+
 .market {
   position: absolute;
-  inset: 0 0 0 calc(var(--panel) + 2 * var(--gap));
+  inset: 0 var(--right) 0 calc(var(--panel) + 2 * var(--gap));
   display: flex;
 }
 
@@ -106,10 +113,12 @@
     inset: auto;
     flex: none;
     height: max(56dvh, 280px);
+    margin-right: var(--right);
   }
 
+  /* The grounds still run under the card, but not over the panel. */
   .market .map > svg {
-    overflow: hidden;
+    clip-path: inset(0 calc(-1 * var(--right)) 0 0);
   }
 
   .panel {
@@ -124,6 +133,17 @@
   .panel .rail-body {
     flex: none;
     overflow: visible;
+  }
+}
+
+/* No room for the card beside the map. */
+@media (max-width: 600px) {
+  .screener:has(.breadth) {
+    --right: 0px;
+  }
+
+  .breadth {
+    display: none;
   }
 }
 

@@ -146,6 +146,10 @@
   font-size: 12px;
 }
 
+.map .dim {
+  opacity: 0.16;
+}
+
 .controls {
   position: absolute;
   display: flex;

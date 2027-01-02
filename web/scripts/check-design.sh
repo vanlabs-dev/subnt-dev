@@ -20,7 +20,7 @@ report "Glow, blur, gradient or text shadow (DESIGN.md › Color):" \
   -e 'backdrop-filter' -e 'blur\(' -e 'gradient\(' -e '<(radial|linear)Gradient' -e 'text-shadow' \
   -e 'textShadow' -e 'backdropFilter' -e 'feGaussianBlur' -e 'feDropShadow' -e "cast'?: '(.*, )?0 0 [1-9]"
 # A shadow is one of the two tokens, on a selector that floats over the map. Add a new one to the list.
-floats='.panel|.menu|.map .face'
+floats='.panel|.menu|.breadth|.map .face'
 s=$(find "$dir" \( -name '*.css' -o -name '*.ts' -o -name '*.tsx' \) -print0 | sort -z | xargs -0 awk -v floats="$floats" '
   function floating(list,   parts, n, i, name) {
     n = split(list, parts, ",")

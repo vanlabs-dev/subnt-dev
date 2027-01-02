@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { barsOf } from './breadth.ts'
+import { Breadth } from './Breadth.tsx'
 import { useDelayed, type SetLater } from './delay.ts'
 import { redSignals } from './flags.ts'
 import { direction, signed } from './format.ts'
@@ -24,12 +26,14 @@ type Props = {
   changed: Subnet[]
   axis: UpAxis
   pointed?: number
+  /** Every subnet of the pass, for the breadth card. A post has no card. */
+  subnets?: Subnet[]
   /** For a post: what to frame. No buttons, and nothing of the viewer's own Watchlist. */
   post?: Framed
 }
 
 /** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
-export function MarketMap({ placed, changed, axis, pointed, post }: Props) {
+export function MarketMap({ placed, changed, axis, pointed, subnets, post }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
   const [view, setView] = useState<View>(() => viewOf(post ?? 'all'))
@@ -83,6 +87,13 @@ export function MarketMap({ placed, changed, axis, pointed, post }: Props) {
   const shown = hovered ?? pointed ?? focused
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
   const tip = map?.marks.find((mark) => mark.netuid === shown && isInside(mark))
+
+  const bars = useMemo(() => barsOf(subnets ?? [], axis), [subnets, axis])
+  const barOf = (netuid?: number) => bars.find(({ moves }) => moves.some((move) => move.netuid === netuid))
+  // A subnet of the bar under the pointer, as a new pass makes new bars.
+  const [inBar, setInBar] = useState<number>()
+  const bar = barOf(inBar)
+  const dim = (netuid: number) => (bar && barOf(netuid) !== bar ? 'dim' : undefined)
 
   const target = map?.marks.find((mark) => mark.netuid === pointed)
   const flyTo = useEffectEvent(() => {
@@ -156,7 +167,7 @@ export function MarketMap({ placed, changed, axis, pointed, post }: Props) {
             </g>
             <g className="marks">
               {map.marks.map((mark) => (
-                <g key={mark.netuid} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
+                <g key={mark.netuid} className={dim(mark.netuid)} transform={`translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)})`}>
                   <a
                     href={`/sn/${mark.netuid}`}
                     className={[mark.hasFace && 'face', mark.large ? 'large' : mark.pin && 'pinned', isWatched(mark.subnet) && 'watched'].filter(Boolean).join(' ')}
@@ -188,7 +199,7 @@ export function MarketMap({ placed, changed, axis, pointed, post }: Props) {
             </g>
             <g className="labels">
               {map.labels.map(({ netuid, text, x, y, anchor }) => (
-                <text key={netuid} x={x} y={y} textAnchor={anchor}>
+                <text key={netuid} className={dim(netuid)} x={x} y={y} textAnchor={anchor}>
                   {text}
                 </text>
               ))}
@@ -197,6 +208,7 @@ export function MarketMap({ placed, changed, axis, pointed, post }: Props) {
         )}
       </svg>
       {tip && size && <Tip mark={tip} axis={axis} size={size} onHold={setHovered} />}
+      <Breadth bars={bars} axis={axis} lit={bar ?? barOf(shown)} isPointed={bar !== undefined} onPoint={(to) => setInBar(to?.moves[0].netuid)} />
       {!post && (
         <div className="controls" style={{ top: CONTROLS.inset, right: CONTROLS.inset }}>
           <button type="button" aria-label="Zoom in" onClick={() => zoomBy(STEP)}>

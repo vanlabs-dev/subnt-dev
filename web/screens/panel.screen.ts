@@ -37,7 +37,8 @@ test('the panel floats over the left of the map, and is below it up to 1024 px',
 
   for (const [width, height] of [[1024, 800], [820, 1180], [844, 390]]) {
     await page.setViewportSize({ width, height })
-    await expect.poll(async () => (await box(page, '.map')).width).toBe(width)
+    // The breadth card has the rest.
+    await expect.poll(async () => (await box(page, '.map')).width).toBe(width - 92)
     const [map, below] = [await box(page, '.map'), await box(page, '.panel')]
     expect(below.y).toBeGreaterThanOrEqual(map.y + map.height)
     // Some of the panel is in view under the map, and the page scrolls to its end.
@@ -130,7 +131,7 @@ test.describe('on a 4K window', () => {
   const SCALE = 2.16
 
   test('the page looks as it does at 1680 x 1000', async ({ page }) => {
-    const parts = ['.panel', '.network-head h1', '.rail-head input', '.items li', '.picker', '.controls', '.market .key']
+    const parts = ['.panel', '.network-head h1', '.rail-head input', '.items li', '.picker', '.controls', '.market .key', '.breadth']
     const boxes = async () => Promise.all([...parts.map((part) => page.locator(part).first()), page.locator('.map a[href="/sn/3"] .disc')].map((part) => part.boundingBox()))
     // As wide for its height as 4K, so that the map is the same too.
     await page.setViewportSize({ width: 1778, height: 1000 })
@@ -188,6 +189,67 @@ test.describe('on a 4K window', () => {
     await page.mouse.click(dragged.x, dragged.y)
     await expect(page).toHaveURL('/sn/3')
   })
+})
+
+test('the breadth card stands at the right edge, and its range is clear of the buttons', async ({ page }, { project }) => {
+  test.skip(project.name !== '1440', 'Runs once, at every width.')
+  for (const [width, height] of [[601, 900], [820, 1180], [844, 390], [1025, 600], [1440, 900], [3840, 2160]]) {
+    await page.setViewportSize({ width, height })
+    await open(page, '/', 'pass.json')
+    const [map, card] = [await box(page, '.map'), await box(page, '.breadth')]
+    const at = `${width} px`
+    expect(card.x, at).toBeGreaterThanOrEqual(map.x + map.width - 1)
+    expect(card.x + card.width, at).toBeLessThan(width)
+    expect(card.y + card.height, at).toBeLessThan(map.y + map.height)
+    for (const words of await page.locator('.breadth p').all()) {
+      expect(await words.evaluate((element) => element.scrollWidth - element.clientWidth), at).toBe(0)
+    }
+    // The height of a colour is its share of the market.
+    const sides = await page.locator('.breadth .side').evaluateAll((all) => all.map((side) => side.getBoundingClientRect().height))
+    const whole = sides.reduce((sum, side) => sum + side)
+    for (const [i, count] of [45, 1, 93].entries()) expect(sides[i] / whole, at).toBeCloseTo(count / 139, 2)
+
+    const others = await Promise.all(['.controls', '.key .menu-button', '.picker'].map((part) => box(page, part)))
+    const bars = page.locator('.breadth .bar')
+    for (let i = 0; i < (await bars.count()); i++) {
+      const bar = (await bars.nth(i).locator('.hit').boundingBox())!
+      await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2)
+      await expect(bars.nth(i)).toHaveClass(/lit/)
+      const range = await box(page, '.breadth .range')
+      expect(range.x, at).toBeGreaterThan(map.x)
+      for (const other of others) {
+        const isOver = range.x < other.x + other.width && other.x < range.x + range.width && range.y < other.y + other.height && other.y < range.y + range.height
+        expect(isOver, `${at}, bar ${i}`).toBe(false)
+      }
+    }
+    await page.mouse.move(map.x + 5, map.y + 5)
+    await expect(page.locator('.breadth .range')).toHaveCount(0)
+  }
+  // A narrower window has no room for it.
+  await page.setViewportSize({ width: 600, height: 900 })
+  await expect(page.locator('.breadth')).toBeHidden()
+  expect((await box(page, '.map')).width).toBe(600)
+})
+
+test('zoom and drag do not change the breadth card, and a bar dims the other subnets', async ({ page }, { project }) => {
+  test.skip(project.name === '390', 'the phone layout has its own tests')
+  await open(page, '/', 'pass.json')
+  const card = () => page.locator('.breadth').evaluate((element) => element.outerHTML)
+  const [before, place] = [await card(), await disc(page)]
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  const map = await box(page, '.map')
+  await page.mouse.move(map.x + 20, map.y + map.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(map.x + 90, map.y + map.height / 2 + 40, { steps: 4 })
+  await page.mouse.up()
+  expect(await disc(page)).not.toEqual(place)
+  await page.mouse.move(1, 1)
+  await expect.poll(card).toBe(before)
+
+  await page.getByRole('button', { name: 'Reset the map' }).click()
+  await page.locator('.breadth .bar').nth(1).hover()
+  await expect(page.locator('.breadth .range')).toBeVisible()
+  await expect(page).toHaveScreenshot('breadth.png', MAP)
 })
 
 test('an item flies the map to its subnet, and back when the mouse leaves', async ({ page }) => {

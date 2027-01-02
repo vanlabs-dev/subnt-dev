@@ -21,6 +21,7 @@ test.each([
   ['a round data mark', 'a.css', '.logo {\n  border-radius: 50%;\n}'],
   ['the shadow of the panel', 'a.css', '.panel {\n  box-shadow: var(--cast);\n}'],
   ['the shadow of a menu', 'a.css', '.menu {\n  box-shadow: var(--cast);\n}'],
+  ['the shadow of the breadth card', 'a.css', '.breadth {\n  box-shadow: var(--cast);\n}'],
   ['the shadow of a logo on the map', 'a.css', '.map .face {\n  filter: drop-shadow(var(--logo-cast));\n}'],
   ['a colour in the tokens', 'tokens.ts', "export const tokens = { page: '#262626', cast: '0 2px 5px rgb(0 0 0 / 0.22)' }"],
 ])('the design check passes %s', (_, name, text) => {
