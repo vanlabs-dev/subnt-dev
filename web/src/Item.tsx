@@ -11,10 +11,19 @@ import './Item.css'
 
 /** The mouse came to an item, or left it. */
 export type Pointing = { onPoint?: (netuid?: number) => void; onLeave?: (netuid?: number) => void }
-type Props = Pointing & { subnet: Subnet; axis: UpAxis; column: Column; caption?: string; showFlags?: boolean; signals?: ReactNode }
+type Props = Pointing & {
+  subnet: Subnet
+  axis: UpAxis
+  column: Pick<Column, 'name' | 'format'>
+  /** In place of the price over 30 days. */
+  chart?: ReactNode
+  caption?: string
+  showFlags?: boolean
+  signals?: ReactNode
+}
 
 /** One subnet in a list, with one of its figures. */
-export function Item({ subnet, axis, column, caption, showFlags, signals, onPoint, onLeave }: Props) {
+export function Item({ subnet, axis, column, chart, caption, showFlags, signals, onPoint, onLeave }: Props) {
   const { netuid, name, figures, series } = subnet
   const [placed] = place([subnet], axis)
   // The mouse does not leave an item that goes from under it.
@@ -25,7 +34,7 @@ export function Item({ subnet, axis, column, caption, showFlags, signals, onPoin
       onPointerEnter={(event) => event.pointerType === 'mouse' && onPoint?.(netuid)}
       onPointerLeave={() => onLeave?.(netuid)}
     >
-      <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />
+      {chart ?? <Spark label="Price" days={series?.daily?.alpha_price} now={figures?.alpha_price} />}
       <div>
         <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>
         <small>

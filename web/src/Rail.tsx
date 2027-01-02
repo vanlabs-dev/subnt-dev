@@ -4,13 +4,13 @@ import { Choice } from './Choice.tsx'
 import { COLUMNS } from './columns.ts'
 import { redSignals } from './flags.ts'
 import { utcMinute } from './format.ts'
-import { Item, type Pointing } from './Item.tsx'
-import { Link } from './Link.tsx'
+import { Item } from './Item.tsx'
 import type { UpAxis } from './market.ts'
 import type { Pass, Signal, Subnet } from './pass.ts'
-import { search } from './search.ts'
+import { Search } from './Search.tsx'
 import { Signals } from './Signals.tsx'
-import { go, setQuery, viewUrl } from './url.ts'
+import { setQuery } from './url.ts'
+import { useSearch } from './useSearch.ts'
 import { useWatchlist } from './watchlist.ts'
 import './Rail.css'
 
@@ -31,16 +31,13 @@ const mostFirst = (subnets: Subnet[], signalsOf: (subnet: Subnet) => Signal[]) =
     .sort((a, b) => signalsOf(b).length - signalsOf(a).length || pool(b) - pool(a))
 }
 
-type Props = Pointing & { pass: Pass; axis: UpAxis; focusSearch?: boolean; action?: ReactNode }
-
-/** Search and the lists, in the panel or on a page of a phone. `action` goes beside search. */
-export function Rail({ pass, axis, onPoint, onLeave, focusSearch, action }: Props) {
+/** Search and the lists, on a page of a phone. */
+export function Rail({ pass, axis, focusSearch }: { pass: Pass; axis: UpAxis; focusSearch?: boolean }) {
   const { subnets = NONE, changes_since: since, parameter_changes: settings = [], last_parameter_change: last } = pass
-  const query = new URLSearchParams(location.search)
-  const [tab, setTab] = useState(() => TABS.find((name) => name === query.get('list')) ?? FIRST)
-  const [text, setText] = useState(query.get('find') ?? '')
+  const [tab, setTab] = useState(() => TABS.find((name) => name === new URLSearchParams(location.search).get('list')) ?? FIRST)
+  const search = useSearch(subnets)
+  const { text, find, found } = search
   const watched = useWatchlist().watched(subnets)
-  const found = search(subnets, text)
   // An older pass JSON has none of these.
   const has = {
     Turning: subnets.some((s) => s.turning_points),
@@ -55,10 +52,6 @@ export function Rail({ pass, axis, onPoint, onLeave, focusSearch, action }: Prop
   }
   const changedFirst = lists.Changes.filter((s) => s.changes![0].order === 0)
 
-  const find = (next: string) => {
-    setQuery('find', next || undefined)
-    setText(next)
-  }
   const pickTab = (next: Tab) => {
     setQuery('list', next === FIRST ? undefined : next)
     setTab(next)
@@ -75,8 +68,6 @@ export function Rail({ pass, axis, onPoint, onLeave, focusSearch, action }: Prop
           column={CHANGE}
           caption="7d"
           signals={why?.(subnet)}
-          onPoint={onPoint}
-          onLeave={onLeave}
         />
       ))}
     </ul>
@@ -85,27 +76,7 @@ export function Rail({ pass, axis, onPoint, onLeave, focusSearch, action }: Prop
   return (
     <>
       <div className="rail-head">
-        <form
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (found[0]) go(`/sn/${found[0].netuid}`)
-          }}
-        >
-          <input
-            type="search"
-            // Only when the viewer asked for search by a tap.
-            autoFocus={focusSearch}
-            aria-label="Search subnets by name or netuid"
-            placeholder="Search name or netuid"
-            value={text}
-            onChange={(event) => find(event.target.value)}
-          />
-          <Link className="quiet" href={viewUrl('all')}>
-            All subnets
-          </Link>
-          {action}
-        </form>
+        <Search {...search} focus={focusSearch} />
         <Choice
           name="list"
           legend="List"

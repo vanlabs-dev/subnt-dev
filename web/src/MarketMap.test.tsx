@@ -34,7 +34,7 @@ beforeEach(() => {
   localStorage.setItem('watchlist', JSON.stringify([{ netuid: 3 }, { netuid: 64 }]))
   // The list was read when the page loaded.
   dispatchEvent(new StorageEvent('storage', { key: 'watchlist' }))
-  history.replaceState(null, '', '/?list=Watchlist')
+  history.replaceState(null, '', '/?find=ut')
 })
 
 afterEach(() => {
