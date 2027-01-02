@@ -47,7 +47,7 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 >
 > - The collector, with 90 days of history and gap filling.
 > - The **Screener**: the **Market map**, with a line to where a subnet would sit without its leverage, under the **Network figures**, beside search and your **Watchlist**.
-> - A **Subnet view** for each subnet, **All subnets** as a table, and a phone layout.
+> - A **Subnet view** for each subnet, **All subnets** as a table you can narrow to the **Red signals** or your **Watchlist**, and a phone layout.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.
 > - **Net flow** over 7 and 30 days, **Flow rank** and **Gate multiplier**. Net flow 30d starts on 2027-01-14.

@@ -6,7 +6,7 @@
 
 body {
   margin: 0;
-  background: var(--map);
+  background: var(--page);
   color: var(--ink);
   font: 400 14px/1.5 'IBM Plex Sans', sans-serif;
   font-variant-numeric: tabular-nums lining-nums;

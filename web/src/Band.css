@@ -1,8 +1,8 @@
 .band {
   display: flex;
   height: 64px;
-  background: var(--map);
-  border-bottom: 1px solid var(--ink);
+  background: var(--page);
+  border-bottom: 1px solid var(--edge);
   overflow-x: auto;
   scrollbar-width: none;
   white-space: nowrap;
@@ -76,7 +76,7 @@
 .late {
   padding: 0 4px;
   background: var(--ink);
-  color: var(--map);
+  color: var(--page);
   font-weight: 600;
 }
 

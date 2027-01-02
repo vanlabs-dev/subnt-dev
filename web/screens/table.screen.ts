@@ -92,3 +92,11 @@ test('the band fits on desktop and scrolls sideways on the sheet layout', async 
   expect(await hidden()).toBeGreaterThan(0)
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
 })
+
+test('a picked filter starts at its first row', async ({ page }) => {
+  await open(page, '/?view=all', 'pass.json')
+  const table = page.locator('.table')
+  await table.evaluate((box) => box.scrollTo(0, 2000))
+  await page.locator('label', { hasText: 'Red signals' }).click()
+  expect(await table.evaluate((box) => box.scrollTop)).toBe(0)
+})

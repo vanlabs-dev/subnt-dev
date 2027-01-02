@@ -1,5 +1,6 @@
 // The geometry of the Market map: marks, ticks, quadrant names and labels for one size and view.
 // Positions are in px from the map's top left corner.
+import { redSignals } from './flags.ts'
 import { signed } from './format.ts'
 import { quadrantOf, type Placed, type Quadrant } from './market.ts'
 import type { Subnet } from './pass.ts'
@@ -231,7 +232,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   const plain: Box[] = []
   for (const { x, y, r, hasFace, pin, subnet } of marks) {
     // The count of Red signals sticks out of a mark.
-    const out = subnet.red_signals?.length ? 9 : 2
+    const out = redSignals(subnet).length ? 9 : 2
     const box = { x: x - r - out, y: y - r - out, w: 2 * (r + out), h: 2 * (r + out) }
     if (hasFace || pin) claimed.push(box)
     else plain.push(box)
@@ -243,7 +244,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     const value = signed(mark.pin === 'up' || mark.pin === 'down' ? mark.up : mark.across)
     const text = mark.pin ? `${mark.name} ${value}` : mark.name
     const w = labelWidth(text)
-    const gap = mark.r + (mark.pin ? 12 : mark.subnet.red_signals?.length ? 10 : 6)
+    const gap = mark.r + (mark.pin ? 12 : redSignals(mark.subnet).length ? 10 : 6)
     const beside = [
       { x: mark.x + gap, y: mark.y + 4, anchor: 'start' as Anchor },
       { x: mark.x - gap, y: mark.y + 4, anchor: 'end' as Anchor },

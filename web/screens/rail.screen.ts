@@ -31,8 +31,6 @@ test('the rail is on the right above 1024 px and a bottom sheet up to it', async
   const sheet = await box(page, '.rail')
   expect(sheet.y + sheet.height).toBe(800)
   expect((await box(page, '.map')).width).toBe(1024)
-  // The sheet's own sizes must not hide a colour of the same name.
-  await expect(page.locator('.map .low')).toHaveCSS('fill', 'rgb(20, 20, 20)')
 })
 
 test('the sheet opens to three heights by drag and by key', async ({ page }) => {

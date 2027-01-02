@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useDelayed, type SetLater } from './delay.ts'
+import { redSignals } from './flags.ts'
 import { direction, signed } from './format.ts'
 import { centredOn, CONTROLS, HOME, layout, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
 import { useDrag, useFlight } from './mapMotion.ts'
@@ -85,8 +86,9 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
       before.current ??= view
       fly(centredOn(target, view, Math.max(view.zoom, FLY_ZOOM), size))
     } else if (before.current) {
-      // It is forgotten on arrival only: a flight that starts on the way back returns there too.
-      fly(before.current, () => (before.current = undefined))
+      // It is not forgotten on arrival: the last frame may not be drawn yet when the next flight starts, and that
+      // flight would save a place just short of it. Only the viewer's own move ends it.
+      fly(before.current)
     }
   })
   useEffect(() => flyTo(), [pointed])
@@ -107,7 +109,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
       <svg ref={svg} role="group" aria-label="Market map" {...drag.handlers}>
         {map && size && (
           <>
-            <rect className="low" y={map.centre.y} width={size.width} height={Math.max(0, size.height - map.centre.y)} />
+            <Grounds centre={map.centre} size={size} />
             <g className="grid">
               {map.verticals.map(({ tick, x }) => (
                 <line key={tick} x1={x} x2={x} y2={size.height} />
@@ -213,11 +215,25 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
 const never = () => false
 
 const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
-const redsOf = ({ subnet }: Mark) => subnet.red_signals?.length ?? 0
+const redsOf = ({ subnet }: Mark) => redSignals(subnet).length
 
 /** One of the lists that come with the pass names it. */
-const inPassLists = ({ turning_points, red_signals, changes }: Subnet) =>
-  [turning_points, red_signals, changes].some((entries) => entries?.length)
+const inPassLists = (subnet: Subnet) =>
+  [subnet.turning_points, redSignals(subnet), subnet.changes].some((entries) => entries?.length)
+
+/** The colour of each quadrant, from the axes to the edges of the map. */
+function Grounds({ centre, size }: { centre: { x: number; y: number }; size: Size }) {
+  const [x, y] = [Math.min(Math.max(centre.x, 0), size.width), Math.min(Math.max(centre.y, 0), size.height)]
+  const [right, low] = [size.width - x, size.height - y]
+  return (
+    <g className="grounds">
+      <rect className="turning-up" width={x} height={y} />
+      <rect className="strong" x={x} width={right} height={y} />
+      <rect className="weak" y={y} width={x} height={low} />
+      <rect className="turning-down" x={x} y={y} width={right} height={low} />
+    </g>
+  )
+}
 
 /** The logo, or the netuid when there is none or its file does not load. */
 function Face({ mark: { subnet, netuid, r } }: { mark: Mark }) {
@@ -295,7 +311,7 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
           {heldText(held)}
         </p>
       ))}
-      {redsOf(mark) > 0 && <p className="red">{mark.subnet.red_signals!.map(({ label }) => label).join(', ')}</p>}
+      {redsOf(mark) > 0 && <p className="red">{redSignals(mark.subnet).map(({ label }) => label).join(', ')}</p>}
       <span
         className="tip-star"
         onPointerEnter={(event) => event.pointerType === 'mouse' && onHold(mark.netuid)}
