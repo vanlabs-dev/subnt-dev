@@ -1,9 +1,10 @@
 """Changed: made-up passes go in, and what the pass JSON lists, in which order, comes out."""
 
 import pytest
-from conftest import RECORDED_AT, figure
+from conftest import RECORDED_AT, figure, subnet
 
-from collector.model import HOUR_MS, RAO
+from collector import store
+from collector.model import HOUR_MS, RAO, OwnerEvent
 
 # The hours from the last midnight to the newest pass.
 MIDNIGHT = RECORDED_AT * 1000 % (24 * HOUR_MS) / HOUR_MS
@@ -223,22 +224,158 @@ def test_a_held_move_with_no_usual_move_left_comes_last(made_up):
     ]
 
 
+OWNED = {
+    "owner_share": 18.0,
+    "owner_alpha": 1000,
+    "owner_locked_alpha": 500,
+    "owner_lock_perpetual": 1,
+    "owner_auto_lock": 1,
+    "pool_alpha": 10_000,
+}
+
+
+@pytest.fixture
+def after_a_day(made_up):
+    """The pass JSON of a live pass whose events were all read, a day after another one."""
+
+    def take(then: dict[int, dict], now: dict[int, dict], events=(), hours: float = 24) -> dict:
+        made_up.live(hours, {n: OWNED | values for n, values in then.items()})
+        found = {block: [] for block in range(made_up.block(hours), made_up.block(0) + 1)}
+        for event in events:
+            found[event.block].append(event)
+        return made_up.live(0, {n: OWNED | values for n, values in now.items()}, found)
+
+    return take
+
+
+def owner_reason(label: str, detail: str | None = None) -> dict:
+    return {"kind": "owner", "label": label, "detail": detail, "since": None}
+
+
+@pytest.mark.parametrize(
+    ("now", "label", "detail"),
+    [
+        ({"owner_share": 25.0}, "Owner share rose", "18.0% to 25.0% of emission"),
+        ({"owner_alpha": 800}, "Owner outflow", "2.0% of the pool"),
+        ({"owner_locked_alpha": 400}, "Owner lock fell", "20.0%, more than decay allows"),
+        ({"owner_lock_perpetual": 0}, "Owner lock now decays", None),
+        ({"owner_auto_lock": 0}, "Owner auto-lock switched off", None),
+    ],
+)
+def test_each_owner_rule_lists_the_subnet_in_the_first_group(after_a_day, now, label, detail):
+    document = after_a_day({5: {}}, {5: now})
+    [entry] = document["changed"]
+    assert (entry["netuid"], entry["group"]) == (5, 1)
+    assert entry["reasons"] == [owner_reason(label, detail)]
+    # The Change log keeps its own entry.
+    assert subnet(document, 5)["changes"] == [
+        {"order": 0, "label": label, "detail": detail, "red": False}
+    ]
+
+
+def test_a_new_owner_lists_the_subnet_in_the_first_group(made_up, after_a_day):
+    event = OwnerEvent(made_up.block(3), 1, 5, "changed", 0)
+    [entry] = after_a_day({5: {}}, {5: {}}, [event])["changed"]
+    assert (entry["netuid"], entry["group"]) == (5, 1)
+    assert entry["reasons"] == [owner_reason("Owner changed")]
+
+
+@pytest.mark.parametrize(
+    "now",
+    [
+        {"owner_share": 17.0},
+        {"owner_alpha": 801},  # An Owner outflow of 1.99% of the Pool.
+        {"name": "Renamed"},
+        {"null_consensus": 1},  # A flag that is not a Red signal.
+    ],
+)
+def test_what_is_only_in_the_change_log_lists_nothing(after_a_day, now):
+    assert listed(after_a_day({5: {}}, {5: now})) == []
+
+
+def test_an_owner_change_below_the_floor_is_marked(after_a_day):
+    small = {"pool_tao": 500 * RAO}
+    [entry] = after_a_day({5: small}, {5: small | {"owner_auto_lock": 0}})["changed"]
+    assert entry["below_floor"] is True
+
+
+def test_an_owner_change_comes_before_a_larger_move(made_up, after_a_day):
+    daily(made_up, {5: 1, 6: 1}, **OWNED)
+    document = after_a_day({5: {}, 6: {}}, {5: moved(30), 6: moved(6, owner_auto_lock=0)})
+    assert [(one["netuid"], one["group"]) for one in document["changed"]] == [(6, 1), (5, 2)]
+    assert [reason["kind"] for reason in document["changed"][0]["reasons"]] == ["owner", "price"]
+
+
+def test_a_new_subnet_is_listed_however_small_its_pool_is(made_up, after_a_day):
+    registered = made_up.block(2)
+    with made_up.db:
+        store.save_registration(made_up.db, registered, (RECORDED_AT - 2 * 3600) * 1000)
+    new = {"registered_at": registered, "pool_tao": 10 * RAO}
+    # The netuid had another subnet a day ago.
+    [entry] = after_a_day({5: {}}, {5: new})["changed"]
+    assert entry == {
+        "netuid": 5,
+        "group": 2,
+        "reasons": [
+            {
+                "kind": "registration",
+                "label": "New subnet",
+                "detail": None,
+                "since": "2026-12-23T16:59:24Z",
+            }
+        ],
+        "multiple": None,
+        "below_floor": False,
+    }
+
+
+@pytest.mark.parametrize(
+    ("hours", "expected"), [(18, [5, 6]), (17.9, []), (30, [5, 6]), (30.1, [])]
+)
+def test_owners_and_subnets_compare_with_a_live_pass_near_a_day_ago(after_a_day, hours, expected):
+    now = {5: {"owner_auto_lock": 0}, 6: {"registered_at": 200}}
+    assert listed(after_a_day({5: {}}, now, hours=hours)) == expected
+
+
+def test_owners_and_subnets_do_not_compare_with_a_backfilled_pass(made_up, after_a_day):
+    made_up.backfill(24, {5: OWNED})
+    now = {5: {"owner_alpha": 800}, 6: {"registered_at": 200}}
+    document = after_a_day(now, now, hours=17)
+    assert listed(document) == []
+    # The Change log does.
+    assert [subnet(document, n)["changes"][0]["label"] for n in (5, 6)] == [
+        "Owner outflow",
+        "Registered",
+    ]
+
+
 def test_the_rules_are_published_with_their_thresholds(made_up):
     rules = made_up.live(0, {5: {}})["changed_rules"]
     assert rules == {
         "reasons": [
             {
+                "kind": "owner",
+                "rule": "The owner changed, its share of emission rose, an Owner outflow was 2% of"
+                " the Pool or more, or the owner's Lock fell faster than decay allows, now decays"
+                " or lost its auto-lock. It compares with the live pass of about 24 hours ago.",
+            },
+            {
                 "kind": "price",
                 "rule": "The price moved 5% or more in 24 hours, up or down, and at least 3 times"
                 " the Usual move. The subnet is 14 days old or more.",
-            }
+            },
+            {
+                "kind": "registration",
+                "rule": "The subnet is new: the live pass of about 24 hours ago did not have it.",
+            },
         ],
         "floor": "A subnet is left out when its Pool is under 1,000 TAO and was under it 24 hours"
-        " ago too.",
+        " ago too. A new subnet is never left out.",
         "hold": "A price move stays listed until it falls below half of the size its rule"
         " asks for, or turns direction.",
-        "order": "The largest move comes first, up or down, measured in Usual moves. A Usual move"
-        " under 1% counts as 1%. A subnet with no Usual move comes last.",
+        "order": "Subnets with an owner change come first, then all others. In both groups the"
+        " largest move comes first, up or down, measured in Usual moves. A Usual move under 1%"
+        " counts as 1%. A subnet with no Usual move comes last in its group.",
     }
 
 
