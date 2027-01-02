@@ -20,9 +20,9 @@ A subnet screener that reads its figures straight from the chain, and says so wh
 
 [Glossary](GLOSSARY.md) · [Decisions](docs/adr/) · [Design](DESIGN.md) · [Issues](https://github.com/vanlabs-dev/subnt-dev/issues)
 
-<img src="docs/images/screener.png" width="880" alt="The Market map: every subnet placed by its 30-day price change across and its 7-day change up, with rings that count Red signals and dashed lines to where it would sit without its longs or shorts, beside the list of Turning points">
+<img src="docs/images/screener.png" width="880" alt="The Screener: the Market map fills the window with a mark for each subnet on four coloured quadrants. A panel over its left side lists the subnets that changed in the last 24 hours, with one chart of all their lines. A card at the right edge shows how many subnets rose and fell">
 
-*The Screener on a real pass, at block 9,794,888.*
+*The Screener on test data, not the live market. The changes of the last 24 hours and the logos are made up.*
 
 </div>
 
@@ -47,7 +47,9 @@ The chain also moves under the page. Its runtime upgraded **15 times in 32 days*
 >
 > - The collector, with 90 days of history and gap filling.
 > - The **Screener**: the **Market map** across the window, with a line from the subnet you point at to where it would sit without its leverage, and one panel over it with the **Network figures**, search and **Changed**: the subnets that changed in the last 24 hours, each with its price move, its reasons and a grey tag for **Standing leverage**. The picked one leads the panel, with a chart of all their lines on one scale. The rules and the order are in words on the page.
-> - A **Subnet view** for each subnet, which also says why it is in **Changed** and since when each **Turning point** and **Red signal** is on, **All subnets** as a table you can narrow to the **Red signals** or your **Watchlist**, and a phone layout.
+> - In the same panel, the **Network news** and your starred subnets that changed. At the map's right edge, a card shows how many subnets rose and fell, and how far.
+> - A **Subnet view** for each subnet, which also says why it is in **Changed** and since when each **Turning point** and **Red signal** is on, **All subnets** as a table you can narrow to the **Red signals** or your **Watchlist**, and a phone layout: **Changed** and the four quadrants, one page each.
+> - **Share** opens a clean image of one subnet or of every changed one, to post as a screenshot.
 > - These figures: price, **Pool**, 7d and 30d change, 7d change against the median, and 90d **Drawdown**.
 > - Leverage and lending: **Long-held premium**, **Short-held discount**, 7d change with longs out, **Open shorts**, and how full each **Lending cap** is.
 > - **Net flow** over 7 and 30 days, **Flow rank** and **Gate multiplier**. Net flow 30d starts on 2027-01-14.

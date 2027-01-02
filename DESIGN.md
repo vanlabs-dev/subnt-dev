@@ -1,8 +1,8 @@
 # Design rules
 
-Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
+Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces, Color and the favicon. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks, its breadth card and its posts. The phone rules marked #125 describe branch `prototype/phone-first-look` (`/?variant=C`). The five pages and the head are built.
+The rules marked #129 come from branch `prototype/lighter-look`, and the phone rules marked #125 from branch `prototype/phone-first-look` (`/?variant=C`).
 
 ## How design is decided
 
@@ -180,10 +180,10 @@ Rules from the phone prototype (issue #30). Eight variants are kept on branch `p
 
 ## Favicon and link card
 
-- **The favicon is a black square with a red square inside: `#000000`, and `#e5342b` centred at half the width.** It is the one exception to the colour rule, and the red is used nowhere else.
+- **The favicon is a black square with a red square inside: `#000000`, and `#e5342b` centred at half the width.** It is the one exception to the colour rule, and the red is used nowhere else. `npm run check:design` enforces both colours.
   Why: the owner wants it "simple". The shades and the size are not the owner's words.
   <!-- 2027-01-02: "the favicon should be a black square with a red square inside, simple", issue #134. -->
-- **The link preview card is one fixed 1200 x 630 image for every link: the new map with its coloured quadrants and no real figures.**
+- **The link preview card is one fixed 1200 x 630 image for every link: the new map with its coloured quadrants and no real figures.** Its marks are at made-up places, and it names no subnet. Its line, "What changed on Bittensor subnets in the last 24 hours", is also the page description.
   Why (*inferred*): sites keep old copies of a card, so a live one could show old changes as current.
   <!-- 2027-01-02: "yes to all five recommendations", issue #134. -->
 
