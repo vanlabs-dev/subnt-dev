@@ -80,8 +80,9 @@ HOLD = (
     " asks for, or turns direction."
 )
 NETWORK = (
-    f"A signal that started or ended on {network_news.EVENT_SUBNETS} subnets or more in one pass"
-    " is one Network event, and lists none of them. Another rule still can."
+    "A signal that started, or a Red signal that ended, on"
+    f" {network_news.EVENT_SUBNETS} subnets or more in one pass is one Network event, and lists"
+    " none of them. Another rule still can."
 )
 ORDER = (
     "Subnets with an owner change or a new Red signal come first, then all others."
