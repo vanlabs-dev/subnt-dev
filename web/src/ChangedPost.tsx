@@ -130,19 +130,12 @@ function AllSubnets({ pass, rows, lead }: { pass: Pass; rows: Row[]; lead: Subne
   const end = Date.parse(pass.pass?.time ?? '')
   const lines = rows.map(({ subnet }) => dayChange(pass, subnet))
   const named = [...lines.filter(({ subnet }) => subnet === lead), ...lines.filter(({ subnet }) => subnet !== lead)].slice(0, MOST_NAMES)
-  const moves = rows.map(({ subnet }) => direction(subnet.figures?.change_24h?.value))
-  const count = (way: string) => moves.filter((move) => move === way).length
   const unnamed = lines.length - named.length
   const row = Math.min(ROW, PLOT / named.length)
   const ends = endNames(named, end, row)
   return (
     <>
-      <header className="all-head">
-        <h2>{rows.length} subnets changed in 24 hours</h2>
-        <p>
-          Price: {count('up')} up, {count('down')} down
-        </p>
-      </header>
+      <AllHead rows={rows} />
       <div className="all-lines">
         <DayChart lines={lines} front={lead} end={end}>
           <svg className="leaders" viewBox={`0 0 32 ${PLOT}`} aria-hidden="true">
@@ -157,12 +150,7 @@ function AllSubnets({ pass, rows, lead }: { pass: Pass; rows: Row[]; lead: Subne
               className={subnet === lead ? 'end-name on' : 'end-name'}
               style={{ top: to - row / 2, height: row, lineHeight: `${row}px`, fontSize: Math.min(18, row * 0.8) }}
             >
-              <Logo key={subnet.logo} subnet={subnet} />
-              <strong>{nameOf(subnet)}</strong>
-              <span>
-                <b className={direction(subnet.figures?.change_24h?.value)}>{show(subnet.figures?.change_24h, signed) || '–'}</b>{' '}
-                <Doubt figure={subnet.figures?.change_24h} />
-              </span>
+              <NameAndMove subnet={subnet} />
             </p>
           ))}
         </DayChart>
@@ -173,6 +161,57 @@ function AllSubnets({ pass, rows, lead }: { pass: Pass; rows: Row[]; lead: Subne
         </p>
       )}
     </>
+  )
+}
+
+function AllHead({ rows }: { rows: Row[] }) {
+  const moves = rows.map(({ subnet }) => direction(subnet.figures?.change_24h?.value))
+  const count = (way: string) => moves.filter((move) => move === way).length
+  return (
+    <header className="all-head">
+      <h2>
+        {rows.length}
+        {rows.length === 1 ? ' subnet changed in 24 hours' : ' subnets changed in 24 hours'}
+      </h2>
+      <p>
+        Price: {count('up')} up, {count('down')} down
+      </p>
+    </header>
+  )
+}
+
+const NameAndMove = ({ subnet }: { subnet: Subnet }) => (
+  <>
+    <Logo key={subnet.logo} subnet={subnet} />
+    <strong>{nameOf(subnet)}</strong>
+    <span>
+      <b className={direction(subnet.figures?.change_24h?.value)}>{show(subnet.figures?.change_24h, signed) || '–'}</b>{' '}
+      <Doubt figure={subnet.figures?.change_24h} />
+    </span>
+  </>
+)
+
+/** More names than this take two columns. */
+const ONE_COLUMN = 16
+
+/** Shares every subnet of the main list from a phone, upright. The names are under the chart, in the order of the line
+ * ends, and the first row of the list is in front, as on the panel. */
+export function ShareChangedUpright({ pass, rows }: { pass: Pass; rows: Row[] }) {
+  const lead = rows[0].subnet
+  const moveOf = ({ subnet }: Row) => subnet.figures?.change_24h?.value ?? -Infinity
+  const names = [...rows].sort((a, b) => moveOf(b) - moveOf(a) || 0)
+  return (
+    <Share time={pass.pass?.time}>
+      <AllHead rows={rows} />
+      <DayChart lines={rows.map(({ subnet }) => dayChange(pass, subnet))} front={lead} end={Date.parse(pass.pass?.time ?? '')} />
+      <ul className={rows.length > ONE_COLUMN ? 'all-names two' : 'all-names'}>
+        {names.map(({ subnet }) => (
+          <li key={keyOf(subnet)} className={subnet === lead ? 'on' : undefined}>
+            <NameAndMove subnet={subnet} />
+          </li>
+        ))}
+      </ul>
+    </Share>
   )
 }
 

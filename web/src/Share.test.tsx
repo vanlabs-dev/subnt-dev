@@ -35,6 +35,7 @@ async function open(body: unknown = passJson, path = '/') {
   await act(async () => {})
 }
 
+const onPhone = () => vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
 const share = () => fireEvent.click(screen.getByRole('button', { name: 'Share' }))
 const post = () => within(screen.getByRole('dialog', { name: 'Post view' }))
 const frame = () => screen.getByRole('dialog', { name: 'Post view' }).querySelector<HTMLElement>('.frame')!
@@ -132,6 +133,41 @@ test('no post shows a star or what the viewer starred', async () => {
   await open(passJson, '/sn/12')
   share()
   expect(frame().querySelector('.star')).toBeNull()
+})
+
+test('a phone shares every subnet of the main list, in the order of the line ends', async () => {
+  onPhone()
+  // Unidroid is below the Pool floor.
+  star(12, 131)
+  await open()
+  share()
+  expect(post().getByRole('heading').textContent).toBe('15 subnets changed in 24 hours')
+  expect(frame().textContent).toContain('Price: 5 up, 8 down')
+  expect(post().getByRole('img', { name: /^Price change over 24 hours, Horde in front of 1[34] other subnets$/ })).toBeTruthy()
+  expect(texts('.all-names li')).toEqual([
+    'Desearch+22.8%', 'REAX+16.4%', 'cascade+12.2%', 'Almanac+7.9%', '55NIOME+0.2%', 'hoτfloaτ0.0%', 'Noah−3.5%', '95Actual−3.9%',
+    '115MoirAI−4.7%', 'Targon−5.1%', 'Liquidity−5.2%', 'Leadpoet−6.4%', '60Bitsec.ai−12.9%', 'Horde−54.1%', '143Tidepool– blank',
+  ])
+  expect(frame().querySelector('.star')).toBeNull()
+  expect(frame().textContent).not.toMatch(/starred|Unidroid/)
+  expect(frame().textContent).toContain('2026-12-23 18:59 UTC')
+  expect(frame().textContent).toContain('subnt.dev')
+})
+
+test("a phone's post of one changed subnet counts it as one", async () => {
+  onPhone()
+  await open(horde(reason('price', 'Price down', null)))
+  share()
+  expect(post().getByRole('heading').textContent).toBe('1 subnet changed in 24 hours')
+  expect(texts('.all-names li')).toEqual(['Horde−54.1%'])
+})
+
+test("a phone's Changed page has no Share with nothing listed, or nothing to compare with", async () => {
+  onPhone()
+  for (const body of [{ ...passJson, changed: [] }, olderJson, { ...passJson, compared_with: null }]) {
+    await open(body)
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+  }
 })
 
 test('the panel has no Share with nothing listed, or nothing to compare with', async () => {

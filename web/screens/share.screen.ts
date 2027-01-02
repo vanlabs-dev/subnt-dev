@@ -80,6 +80,46 @@ test('a busy day keeps every name in its post', async ({ page, isMobile }) => {
   await expect(page).toHaveScreenshot('post-busy.png')
 })
 
+test('the upright post of Changed fills a phone and never scrolls', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A wider screen has a wide post.')
+  await page.addInitScript(() => localStorage.setItem('watchlist', '[{"netuid":12},{"netuid":9}]'))
+  for (const [day, json, count] of [['normal', undefined, 15], ['busy', busyDay(), 30]] as const) {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page, '/', 'pass.json', json)
+    await share(page)
+    // The second height is a browser that shows its bars.
+    for (const [width, height] of [[390, 844], [390, 664], [360, 664]]) {
+      await page.setViewportSize({ width, height })
+      const frame = (await post(page).locator('.frame').boundingBox())!
+      expect(frame).toEqual({ x: 0, y: 0, width, height })
+      expect(await post(page).evaluate((one) => [one.scrollWidth, one.scrollHeight])).toEqual([width, height])
+      expect((await post(page).locator('.day-plot').boundingBox())!.height).toBeGreaterThan(90)
+      const names = await post(page).locator('.all-names li').evaluateAll((all) =>
+        all.map((one) => {
+          const [box, name] = [one.getBoundingClientRect(), one.querySelector('strong')!]
+          return { left: box.left, right: box.right, bottom: box.bottom, text: name.textContent, isCut: name.scrollWidth > name.clientWidth || name.scrollHeight > name.clientHeight }
+        }),
+      )
+      expect(names).toHaveLength(count)
+      const foot = (await post(page).locator('.foot').boundingBox())!
+      for (const { left, right, bottom, text, isCut } of names) {
+        expect(text).not.toBe('')
+        expect(isCut, text!).toBe(false)
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(right).toBeLessThanOrEqual(width)
+        expect(bottom).toBeLessThanOrEqual(foot.y)
+      }
+      const sizes = await post(page).locator('.frame *').evaluateAll((all) =>
+        all.filter((one) => [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim())).map((one) => [one.textContent, parseFloat(getComputedStyle(one).fontSize)] as const),
+      )
+      expect(sizes.filter(([, size]) => size < 11)).toEqual([])
+    }
+    await expect(post(page).locator('.star')).toHaveCount(0)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page).toHaveScreenshot(`post-changed-${day}.png`)
+  }
+})
+
 test('many reasons with long words stay in the frame', async ({ page }, { project }) => {
   test.skip(project.name !== '1440', 'Runs once.')
   const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
