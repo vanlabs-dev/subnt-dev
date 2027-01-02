@@ -416,3 +416,61 @@ test('one star has its own words', async () => {
   await open(olderJson)
   expect(starredLine().textContent).toBe('Your starred subnet cannot be compared')
 })
+
+const IN_CHANGED = 'Why it is in Changed'
+const BELOW_FLOOR = 'Changed in the last 24 hours'
+/** The section under a heading of the Subnet view. */
+const section = (name: string) => screen.queryByRole('heading', { name })?.parentElement ?? null
+const reasonsIn = (of: Element) => [...of.querySelectorAll('.signals p')].map((line) => line.textContent)
+
+test('the Subnet view gives the reasons of the row, between the price and the Pool', async () => {
+  await open()
+  fireEvent.click(more())
+  const row = rows()[names().indexOf('REAX')]
+  const inRow = reasonsIn(row)
+  expect(inRow).toHaveLength(3)
+  fireEvent.click(within(row).getByRole('link', { name: 'REAX' }))
+  const block = section(IN_CHANGED)!
+  expect(reasonsIn(block)).toEqual(inRow)
+  expect(block.textContent).not.toContain('Not in Changed')
+  const order = [...document.querySelectorAll('main h3, main .chart')]
+  const pool = screen.getByRole('heading', { name: /^Pool TAO/ })
+  const at = order.indexOf(within(block).getByRole('heading'))
+  expect(order[at - 1].getAttribute('class')).toContain('chart')
+  expect(order[at + 1]).toBe(pool)
+})
+
+test.each([[], [137]])('below the Pool floor the Subnet view says why it is not in Changed, with stars %j', async (...stars: number[]) => {
+  await open(passJson, '/sn/137')
+  star(...stars)
+  const block = section(BELOW_FLOOR)!
+  expect(reasonsIn(block)).toEqual(['Owner outflow 11.5% of the pool'])
+  expect(within(block).getByText('Not in Changed: its Pool is under 1,000 TAO')).toBeTruthy()
+  expect(section(IN_CHANGED)).toBeNull()
+})
+
+test.each([
+  ['a subnet with no reasons', passJson, 64],
+  ['an older pass JSON', olderJson, 92],
+])('%s has no block of reasons', async (_, body, netuid) => {
+  await open(body, `/sn/${netuid}`)
+  expect(screen.getByRole('heading', { name: /^Pool TAO/ })).toBeTruthy()
+  expect(section(IN_CHANGED)).toBeNull()
+  expect(section(BELOW_FLOOR)).toBeNull()
+})
+
+test('the Subnet view says since when each Turning point and Red signal is on', async () => {
+  const signals = (path: string, body: unknown = passJson) =>
+    open(body, path).then(() => [...section('Turning points and Red signals')!.querySelectorAll('li')].map((item) => item.textContent))
+  const [turning, red] = await signals('/sn/92')
+  expect(turning).toContain('since 2026-12-22 23:29 UTC')
+  // It was on at the first live pass.
+  expect(red).toContain('Contested')
+  expect(red).toContain('since before 24 December')
+  // An older pass JSON does not say.
+  const undated = (signals: object[] = []) => signals.map((signal) => ({ ...signal, since: undefined }))
+  const subnets = passJson.subnets.map((one) => ({ ...one, turning_points: undated(one.turning_points), red_signals: undated(one.red_signals) }))
+  const older = await signals('/sn/92', { ...passJson, subnets })
+  expect(older).toHaveLength(2)
+  expect(older.join()).not.toContain('since')
+})

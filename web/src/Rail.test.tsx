@@ -273,7 +273,7 @@ test('Held up by longs and Shorts at the cap are no Red signals on the map and t
   expect(screen.queryByText(/Held up by longs|Shorts at the cap/)).toBeNull()
 
   await open('/sn/3')
-  const why = screen.getByRole('heading', { name: 'Why it is listed' }).parentElement!
+  const why = screen.getByRole('heading', { name: 'Turning points and Red signals' }).parentElement!
   expect(why.textContent).toContain('Emission burn high')
   expect(why.textContent).not.toContain('Held up by longs')
 })
