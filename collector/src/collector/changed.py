@@ -1,7 +1,8 @@
 """Changed: the subnets with a change in the last 24 hours that a published rule counts.
 
 The rules are those of the first look, https://github.com/vanlabs-dev/subnt-dev/issues/135. Every
-threshold is here, and the published words are made from it. The Change log is in changes.py.
+threshold is here, but for those of the owner rules, which changes.py holds with the Change log.
+The published words are made from them.
 """
 
 import math
@@ -9,7 +10,8 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from collector import store
+from collector import changes, store
+from collector.changes import Change
 from collector.model import BLOCKS_PER_DAY, DAY_MS, RAO, Identity, Pass, Subnet
 from collector.windows import REACH_MS
 
@@ -35,6 +37,13 @@ class Rule:
 
 # By the kind of reason, in the order to show them.
 RULES: dict[str, Rule] = {
+    "owner": Rule(
+        "The owner changed, its share of emission rose, an Owner outflow was"
+        f" {changes.OUTFLOW_SHARE}% of the Pool or more, or the owner's Lock fell faster than"
+        " decay allows, now decays or lost its auto-lock."
+        " It compares with the live pass of about 24 hours ago.",
+        is_first=True,
+    ),
     "price": Rule(
         f"The price moved {PRICE_MOVE}% or more in 24 hours, up or down, and at least"
         f" {PRICE_USUALS} times the Usual move. The subnet is {PRICE_FROM_DAYS} days old or more."
@@ -43,19 +52,21 @@ RULES: dict[str, Rule] = {
         f"Openings less closings over 24 hours are {LENDING_MOVE}% of the Pool or more, up or down."
         " Shorts and Buying longs each count on their own."
     ),
+    "registration": Rule("The subnet is new: the live pass of about 24 hours ago did not have it."),
 }
 FLOOR = (
     f"A subnet is left out when its Pool is under {FLOOR_TAO:,} TAO"
-    " and was under it 24 hours ago too."
+    " and was under it 24 hours ago too. A new subnet is never left out."
 )
 HOLD = (
     "A price or lending change stays listed until it falls below half of the size its rule"
     " asks for, or turns direction."
 )
 ORDER = (
-    "The largest move comes first, up or down, measured in Usual moves."
+    "Subnets with an owner change come first, then all others."
+    " In both groups the largest move comes first, up or down, measured in Usual moves."
     f" A Usual move under {USUAL_MINIMUM}% counts as {USUAL_MINIMUM}%."
-    " A subnet with no Usual move comes last."
+    " A subnet with no Usual move comes last in its group."
 )
 
 
@@ -98,6 +109,10 @@ def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
     held = store.held_moves(db, taken, DAY_MS)
     day_ago = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
     pools = store.values_in(db, "pool_tao", day_ago)
+    # Owners and new subnets compare with a live pass only.
+    live = store.live_block_near(db, taken.time_ms - DAY_MS, REACH_MS)
+    by_owner = None if live is None else changes.owner_changes(db, taken, live)
+    registered = store.registration_times(db)
     listed_moves: list[tuple[Identity, str, bool]] = []
     entries = []
     for subnet in taken.subnets:
@@ -107,13 +122,28 @@ def read(db: sqlite3.Connection, taken: Pass) -> list[Entry]:
             if _is_listed(move, held.get((subnet.identity, move.name)))
         ]
         listed_moves += [(subnet.identity, move.name, move.size > 0) for move in moves]
-        reasons = [move.reason for move in moves]
+        new = _registration(subnet, by_owner, registered)
+        reasons = [*_owner(subnet, by_owner), *(move.reason for move in moves), *new]
         if reasons:
             reasons.sort(key=lambda reason: [*RULES].index(reason.kind))
-            below = _is_below_floor(subnet, pools.get(subnet.identity))
+            below = not new and _is_below_floor(subnet, pools.get(subnet.identity))
             entries.append(Entry(subnet, reasons, _multiple(subnet), below))
     store.save_listed_moves(db, taken, listed_moves)
     return sorted(entries, key=_place)
+
+
+def _owner(subnet: Subnet, by_owner: dict[Identity, list[Change]] | None) -> list[Reason]:
+    found = (by_owner or {}).get(subnet.identity, [])
+    return [Reason("owner", change.label, change.detail) for change in found]
+
+
+def _registration(
+    subnet: Subnet, by_owner: dict[Identity, list[Change]] | None, registered: dict[int, int]
+) -> list[Reason]:
+    """`by_owner` holds every subnet of a day ago. It is None when there is no live pass to ask."""
+    if by_owner is None or subnet.identity in by_owner:
+        return []
+    return [Reason("registration", "New subnet", since_ms=registered.get(subnet.registered_at))]
 
 
 def _price(subnet: Subnet, taken: Pass) -> list[Move]:
