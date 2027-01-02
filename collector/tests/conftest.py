@@ -446,12 +446,18 @@ class MadeUpPasses:
         self.db = db
 
     def live(
-        self, hours_ago: float, subnets: dict[int, dict], found: BlockEvents | None = None
+        self,
+        hours_ago: float,
+        subnets: dict[int, dict],
+        found: BlockEvents | None = None,
+        **chain,
     ) -> dict:
-        return save_live(self.db, self._pass(hours_ago, subnets, "live"), None, found or {})
+        """`chain` holds the `spec` and the figures of the whole network, when they matter."""
+        taken = self._pass(hours_ago, subnets, "live", **chain)
+        return save_live(self.db, taken, None, found or {})
 
-    def backfill(self, hours_ago: float, subnets: dict[int, dict]) -> None:
-        taken = self._pass(hours_ago, subnets, "backfilled")
+    def backfill(self, hours_ago: float, subnets: dict[int, dict], **chain) -> None:
+        taken = self._pass(hours_ago, subnets, "backfilled", **chain)
         with self.db:
             save(self.db, taken, None, store.nearest_slot(taken))
 
@@ -459,7 +465,9 @@ class MadeUpPasses:
     def block(hours_ago: float) -> int:
         return RECORDED_BLOCK - round(hours_ago * 300)
 
-    def _pass(self, hours_ago: float, subnets: dict[int, dict], origin: Origin) -> Pass:
+    def _pass(
+        self, hours_ago: float, subnets: dict[int, dict], origin: Origin, spec: int = 602, **network
+    ) -> Pass:
         def figures(names, values: dict) -> dict[str, Figure]:
             return {
                 name: Figure(None, "blank", values.get("blank_reason", "Made up."))
@@ -472,12 +480,12 @@ class MadeUpPasses:
             self.block(hours_ago),
             "0x",
             round(RECORDED_AT * 1000 - hours_ago * HOUR_MS),
-            602,
+            spec,
             "abc",
             origin,
             figures(
                 network_tables(origin),
-                dict.fromkeys(network_tables(origin), 0) | {"unlock_blocks": 934_866},
+                dict.fromkeys(network_tables(origin), 0) | {"unlock_blocks": 934_866} | network,
             ),
             [
                 Subnet(

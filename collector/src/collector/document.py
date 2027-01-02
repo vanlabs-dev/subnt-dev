@@ -8,7 +8,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from collector import changed, review
+from collector import changed, network_news, review
 from collector.changed import Entry
 from collector.changes import ChangeList, ParameterChange
 from collector.files import utc_stamp
@@ -25,6 +25,7 @@ from collector.model import (
     Subnet,
     with_estimate,
 )
+from collector.network_news import News
 from collector.signal_times import SignalTimes
 from collector.windows import History
 
@@ -43,6 +44,7 @@ def build(
     registered: dict[int, int],
     log: ChangeList,
     listed: list[Entry],
+    news: list[News],
     times: SignalTimes,
     logos: dict[Identity, str],
     checked_ms: int | None,
@@ -79,11 +81,13 @@ def build(
         "parameter_changes": [_parameter(change) for change in log.parameters],
         "last_parameter_change": log.last_parameter and _parameter(log.last_parameter),
         "compared_with": _stamp(times.compared_with_ms),
+        "network_news": [_news(one) for one in news],
         "changed": [_entry(entry) for entry in listed],
         "changed_rules": {
             "reasons": [{"kind": kind, "rule": rule.words} for kind, rule in changed.RULES.items()],
             "floor": changed.FLOOR,
             "hold": changed.HOLD,
+            "network": changed.NETWORK,
             "order": changed.ORDER,
         },
         "subnets": [
@@ -157,6 +161,23 @@ def _parameter(change: ParameterChange) -> dict[str, Any]:
         "old": change.old,
         "new": change.new,
         "time": _stamp(change.time_ms),
+    }
+
+
+def _news(news: News) -> dict[str, Any]:
+    event = news.event
+    return {
+        "kind": news.kind,
+        "label": news.label,
+        "detail": news.detail,
+        "time": _stamp(news.time_ms),
+        "event": event
+        and {
+            "signal": event.turn.name,
+            "change": network_news.way(event.turn),
+            "count": event.count,
+            "same_pass": event.same_pass,
+        },
     }
 
 

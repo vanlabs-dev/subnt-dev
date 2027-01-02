@@ -80,6 +80,11 @@
       "description": "The time of the live pass of about 24 hours ago, which signals and owner changes are compared with. null when there is none, and then no reason of Changed comes from them.",
       "type": ["string", "null"]
     },
+    "network_news": {
+      "description": "Network news: each Upgrade, Parameter change and Network event of the last 24 hours, newest first. Never counted in Changed.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/news" }
+    },
     "changed": {
       "description": "Changed: the subnets that a published rule lists, in the order to show them. Empty when none is.",
       "type": "array",
@@ -89,7 +94,7 @@
       "description": "How Changed is made, in words, with the thresholds that made it.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["reasons", "floor", "hold", "order"],
+      "required": ["reasons", "floor", "hold", "network", "order"],
       "properties": {
         "reasons": {
           "description": "The rule of each kind of reason, in the order to show them.",
@@ -106,6 +111,10 @@
         },
         "floor": { "description": "Which subnets are below_floor.", "type": "string" },
         "hold": { "description": "How long a change stays listed.", "type": "string" },
+        "network": {
+          "description": "When a signal is a Network event, and so no reason of Changed.",
+          "type": "string"
+        },
         "order": { "type": "string" }
       }
     },
@@ -584,6 +593,43 @@
         "below_floor": {
           "description": "True when the Pool is under the floor, but never for a new subnet. The subnet is then not in Changed, and shows only to a viewer who starred it.",
           "type": "boolean"
+        }
+      }
+    },
+    "news": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "detail", "time", "event"],
+      "properties": {
+        "kind": { "enum": ["upgrade", "parameter_change", "network_event"] },
+        "label": { "description": "The news in words.", "type": "string" },
+        "detail": {
+          "description": "The rest of the line, in words: the old and new value of a Parameter change, or what the same pass as a Network event saw. null when there is no more to say.",
+          "type": ["string", "null"]
+        },
+        "time": { "description": "The time of the pass that saw it.", "type": "string" },
+        "event": {
+          "description": "The parts of a Network event. null for the other kinds.",
+          "anyOf": [{ "$ref": "#/$defs/network_event" }, { "type": "null" }]
+        }
+      }
+    },
+    "network_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signal", "change", "count", "same_pass"],
+      "properties": {
+        "signal": { "description": "The name of the signal, as in a subnet's signals.", "type": "string" },
+        "change": { "enum": ["set", "cleared"] },
+        "count": {
+          "description": "On how many subnets, also those below the floor and those on which it turned back since.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "same_pass": {
+          "description": "Each Upgrade and Parameter change that the same pass saw first, in words. It does not say that one caused the event.",
+          "type": "array",
+          "items": { "type": "string" }
         }
       }
     },
