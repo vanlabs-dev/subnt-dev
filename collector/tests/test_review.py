@@ -102,6 +102,7 @@ def test_a_window_figure_is_unreviewed_with_what_it_is_made_from():
         "long_held_premium",
         "change_7d_longs_out",
         "change_30d_longs_out",
+        "net_longs_24h",
     }
     assert {"net_flow_7d", "chain_buys"} <= review.with_windows({"pool_tao"})
 
