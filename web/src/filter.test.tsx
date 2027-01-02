@@ -6,13 +6,15 @@ import type { Subnet } from './pass.ts'
 import { go, viewUrl } from './url.ts'
 
 const contested = { name: 'contested', label: 'Contested', rule: 'A rule.', detail: null }
+const atCap = { ...contested, name: 'shorts_at_cap', label: 'Shorts at the cap' }
+const byLongs = { ...contested, name: 'held_by_longs', label: 'Held up by longs' }
 const subnet = (netuid: number, name: string, pool: number, red_signals?: Subnet['red_signals']): Subnet => ({
   netuid,
   name,
   figures: { pool_tao: { value: pool, status: 'ok' }, alpha_price: { value: netuid, status: 'ok' } },
   red_signals,
 })
-const subnets = [subnet(1, 'beta', 10, [contested]), subnet(2, 'Alpha', 40, []), subnet(3, 'gamma', 30, [contested]), subnet(4, 'Delta', 20, [])]
+const subnets = [subnet(1, 'beta', 10, [contested]), subnet(2, 'Alpha', 40, []), subnet(3, 'gamma', 30, [contested]), subnet(4, 'Delta', 20, [atCap, byLongs])]
 
 const store = (netuids: number[]) => {
   localStorage.setItem('watchlist', JSON.stringify(netuids.map((netuid) => ({ netuid }))))
@@ -51,6 +53,8 @@ for (const [layout, phone] of [['table', false], ['phone', true]] as const) {
     await open('/?view=all', phone)
     expect(names()).toEqual(['Alpha', 'gamma', 'Delta', 'beta'])
 
+    // The two lending conditions are no Red signals.
+    expect(screen.queryByText(/Shorts at the cap|Held up by longs/)).toBeNull()
     pick('Red signals 2')
     expect(names()).toEqual(['gamma', 'beta'])
     pick('Watchlist 2')

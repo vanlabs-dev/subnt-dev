@@ -1,0 +1,14 @@
+.leverage-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+/* Its ground also shows on a raised row. */
+.leverage-tag {
+  padding: 0 4px;
+  background: var(--control);
+  color: var(--mute);
+  font-size: 11px;
+  line-height: 16px;
+}

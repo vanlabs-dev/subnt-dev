@@ -83,6 +83,26 @@ test('a Red signal is amber, also when its owner did it, and nothing else is', a
   expect(amber).toEqual(['Owner sold', 'Near deregistration'])
 })
 
+const tags = (within: Element) => [...within.querySelectorAll('.leverage-tag')].map((tag) => tag.textContent)
+
+test('standing leverage of 5% or more is a grey tag with its size, and nothing under 5% is', async () => {
+  const one = (netuid: number, premium?: object, discount?: object) => ({
+    netuid, name: `Number ${netuid}`, figures: { long_held_premium: premium, short_held_discount: discount },
+    red_signals: [{ name: 'held_by_longs', label: 'Held up by longs', rule: 'A rule.', detail: null }],
+  })
+  const subnets = [
+    one(1, ok(5), ok(4.99)),
+    one(2, ok(4.99), ok(5)),
+    one(3, { value: 12.34, status: 'stale', reason: 'Old.' }, ok(0)),
+    one(4, { value: null, status: 'blank', reason: 'No answer.' }),
+  ]
+  await open({ compared_with: 'x', changed: subnets.map(({ netuid }) => entry(netuid)), subnets })
+  expect(rows().map(tags)).toEqual([['Held up by longs 5.0%'], ['Held down by shorts 5.0%'], ['Held up by longs 12.3%◷Stale: Old.'], []])
+  // The picked subnet has it too, and nothing of it is amber.
+  expect(tags(screen.getByRole('region', { name: 'Picked subnet' }))).toEqual(['Held up by longs 5.0%'])
+  expect(panel().queryByText(/./, { selector: '.red' })).toBeNull()
+})
+
 test('the 24h chart runs from 24 hours ago to the pass, over an hour with no reading', async () => {
   const hourly = Array.from({ length: 168 }, (_, i) => new Date(Date.UTC(2026, 11, 16, 20 + i)).toISOString())
   const prices: (number | null)[] = Array(168).fill(5)

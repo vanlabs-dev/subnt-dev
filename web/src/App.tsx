@@ -55,7 +55,7 @@ export default function App() {
       {phone && page.view !== 'subnet' && page.view !== 'lists' && <Band pass={pass} now={now} />}
       {!phone && !hasPanel && <NetworkHead pass={pass} now={now} />}
       {hasPanel && <Screener pass={pass} now={now} />}
-      {phone && page.view === 'screener' && <PhoneHome subnets={subnets} time={pass.pass?.time} />}
+      {phone && page.view === 'screener' && <PhoneHome pass={pass} />}
       {phone && page.view === 'lists' && <PhoneLists pass={pass} now={now} opened={opened} />}
       {page.view === 'all' &&
         (phone ? <PhoneAllSubnets subnets={subnets} /> : <AllSubnets subnets={subnets} opened={opened} />)}

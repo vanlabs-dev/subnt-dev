@@ -2,7 +2,7 @@
 
 Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, without the breadth card; its map marks and posts are not yet. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
+The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks, but without the breadth card; its posts are not yet. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
 
 ## How design is decided
 
@@ -60,6 +60,9 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **A Red signal is an amber ring with no count. A leverage line shows only on the subnet the viewer points at.**
   Why (*inferred*): standing conditions drew more ink than the changes.
   <!-- 2026-12-31: "yes to all the rule changes", issue #129. -->
+- **Standing leverage is grey, never amber: the line and the words on the map, and one tag under the reasons of a subnet in Changed.** The tag says "Held up by longs" or "Held down by shorts" with the size of the move, from 5%.
+  Why (*inferred*): it is a condition that can last for months, not a Red signal.
+  <!-- issue #149. -->
 
 ## Interaction
 

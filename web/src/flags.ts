@@ -23,8 +23,11 @@ export const FLAGS: Flag[] = [
   { name: 'new_subnet', label: 'New subnet', short: 'New', rule: 'Registered under 90 days ago.' },
 ]
 
+/** Conditions of lending that the pass JSON still holds as Red signals. Standing leverage has a grey tag instead. */
+const NOT_RED = ['shorts_at_cap', 'held_by_longs']
+
 /** The Red signals of a subnet. An older pass JSON has none. */
-export const redSignals = ({ red_signals }: Subnet): Signal[] => red_signals ?? []
+export const redSignals = ({ red_signals = [] }: Subnet): Signal[] => red_signals.filter(({ name }) => !NOT_RED.includes(name))
 
 /** The flags that apply, and any that could not be read. */
 export const flagsShown = ({ flags }: Subnet) =>

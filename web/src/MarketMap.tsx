@@ -20,14 +20,16 @@ const LINGER = { leave: 300, cross: 120 }
 
 type Props = {
   placed: Placed[]
+  /** The subnets in Changed. Each has its logo. */
+  changed: Subnet[]
   axis: UpAxis
   pointed?: number
-  /** For a post: what to frame. No buttons, no lines that need a key, and nothing of the viewer's own Watchlist. */
+  /** For a post: what to frame. No buttons, and nothing of the viewer's own Watchlist. */
   post?: Framed
 }
 
 /** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
-export function MarketMap({ placed, axis, pointed, post }: Props) {
+export function MarketMap({ placed, changed, axis, pointed, post }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
   const [view, setView] = useState<View>(() => viewOf(post ?? 'all'))
@@ -75,8 +77,8 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
   const drag = useDrag(size, takeView, svg)
   const pressedOn = useRef<number>(undefined)
   const map = useMemo(
-    () => size && layout(placed, size, view, AXES[axis].title, { isListed: (subnet) => inPassLists(subnet) || isWatched(subnet), post }),
-    [placed, size, view, axis, isWatched, post],
+    () => size && layout(placed, size, view, AXES[axis].title, { isNotable: (subnet) => changed.includes(subnet) || isWatched(subnet), post }),
+    [placed, changed, size, view, axis, isWatched, post],
   )
   const shown = hovered ?? pointed ?? focused
   const isInside = ({ x, y }: Mark) => size !== undefined && x > 0 && x < size.width && y > 0 && y < size.height
@@ -145,8 +147,8 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
               ))}
             </g>
             <g className="held">
-              {!post && map.heldLines.map(({ netuid, by, x1, y1, x2, y2 }) => (
-                <g key={`${netuid}${by}`} className={netuid === shown ? `${by} shown` : by} data-netuid={netuid}>
+              {map.heldLines.filter(({ netuid }) => netuid === shown).map(({ netuid, by, x1, y1, x2, y2 }) => (
+                <g key={by} data-netuid={netuid}>
                   <line x1={x1} y1={y1} x2={x2} y2={y2} />
                   <circle cx={x2} cy={y2} r={3} />
                 </g>
@@ -178,7 +180,7 @@ export function MarketMap({ placed, axis, pointed, post }: Props) {
                     <circle className="hit" r={Math.max(mark.r, 9)} />
                     <circle className="disc" r={mark.r} />
                     {mark.hasFace && <Face key={mark.subnet.logo} mark={mark} />}
-                    <RedSignals mark={mark} />
+                    {redsOf(mark) > 0 && <circle className="ring" r={mark.r + 2} />}
                     {mark.pin && <path className="pin" d={ARROWS[mark.pin](mark.r + 4)} />}
                   </a>
                 </g>
@@ -219,10 +221,6 @@ const never = () => false
 const redText = (count: number) => `${count} Red ${count === 1 ? 'signal' : 'signals'}`
 const redsOf = ({ subnet }: Mark) => redSignals(subnet).length
 
-/** One of the lists that come with the pass names it. */
-const inPassLists = (subnet: Subnet) =>
-  [subnet.turning_points, redSignals(subnet), subnet.changes].some((entries) => entries?.length)
-
 /** How far the grounds and lines run past both sides of the map, in px: under the panel, to the edge of the window. */
 const PAST = 600
 
@@ -250,24 +248,6 @@ function Face({ mark: { subnet, netuid, r } }: { mark: Mark }) {
       <image href={url} x={-r} y={-r} width={2 * r} height={2 * r} onError={() => setFailed(true)} />
       <circle className="edge" r={r} />
     </>
-  )
-}
-
-/** An amber ring, and how many Red signals the subnet has. */
-function RedSignals({ mark }: { mark: Mark }) {
-  const count = redsOf(mark)
-  if (!count) return null
-  // At the top right, or across from there when the arrow of a pinned mark is in the way.
-  const side = mark.pin === 'up' || mark.pin === 'right' ? -1 : 1
-  const at = side * ((mark.r + 2) * Math.SQRT1_2 + 2)
-  return (
-    <g className="reds">
-      <circle className="ring" r={mark.r + 2} />
-      <g transform={`translate(${at.toFixed(1)} ${(-at).toFixed(1)})`}>
-        <circle className="count" r={5.5} />
-        <text dy="0.36em">{count}</text>
-      </g>
-    </g>
   )
 }
 
@@ -312,7 +292,7 @@ function Tip({ mark, axis, size, onHold }: { mark: Mark; axis: UpAxis; size: Siz
         ))}
       </p>
       {mark.held.map((held) => (
-        <p key={held.by} className={held.by}>
+        <p key={held.by} className="leverage">
           {heldText(held)}
         </p>
       ))}

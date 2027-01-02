@@ -4,9 +4,10 @@ import { DayChart } from './DayChart.tsx'
 import { FigureValue } from './FigureValue.tsx'
 import { signed, utcMinute } from './format.ts'
 import { Item } from './Item.tsx'
+import { LeverageTags } from './LeverageTags.tsx'
 import { Link } from './Link.tsx'
 import { Menu } from './Menu.tsx'
-import type { UpAxis } from './market.ts'
+import { standingLeverage, type UpAxis } from './market.ts'
 import type { ChangedRules, News, Pass, Subnet } from './pass.ts'
 import { Reasons } from './Reasons.tsx'
 import { Search } from './Search.tsx'
@@ -48,7 +49,7 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
           chart={<DaySpark points={dayLine(pass, subnet)} />}
           column={CHANGE}
           caption="24h"
-          signals={reasons && <Reasons subnet={subnet} reasons={reasons} />}
+          signals={reasons && <Why subnet={subnet} reasons={reasons} />}
           onPick={reasons && (() => setPicked(keyOf(subnet)))}
           isPicked={subnet === lead?.subnet}
           onPoint={onPoint}
@@ -84,7 +85,7 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
         ) : (
           <>
             {note && <p>{note}</p>}
-            {lead && <Lead pass={pass} rows={rows} lead={lead} lines={Math.max(...shown.map(({ reasons }) => reasons.length))} />}
+            {lead && <Lead pass={pass} rows={rows} lead={lead} lines={Math.max(...shown.map(linesOf))} />}
             {rows.length > 0 && list(shown)}
             {rows.length > FIRST_ROWS && (
               <button type="button" className="more" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
@@ -97,6 +98,15 @@ export function Changed({ pass, axis, onPoint, onLeave, action }: Pointing & { p
     </>
   )
 }
+
+/** The reasons of a subnet, one to a line, and its Standing leverage under them. */
+const Why = ({ subnet, reasons }: Row) => (
+  <div className="why">
+    <Reasons subnet={subnet} reasons={reasons} />
+    <LeverageTags subnet={subnet} />
+  </div>
+)
+const linesOf = ({ subnet, reasons }: Row) => reasons.length + (standingLeverage(subnet).length ? 1 : 0)
 
 /** One line with the newest entry. It opens all of them, in full. */
 const NetworkNews = ({ news }: { news: News[] }) => (
@@ -159,7 +169,7 @@ function StarredRow({ subnet, reasons, ...pointing }: Pointing & Row) {
   )
 }
 
-/** The picked subnet in full, in front of every other on the shared chart. Its reasons keep room for `lines` of them, so
+/** The picked subnet in full, in front of every other on the shared chart. Its reasons and tag keep room for `lines` lines, so
  * that the list does not move under the pointer. */
 function Lead({ pass, rows, lead: { subnet, reasons }, lines }: { pass: Pass; rows: Row[]; lead: Row; lines: number }) {
   return (
@@ -172,7 +182,7 @@ function Lead({ pass, rows, lead: { subnet, reasons }, lines }: { pass: Pass; ro
         <FigureValue figure={subnet.figures?.change_24h} format={signed} />
       </div>
       <div className="picked-reasons" style={{ minHeight: `${lines * 16}px` }}>
-        <Reasons subnet={subnet} reasons={reasons} />
+        <Why subnet={subnet} reasons={reasons} />
       </div>
       <DayChart lines={rows.map((row) => dayChange(pass, row.subnet))} front={subnet} end={Date.parse(pass.pass?.time ?? '')} />
     </section>

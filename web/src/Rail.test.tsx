@@ -206,27 +206,36 @@ test('the Changes tab lists the owner and Red signals, then settings and leverag
   ])
 })
 
-test('the map shows a logo for the subnets that a list names and the 12 largest pools', async () => {
-  const logo = `logos/${'a'.repeat(64)}.png`
-  const subnets = passJson.subnets.map((subnet) => ({ ...subnet, logo: subnet.netuid === 12 ? null : logo }))
-  const face = (name: RegExp) => screen.getByRole('link', { name })
-  await open('/', { ...passJson, subnets })
-  const listed = subnets.filter((s) => s.turning_points.length || s.red_signals.length || s.changes.length)
-  expect(document.querySelectorAll('.map .face').length).toBeGreaterThan(12)
-  expect(document.querySelectorAll('.map .face').length).toBeLessThanOrEqual(listed.length + 12)
+const LOGO = `logos/${'a'.repeat(64)}.png`
+const face = (name: RegExp) => screen.getByRole('link', { name })
+
+test('the map shows a logo for the changed subnets, the starred ones and the 12 largest pools, and no other', async () => {
+  const subnets = passJson.subnets.map((subnet) => ({ ...subnet, logo: subnet.netuid === 12 ? null : LOGO }))
+  // REAX is below the Pool floor here.
+  const entries = passJson.changed.map((entry) => ({ ...entry, below_floor: entry.below_floor || entry.netuid === 92 }))
+  await open('/', { ...passJson, subnets, changed: entries })
+  const pool = ({ figures }: (typeof subnets)[number]) => figures.pool_tao.value ?? 0
+  const largest = [...subnets].sort((a, b) => pool(b) - pool(a)).slice(0, 12).map(({ netuid }) => netuid)
+  const changed = entries.filter(({ below_floor }) => !below_floor).map(({ netuid }) => netuid)
+  const faces = () => [...document.querySelectorAll('.map .face')].map((mark) => Number(mark.getAttribute('href')!.slice(4))).sort((a, b) => a - b)
+  // Tidepool, 143, is too new for the map.
+  const expected = [...new Set([...largest, ...changed])].filter((netuid) => netuid !== 143)
+  expect(faces()).toEqual(expected.sort((a, b) => a - b))
+  // Actual is behind "N more", and Data Universe has only standing leverage.
+  expect(faces()).toContain(95)
+  expect(faces()).not.toContain(13)
 
   // Chutes is large, and Horde has no logo.
   const image = face(/^Chutes,/).querySelector('image')!
-  expect(image.getAttribute('href')).toBe(new URL(`/${logo}`, location.href).href)
+  expect(image.getAttribute('href')).toBe(new URL(`/${LOGO}`, location.href).href)
   expect(face(/^Horde,/).querySelector('image')).toBeNull()
   expect(face(/^Horde,/).textContent).toContain('12')
 
-  // A small one that no list names is a plain disc, until it is starred.
-  const plain = document.querySelector('.map .marks a:not(.face)')!
-  const [name] = plain.getAttribute('aria-label')!.split(',')
+  // A plain dot has its logo while it is starred.
+  const plain = face(/^REAX,/)
   expect(plain.querySelector('image')).toBeNull()
   fireEvent.focus(plain)
-  fireEvent.click(star(name))
+  fireEvent.click(star('REAX'))
   expect(plain.querySelector('image')).toBeTruthy()
 
   // A file that does not load gives the netuid.
@@ -235,15 +244,36 @@ test('the map shows a logo for the subnets that a list names and the 12 largest 
   expect(face(/^Chutes,/).textContent).toContain('64')
 })
 
-test('the map counts the Red signals of a subnet, and its page says why it is listed', async () => {
+test('a Red signal is one ring with no count, also on a plain dot', async () => {
   await open('/')
-  const teutonic = passJson.subnets.find(({ netuid }) => netuid === 3)!
-  expect(teutonic.red_signals).toHaveLength(2)
-  const mark = screen.getByRole('link', { name: /^Teutonic, .*, 2 Red signals/ })
-  expect(mark.querySelector('.reds text')?.textContent).toBe('2')
-  expect(screen.getByRole('link', { name: /^Chutes,/ }).querySelector('.reds')).toBeNull()
+  // Two of them on a subnet with a logo, and one on a dot.
+  const horde = screen.getByRole('link', { name: /^Horde, .*, 2 Red signals/ })
+  const witness = screen.getByRole('link', { name: /^Witness, .*, 1 Red signal$/ })
+  expect(horde.classList).toContain('face')
+  expect(witness.classList).not.toContain('face')
+  for (const mark of [horde, witness]) expect(mark.querySelectorAll('.ring')).toHaveLength(1)
+  expect(witness.textContent).toBe('')
+  expect(face(/^Chutes,/).querySelector('.ring')).toBeNull()
+})
+
+test('Held up by longs and Shorts at the cap are no Red signals on the map and the Subnet view', async () => {
+  const signal = (name: string, label: string) => ({ name, label, rule: 'A rule.', detail: null })
+  const lending = [signal('shorts_at_cap', 'Shorts at the cap'), signal('held_by_longs', 'Held up by longs')]
+  const subnets = passJson.subnets.map((subnet) => (subnet.netuid === 13 ? { ...subnet, red_signals: lending } : subnet))
+  await open('/', { ...passJson, subnets })
+  const mark = face(/^Data Universe, /)
+  expect(mark.querySelector('.ring')).toBeNull()
+  expect(mark.getAttribute('aria-label')).not.toContain('Red signal')
+  fireEvent.focus(mark)
+  const tip = document.querySelector('.tip')!
+  expect(tip.textContent).toContain('Longs hold the price up 16.8%')
+  expect(tip.querySelector('.red')).toBeNull()
+
+  await open('/sn/13', { ...passJson, subnets })
+  expect(screen.queryByText(/Held up by longs|Shorts at the cap/)).toBeNull()
 
   await open('/sn/3')
   const why = screen.getByRole('heading', { name: 'Why it is listed' }).parentElement!
-  expect(why.textContent).toContain('Held up by longs Long-held premium 15.0%')
+  expect(why.textContent).toContain('Emission burn high')
+  expect(why.textContent).not.toContain('Held up by longs')
 })

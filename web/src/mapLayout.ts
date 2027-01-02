@@ -36,6 +36,8 @@ export const LARGEST = 12
 const PLAIN_R = 4
 /** A small mark with a logo, or with its netuid when it has none. */
 const FACE_R = 9
+/** How far the ring of a Red signal runs past its mark. */
+const RING = 3
 const NARROW = 1024
 
 // Percent changes are spread by a log on both sides of zero, linear near it. A smaller number
@@ -117,13 +119,14 @@ const reach = (values: number[]) => {
 }
 
 type Options = {
-  isListed: (subnet: Subnet) => boolean
+  /** Gives a subnet its logo, whatever its Pool. */
+  isNotable: (subnet: Subnet) => boolean
   /** In a post nothing answers a pointer: there are no buttons to keep clear, and each logo has its name. The text of
    * the post names the axes and a single quadrant. */
   post?: Framed
 }
 
-export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, { isListed, post }: Options) {
+export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, { isNotable, post }: Options) {
   const { width, height } = size
   const { halfWidth, halfHeight } = frame(size)
   const isOneQuadrant = post !== undefined && post !== 'all'
@@ -146,7 +149,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   const all: Mark[] = byPool.map((subnet, i) => {
     const { across, up } = shares(subnet)
     const large = i < LARGEST
-    const hasFace = large || isListed(subnet.subnet)
+    const hasFace = large || isNotable(subnet.subnet)
     return {
       ...subnet,
       ...spotOf({ across, up }),
@@ -236,12 +239,12 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     }),
   ]
 
+  const ringOf = ({ subnet }: Mark) => (redSignals(subnet).length ? RING : 0)
   const plain: Box[] = []
-  for (const { x, y, r, hasFace, pin, subnet } of marks) {
-    // The count of Red signals sticks out of a mark.
-    const out = redSignals(subnet).length ? 9 : 2
-    const box = { x: x - r - out, y: y - r - out, w: 2 * (r + out), h: 2 * (r + out) }
-    if (hasFace || pin) claimed.push(box)
+  for (const mark of marks) {
+    const out = mark.r + ringOf(mark) + 2
+    const box = { x: mark.x - out, y: mark.y - out, w: 2 * out, h: 2 * out }
+    if (mark.hasFace || mark.pin || ringOf(mark)) claimed.push(box)
     else plain.push(box)
   }
 
@@ -251,7 +254,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     const value = signed(mark.pin === 'up' || mark.pin === 'down' ? mark.up : mark.across)
     const text = mark.pin ? `${mark.name} ${value}` : mark.name
     const w = labelWidth(text)
-    const gap = mark.r + (mark.pin ? 12 : redSignals(mark.subnet).length ? 10 : 6)
+    const gap = mark.r + (mark.pin ? 12 : ringOf(mark) + 6)
     const beside = [
       { x: mark.x + gap, y: mark.y + 4, anchor: 'start' as Anchor },
       { x: mark.x - gap, y: mark.y + 4, anchor: 'end' as Anchor },
