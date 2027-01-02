@@ -68,7 +68,7 @@
 
 .rail-body p {
   margin: 0;
-  padding: 16px 12px;
+  padding: 16px;
   color: var(--mute);
 }
 
@@ -76,6 +76,10 @@
   .rail-head {
     gap: 6px;
     padding: 12px 12px 10px;
+  }
+
+  .rail-body p {
+    padding: 16px 12px;
   }
 
   .rail-head .choice label {

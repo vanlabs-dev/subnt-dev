@@ -61,7 +61,7 @@ test('lists every subnet of the pass with its figures', async () => {
   expect(chutes.getByText('SN64')).toBeTruthy()
   expect(chutes.getByText('0.05515')).toBeTruthy()
   expect(chutes.getByText('179,119')).toBeTruthy()
-  expect(screen.getAllByRole('row')).toHaveLength(2 + 142)
+  expect(screen.getAllByRole('row')).toHaveLength(2 + 143)
   expect(screen.getByText(/9,787,326/)).toBeTruthy()
 })
 
@@ -84,7 +84,7 @@ test('the Network button opens every network figure, and the main ones head the 
   expect((await cell('Long cap')).textContent).toBe('Long cap10% on')
   expect((await cell('Lending term')).textContent).toBe('Lending term365 days')
   expect((await cell('Long rate')).textContent).toBe('Long rate18% a year')
-  expect((await cell('Subnets')).textContent).toBe('Subnets142 of 160')
+  expect((await cell('Subnets')).textContent).toBe('Subnets143 of 160')
   expect((await cell('Block')).textContent).toBe('Block9,787,326')
   const last = passJson.last_parameter_change
   expect((await cell('Last change')).textContent).toBe(`Last change: ${last.label}${last.new} was ${last.old}`)
@@ -312,7 +312,7 @@ test('the Screener opens on the Market map, with each subnet linked to its page'
   const chutes = await mark('Chutes')
   expect(chutes.getAttribute('href')).toBe('/sn/64')
   expect(marks()).toHaveLength(128)
-  expect(screen.getByText('14 subnets without both changes not placed')).toBeTruthy()
+  expect(screen.getByText('15 subnets without both changes not placed')).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
   expect(screen.getByRole('link', { name: 'All subnets' }).getAttribute('href')).toBe('/?view=all')
 })

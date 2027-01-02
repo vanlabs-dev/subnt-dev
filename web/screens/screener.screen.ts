@@ -21,17 +21,23 @@ test('Screener by Net flow', async ({ page }) => {
   await expect(page).toHaveScreenshot('screener-flow.png', MAP)
 })
 
-test('Red signals', async ({ page }, { project }) => {
+test('Changed with every row, and its rules', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
-  await open(page, '/?list=Red+signals', 'pass.json')
-  await page.getByText('Why?').first().click()
-  await expect(page).toHaveScreenshot('red-signals.png', MAP)
+  await open(page, '/', 'pass.json')
+  await page.getByRole('button', { name: '9 more' }).click()
+  await expect(page.locator('.panel .items li')).toHaveCount(15)
+  await expect(page.locator('.panel')).toHaveScreenshot('changed.png')
+  await page.getByRole('button', { name: 'Rules' }).click()
+  const rules = page.getByRole('group', { name: 'Rules' })
+  await expect(rules.getByText(/^Subnets with an owner change/)).toBeVisible()
+  await expect(rules).toHaveScreenshot('changed-rules.png')
 })
 
-test('Changes', async ({ page }, { project }) => {
+test('a search takes the place of Changed', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
-  await open(page, '/?list=Changes', 'pass.json')
-  await expect(page).toHaveScreenshot('changes.png', MAP)
+  await open(page, '/', 'pass.json')
+  await page.getByRole('searchbox').fill('co')
+  await expect(page.locator('.panel')).toHaveScreenshot('search.png')
 })
 
 test('Screener on an older pass JSON', async ({ page }) => {

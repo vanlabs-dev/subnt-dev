@@ -9,16 +9,16 @@ test.use({ isMobile: false, hasTouch: false })
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!
 const disc = (page: Page) => page.getByRole('link', { name: /^Teutonic, / }).locator('.disc').boundingBox()
 
-/** Opens the Screener with subnets on the Watchlist. */
-async function openWatching(page: Page) {
+/** Opens the Screener with subnets on the Watchlist. The search finds two of them, among others. */
+async function openWatching(page: Page, path = '/?find=ut') {
   await page.addInitScript(() => {
     localStorage.setItem('watchlist', JSON.stringify([64, 3, 12, 129].map((netuid) => ({ netuid }))))
   })
-  await open(page, '/?list=Watchlist', 'pass.json')
+  await open(page, path, 'pass.json')
 }
 
 test('Screener with a Watchlist', async ({ page }) => {
-  await openWatching(page)
+  await openWatching(page, '/')
   await expect(page).toHaveScreenshot('watchlist.png', MAP)
 })
 
@@ -218,7 +218,7 @@ test('the map returns to where it was, by way of another item or when the item g
   await page.waitForTimeout(450)
   await item('Chutes').hover()
   await page.waitForTimeout(700)
-  await item('Chutes').getByRole('button', { name: 'Watch Chutes' }).click()
+  await page.getByRole('searchbox').fill('teut')
   await page.mouse.move(map.x + 5, map.y + 5)
   await expect.poll(() => disc(page)).toEqual(before)
 
@@ -254,7 +254,7 @@ test('a phone on its side keeps a map', async ({ page }) => {
 })
 
 test('the star in the name of a mark can be reached across other marks', async ({ page }) => {
-  await open(page, '/?list=Watchlist', 'pass.json')
+  await open(page, '/', 'pass.json')
   // In the thick of the cloud, straight to the star at the speed of a hand.
   await page.getByRole('link', { name: /^Chutes, / }).focus()
   const chutes = (await page.getByRole('link', { name: /^Chutes, / }).locator('.disc').boundingBox())!
@@ -266,14 +266,14 @@ test('the star in the name of a mark can be reached across other marks', async (
   await page.waitForTimeout(400)
   await expect(page.locator('.tip strong')).toHaveText(named!)
   await page.mouse.click(star.x + star.width / 2, star.y + star.height / 2)
-  await expect(page.locator('.panel li')).toContainText(named!)
+  await expect(page.locator('.map .watched')).toHaveAttribute('aria-label', new RegExp(`^${named}, `))
 })
 
 test('the star in the name of a mark can be reached and pressed', async ({ page }) => {
-  await open(page, '/?list=Watchlist', 'pass.json')
+  await open(page, '/', 'pass.json')
   await page.getByRole('link', { name: /^Teutonic, / }).hover()
   await page.locator('.tip .star').hover()
   await page.waitForTimeout(400)
   await page.locator('.tip .star').click()
-  await expect(page.locator('.panel li')).toContainText('Teutonic')
+  await expect(page.locator('.map .watched')).toHaveAttribute('aria-label', /^Teutonic, /)
 })

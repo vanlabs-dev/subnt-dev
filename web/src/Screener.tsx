@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { AxisChoice } from './AxisChoice.tsx'
+import { Changed } from './Changed.tsx'
 import { useDelayed } from './delay.ts'
 import { LARGEST } from './mapLayout.ts'
 import { MarketMap } from './MarketMap.tsx'
@@ -7,7 +8,6 @@ import type { Held } from './market.ts'
 import { Menu } from './Menu.tsx'
 import { NetworkHead } from './NetworkHead.tsx'
 import type { Pass, Subnet } from './pass.ts'
-import { Rail } from './Rail.tsx'
 import { ShareMap } from './Share.tsx'
 import { useUpAxis } from './useUpAxis.ts'
 import './Screener.css'
@@ -42,9 +42,9 @@ export function Screener({ pass, now }: { pass: Pass; now: number }) {
   return (
     <main className="screener">
       {/* First, so that the keyboard reaches search before the marks. */}
-      <aside className="panel" aria-label="Lists">
+      <aside className="panel" aria-label="Changed">
         <NetworkHead pass={pass} now={now} />
-        <Rail
+        <Changed
           pass={pass}
           axis={axis}
           onPoint={onPoint}
