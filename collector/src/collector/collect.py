@@ -109,14 +109,14 @@ def save_live(
         times = signal_times.read(db, taken)
         return document.build(
             taken,
-            history,
-            registered,
-            changes.read(db, taken),
-            changed.read(db, taken, times),
-            network_news.read(db, taken, times),
-            times,
-            logos.current(db, taken),
-            checked,
+            history=history,
+            registered=registered,
+            log=changes.read(db, taken),
+            listed=changed.read(db, taken, times),
+            news=network_news.read(db, taken, times),
+            times=times,
+            logos=logos.current(db, taken),
+            checked_ms=checked,
         )
 
 

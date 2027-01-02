@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { NetworkNews, Rules } from './Changed.tsx'
-import { changedIn, dayLine, FIRST_ROWS, keyOf, starredIn } from './changed.ts'
+import { More, NetworkNews, Rules } from './Changed.tsx'
+import { changedIn, dayLine, FIRST_ROWS, starredIn } from './changed.ts'
 import { ShareChangedUpright } from './ChangedPost.tsx'
 import { FigureValue } from './FigureValue.tsx'
 import { signed } from './format.ts'
+import { LeverageTags } from './LeverageTags.tsx'
 import { Link } from './Link.tsx'
 import { Logo } from './Logo.tsx'
-import type { Pass, Subnet } from './pass.ts'
+import { keyOf, nameOf, type Pass, type Subnet } from './pass.ts'
 import { Reasons } from './Reasons.tsx'
 import { DaySpark } from './Spark.tsx'
 import { viewUrl } from './url.ts'
@@ -35,15 +36,12 @@ export function PhoneChanged({ pass, isOpen, onToggle }: { pass: Pass; isOpen: b
       <ul className="rows changed">
         {(isOpen ? rows : rows.slice(0, FIRST_ROWS)).map(({ subnet, reasons }) => (
           <DayRow key={keyOf(subnet)} pass={pass} subnet={subnet}>
-            <Reasons subnet={subnet} reasons={reasons} isShort />
+            <Reasons reasons={reasons} isShort />
+            <LeverageTags subnet={subnet} />
           </DayRow>
         ))}
       </ul>
-      {rows.length > FIRST_ROWS && (
-        <button type="button" className="more" aria-expanded={isOpen} onClick={onToggle}>
-          {isOpen ? `Show the first ${FIRST_ROWS}` : `${rows.length - FIRST_ROWS} more`}
-        </button>
-      )}
+      <More count={rows.length} isOpen={isOpen} onToggle={onToggle} />
       <div className="phone-strip">
         <Link className="quiet" href={viewUrl('all')}>
           All subnets
@@ -60,7 +58,7 @@ export const DayRow = ({ pass, subnet, children }: { pass: Pass; subnet: Subnet;
   <li>
     <Logo key={subnet.logo} subnet={subnet} />
     <div>
-      <Link href={`/sn/${subnet.netuid}`}>{subnet.name || `SN${subnet.netuid}`}</Link>
+      <Link href={`/sn/${subnet.netuid}`}>{nameOf(subnet)}</Link>
       {children}
     </div>
     <DaySpark points={dayLine(pass, subnet)} />

@@ -33,11 +33,28 @@
 }
 
 .network-head .cell {
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: 8px;
   font-size: 14px;
   line-height: 20px;
+}
+
+/* The reason of a blank figure goes under its cell, where the panel and the menu have room. */
+.network-head .status-mark {
+  position: static;
+}
+
+.network-head .status-mark .note {
+  top: 100%;
+  right: auto;
+  left: 0;
+  transform: none;
+}
+
+.network-groups .status-mark .note {
+  max-width: 100%;
 }
 
 .network-head .label {
@@ -60,7 +77,7 @@
   font-weight: 400;
 }
 
-.network-head > .late {
+.network-head > .notice {
   border-radius: 6px;
   font-size: 12px;
 }

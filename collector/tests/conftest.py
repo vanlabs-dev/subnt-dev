@@ -454,7 +454,17 @@ class MadeUpPasses:
     ) -> dict:
         """`chain` holds the `spec` and the figures of the whole network, when they matter."""
         taken = self._pass(hours_ago, subnets, "live", **chain)
-        return save_live(self.db, taken, None, found or {})
+        is_first = store.newest_live_block(self.db) is None
+        document = save_live(self.db, taken, None, found or {})
+        if is_first:
+            self._keep_a_signal(taken.block)
+        return document
+
+    def _keep_a_signal(self, block: int) -> None:
+        """A real live pass always has a signal on some subnet. That tells it from a live pass of
+        before signals were stored."""
+        with self.db:
+            self.db.execute("INSERT INTO signal VALUES (0, 0, 'red', 'made_up', ?, NULL)", (block,))
 
     def backfill(self, hours_ago: float, subnets: dict[int, dict], **chain) -> None:
         taken = self._pass(hours_ago, subnets, "backfilled", **chain)

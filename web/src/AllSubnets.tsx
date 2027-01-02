@@ -5,7 +5,7 @@ import { FigureValue } from './FigureValue.tsx'
 import { FilterChoice } from './FilterChoice.tsx'
 import { FlagTags } from './FlagTags.tsx'
 import { Link } from './Link.tsx'
-import type { FigureName, Subnet } from './pass.ts'
+import { keyOf, nameOf, type FigureName, type Subnet } from './pass.ts'
 import { inOrder, startsDown, type Sort } from './sort.ts'
 import { Spark } from './Spark.tsx'
 import { Star } from './Star.tsx'
@@ -111,14 +111,14 @@ export function AllSubnets({ subnets, opened }: { subnets: Subnet[]; opened: boo
           </thead>
           <tbody>
             {inOrder(filter.rows, sort).map((subnet) => {
-              const { netuid, registered_at, name, figures, series } = subnet
+              const { netuid, name, figures, series } = subnet
               return (
-                <tr key={`${netuid}-${registered_at}`}>
+                <tr key={keyOf(subnet)}>
                   <th className="name" scope="row">
                     <div>
                       <Star subnet={subnet} />
                       <span>
-                        {netuid === undefined ? name : <Link href={`/sn/${netuid}`}>{name || `SN${netuid}`}</Link>}
+                        {netuid === undefined ? name : <Link href={`/sn/${netuid}`}>{nameOf(subnet)}</Link>}
                         <span className="flagged">
                           {name && netuid !== undefined && <small>SN{netuid}</small>}
                           <FlagTags subnet={subnet} />

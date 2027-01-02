@@ -1,7 +1,7 @@
 import { useState, type PointerEvent, type ReactNode } from 'react'
 import { dayScale, type DayLine } from './changed.ts'
-import { direction, signed, whole } from './format.ts'
-import type { Subnet } from './pass.ts'
+import { direction, signed, utcHour, whole } from './format.ts'
+import { nameOf, type Subnet } from './pass.ts'
 import { nearest } from './points.ts'
 import './DayChart.css'
 
@@ -37,7 +37,7 @@ export function DayChart({ lines, front, end, children }: { lines: DayLine[]; fr
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Price change over 24 hours, ${front.name || `SN${front.netuid}`}${others ? ` in front of ${others} other ${others === 1 ? 'subnet' : 'subnets'}` : ''}`}
+          aria-label={`Price change over 24 hours, ${nameOf(front)}${others ? ` in front of ${others} other ${others === 1 ? 'subnet' : 'subnets'}` : ''}`}
         >
           {drawn.filter(({ subnet }) => subnet !== front).map((line) => <path key={line.subnet.netuid} d={path(line)} />)}
           {drawn.filter(({ subnet }) => subnet === front).map((line) => <path key="front" className={`front ${way}`.trim()} d={path(line)} />)}
@@ -50,7 +50,7 @@ export function DayChart({ lines, front, end, children }: { lines: DayLine[]; fr
         <span>24h ago</span>
         {pointed && (
           <span className="then">
-            {new Date(pointed.time).toISOString().slice(11, 16)} UTC <b>{signed(pointed.value)}</b>
+            {utcHour(new Date(pointed.time).toISOString())} <b>{signed(pointed.value)}</b>
           </span>
         )}
         <span>now</span>

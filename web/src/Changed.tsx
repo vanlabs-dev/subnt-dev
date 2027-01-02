@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { changedIn, dayChange, dayLine, FIRST_ROWS, keyOf, KINDS, starredIn, type Row } from './changed.ts'
+import { useEffect, useState } from 'react'
+import { changedIn, dayChange, dayLine, FIRST_ROWS, KINDS, starredIn, type Row } from './changed.ts'
 import { ShareChanged } from './ChangedPost.tsx'
 import { DayChart } from './DayChart.tsx'
 import { FigureValue } from './FigureValue.tsx'
@@ -9,12 +9,12 @@ import { LeverageTags } from './LeverageTags.tsx'
 import { Link } from './Link.tsx'
 import { Menu } from './Menu.tsx'
 import { standingLeverage, type UpAxis } from './market.ts'
-import type { ChangedRules, News, Pass, Subnet } from './pass.ts'
+import { keyOf, nameOf, type ChangedRules, type News, type Pass, type Subnet } from './pass.ts'
 import { Reasons } from './Reasons.tsx'
 import { Search } from './Search.tsx'
 import { DaySpark } from './Spark.tsx'
 import { Star } from './Star.tsx'
-import { viewUrl } from './url.ts'
+import { keepInHistory, kept, viewUrl } from './url.ts'
 import { usePointing, type Pointing } from './usePointing.ts'
 import { useSearch } from './useSearch.ts'
 import { useWatchlist } from './watchlist.ts'
@@ -26,7 +26,8 @@ const CHANGE = { name: 'change_24h', format: signed } as const
 /** Search and Changed, in the panel. Matches take the place of the list. */
 export function Changed({ pass, axis, onPoint, onLeave }: Pointing & { pass: Pass; axis: UpAxis }) {
   const search = useSearch(pass.subnets ?? NONE)
-  const [isOpen, setIsOpen] = useState(false)
+  // Kept over Back from another page, as the picked row is.
+  const [isOpen, setIsOpen] = useState(() => kept('isOpen') === true)
   const { network_news: news = [] } = pass
   const { rows, count, note } = changedIn(pass)
   const starred = starredIn(pass, useWatchlist().watched(pass.subnets ?? NONE))
@@ -34,9 +35,11 @@ export function Changed({ pass, axis, onPoint, onLeave }: Pointing & { pass: Pas
   const shown = isOpen ? rows : rows.slice(0, FIRST_ROWS)
 
   // The first row is picked until the viewer picks another. A new pass keeps it while it is listed.
-  const [picked, setPicked] = useState<string>()
+  const [picked, setPicked] = useState(() => kept('picked') as string | undefined)
   const lead = rows.find(({ subnet }) => keyOf(subnet) === picked) ?? rows[0]
   if (lead && keyOf(lead.subnet) !== picked) setPicked(keyOf(lead.subnet))
+  useEffect(() => keepInHistory('picked', picked), [picked])
+  useEffect(() => keepInHistory('isOpen', isOpen), [isOpen])
 
   const list = (items: (Pick<Row, 'subnet'> & Partial<Row>)[]) => (
     <ul className="items">
@@ -48,7 +51,7 @@ export function Changed({ pass, axis, onPoint, onLeave }: Pointing & { pass: Pas
           chart={<DaySpark points={dayLine(pass, subnet)} />}
           column={CHANGE}
           caption="24h"
-          signals={reasons && <Why subnet={subnet} reasons={reasons} />}
+          reasons={reasons && <Why subnet={subnet} reasons={reasons} />}
           onPick={reasons && (() => setPicked(keyOf(subnet)))}
           isPicked={subnet === lead?.subnet}
           onPoint={onPoint}
@@ -92,11 +95,7 @@ export function Changed({ pass, axis, onPoint, onLeave }: Pointing & { pass: Pas
             {note && <p>{note}</p>}
             {lead && <Lead pass={pass} rows={rows} lead={lead} lines={Math.max(...shown.map(linesOf))} />}
             {rows.length > 0 && list(shown)}
-            {rows.length > FIRST_ROWS && (
-              <button type="button" className="more" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-                {isOpen ? `Show the first ${FIRST_ROWS}` : `${rows.length - FIRST_ROWS} more`}
-              </button>
-            )}
+            <More count={rows.length} isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)} />
           </>
         )}
       </div>
@@ -104,10 +103,18 @@ export function Changed({ pass, axis, onPoint, onLeave }: Pointing & { pass: Pas
   )
 }
 
+/** Opens the rest of the `count` rows, and closes it again. */
+export const More = ({ count, isOpen, onToggle }: { count: number; isOpen: boolean; onToggle: () => void }) =>
+  count > FIRST_ROWS && (
+    <button type="button" className="more" aria-expanded={isOpen} onClick={onToggle}>
+      {isOpen ? `Show the first ${FIRST_ROWS}` : `${count - FIRST_ROWS} more`}
+    </button>
+  )
+
 /** The reasons of a subnet, one to a line, and its Standing leverage under them. */
 const Why = ({ subnet, reasons }: Row) => (
   <div className="why">
-    <Reasons subnet={subnet} reasons={reasons} />
+    <Reasons reasons={reasons} />
     <LeverageTags subnet={subnet} />
   </div>
 )
@@ -166,8 +173,8 @@ const Starred = ({ line, rows, ...pointing }: Pointing & { line: string; rows: R
 function StarredRow({ subnet, reasons, ...pointing }: Pointing & Row) {
   return (
     <li {...usePointing(subnet.netuid, pointing)}>
-      <Link href={`/sn/${subnet.netuid}`}>{subnet.name || `SN${subnet.netuid}`}</Link>
-      <Reasons subnet={subnet} reasons={reasons} isShort />
+      <Link href={`/sn/${subnet.netuid}`}>{nameOf(subnet)}</Link>
+      <Reasons reasons={reasons} isShort />
       <FigureValue figure={subnet.figures?.change_24h} format={signed} />
       <Star subnet={subnet} />
     </li>
@@ -181,7 +188,7 @@ function Lead({ pass, rows, lead: { subnet, reasons }, lines }: { pass: Pass; ro
     <section className="picked" aria-label="Picked subnet">
       <div className="picked-title">
         <h3>
-          <Link href={`/sn/${subnet.netuid}`}>{subnet.name || `SN${subnet.netuid}`}</Link>
+          <Link href={`/sn/${subnet.netuid}`}>{nameOf(subnet)}</Link>
         </h3>
         <Star subnet={subnet} />
         <FigureValue figure={subnet.figures?.change_24h} format={signed} />

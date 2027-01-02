@@ -18,7 +18,7 @@ export function PassTime({ time, now }: { time: string; now: number }) {
 /** Late, when the pass is old. */
 export const Late = ({ time, now }: { time: string; now: number }) =>
   now - Date.parse(time) > LATE_MS && (
-    <strong className="late" title="The newest pass is over 90 minutes old.">
+    <strong className="notice" title="The newest pass is over 90 minutes old.">
       Late
     </strong>
   )

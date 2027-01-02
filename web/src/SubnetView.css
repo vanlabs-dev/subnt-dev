@@ -96,12 +96,12 @@
 }
 
 /* The reasons are text of the page here, not a note under a row. */
-.subnet .signals {
+.subnet .reasons {
   font-size: inherit;
   line-height: inherit;
 }
 
-.subnet .signals p,
+.subnet .reasons p,
 .subnet .not-listed {
   margin: 0 0 4px;
 }

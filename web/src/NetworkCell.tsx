@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BlankMark } from './FigureValue.tsx'
 import { direction, dollars, GLYPHS, onOff, plain, show, signed, statusNote, utcMinute, whole } from './format.ts'
 import { reviewOf, type Figure, type Pass } from './pass.ts'
 
@@ -28,11 +29,13 @@ function cellsOf(pass: Pass) {
     tao: (
       <Cell label="TAO price" figure={tao_usd}>
         {show(tao_usd, dollars)}
+        <BlankMark figure={tao_usd} />
       </Cell>
     ),
     median: (
       <Cell label="Median 7d change" figure={median_change_7d}>
         <span className={direction(median_change_7d?.value)}>{show(median_change_7d, signed)}</span>
+        <BlankMark figure={median_change_7d} />
       </Cell>
     ),
     gates: (
@@ -42,10 +45,11 @@ function cellsOf(pass: Pass) {
           { gate: 'flow', on: flow_gate_on },
         ].map(
           ({ gate, on }) =>
-            on?.value != null && (
+            isShown(on) && (
               <span key={gate}>
                 <small>{gate} </small>
-                {show(on, onOff)}{' '}
+                {show(on, onOff)}
+                <BlankMark figure={on} />{' '}
               </span>
             ),
         )}
@@ -61,12 +65,14 @@ function cellsOf(pass: Pass) {
             {show(long_rate, plain)}%<small> a year</small>
           </>
         )}
+        <BlankMark figure={long_rate} />
       </Cell>
     ),
     subnets: (
       <Cell label="Subnets" figure={subnet_limit}>
         {pass.subnets?.length}
         {limit != null && <small> of {whole(limit)}</small>}
+        <BlankMark figure={subnet_limit} />
       </Cell>
     ),
     block: <Cell label="Block">{block !== undefined && whole(block)}</Cell>,
@@ -85,19 +91,25 @@ function cellsOf(pass: Pass) {
 
 type CellProps = { label: string; figure?: Figure; children: ReactNode }
 
+/** A blank figure with a status says why. One that the pass JSON lacks says nothing. */
+const isShown = (figure?: Figure) => figure?.value != null || figure?.status === 'blank'
+
+/** The status of a figure that shows with a doubt. A blank one has a mark of its own, where its value would be. */
+const doubtOf = (figure?: Figure) => (figure?.status === 'ok' || figure?.status === 'blank' ? undefined : figure?.status)
+
 /** The figure to mark on a cell that shows two: the one in doubt. */
-const doubtful = (first?: Figure, second?: Figure) => (first && first.status !== 'ok' ? first : second)
+const doubtful = (first?: Figure, second?: Figure) => (doubtOf(first) ? first : second)
 
 function Cell({ label, figure, children }: CellProps) {
-  const marked = figure?.status !== 'ok' && figure?.status !== 'blank'
-  const note = marked && figure?.status ? statusNote(figure.status, figure.reason) : figure?.reason
+  const doubt = doubtOf(figure)
+  const note = figure?.status && figure.status !== 'blank' ? statusNote(figure.status, figure.reason) : undefined
   return (
-    <div className="cell" role="group" aria-label={label} title={note}>
+    <div className="cell" role="group" aria-label={label} title={note || undefined}>
       <p className="label">
         {label}
-        {marked && figure?.status && (
-          <span className="status" role="img" aria-label={figure.status}>
-            {GLYPHS[figure.status] ?? '?'}
+        {doubt && (
+          <span className="status" role="img" aria-label={doubt}>
+            {GLYPHS[doubt] ?? '?'}
           </span>
         )}
       </p>
@@ -110,7 +122,9 @@ function Cell({ label, figure, children }: CellProps) {
 const CapCell = ({ label, cap, on }: { label: string; cap?: Figure; on?: Figure }) => (
   <Cell label={label} figure={doubtful(cap, on)}>
     {cap?.value != null && `${show(cap, plain)}%`}
+    <BlankMark figure={cap} />
     {on?.value != null && <small> {show(on, onOff)}</small>}
+    <BlankMark figure={on} />
   </Cell>
 )
 
@@ -128,10 +142,13 @@ const TermCell = ({ short, long }: { short?: Figure; long?: Figure }) => (
         { side: 'long', term: long },
       ].map(
         ({ side, term }) =>
-          term?.value != null && (
+          isShown(term) && (
             <span key={side}>
               {show(term, plain)}
-              <small> days {side} </small>
+              <BlankMark figure={term} />
+              <small>
+                {term?.value != null && ' days'} {side}{' '}
+              </small>
             </span>
           ),
       )

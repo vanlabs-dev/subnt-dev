@@ -99,13 +99,13 @@
   flex: none;
 }
 
-.notes .signals {
+.notes .reasons {
   display: inline;
   font-size: 16px;
   line-height: 22px;
 }
 
-.notes .signals p {
+.notes .reasons p {
   display: inline;
 }
 

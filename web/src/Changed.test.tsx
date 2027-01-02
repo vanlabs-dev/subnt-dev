@@ -1,5 +1,5 @@
 // The front page on a wide screen: Changed and search, in the panel over the map.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 import olderJson from './fixtures/pass-older.json'
@@ -40,7 +40,7 @@ const more = () => panel().getByRole('button', { name: /^\d+ more$/ })
 const find = (text: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } })
 
 const ok = (value: number) => ({ value, status: 'ok' })
-const reason = (kind: string, label: string, detail: string | null = null) => ({ kind, label, detail, since: null })
+const reason = (kind: string, label: string, detail: string | null = null, red?: boolean) => ({ kind, label, detail, since: null, red })
 const entry = (netuid: number, reasons = [reason('price', 'Price up', '+9.0% in 24h')], below_floor = false) => ({
   netuid, group: 2, reasons, multiple: 1, below_floor,
 })
@@ -67,7 +67,7 @@ test('a row has its 24h chart, its 24h move and every reason, and its name opens
   const reax = rows()[names().indexOf('REAX')]
   expect(within(reax).getByRole('img', { name: 'Price, 24 hours' })).toBeTruthy()
   expect(reax.querySelector('.fact')!.textContent).toBe('+16.4%24h')
-  expect([...reax.querySelectorAll('.signals p')].map((line) => line.textContent)).toEqual([
+  expect([...reax.querySelectorAll('.reasons p')].map((line) => line.textContent)).toEqual([
     'Price up +16.4% in 24h, Usual move 2.4%',
     'Net shorts closed 6.2% of the Pool in 24h',
     'Turning up −25.4% over 30d, +32.4% over 7d, longs out',
@@ -81,6 +81,18 @@ test('a Red signal is amber, also when its owner did it, and nothing else is', a
   fireEvent.click(more())
   const amber = rows().flatMap((row) => [...row.querySelectorAll('.red')].map((one) => one.textContent))
   expect(amber).toEqual(['Owner sold', 'Near deregistration'])
+})
+
+test('the pass says which owner change is a Red signal, and the label does not matter', async () => {
+  const reds = [
+    reason('owner', 'Owner transfer', '8.0% of the pool, sold the same day', true),
+    reason('owner', 'Owner sold', '3.0% of the pool', false),
+    reason('red_signal', 'Contested'),
+    // An older pass JSON does not say.
+    reason('owner', 'Owner sold'),
+  ]
+  await open({ ...passJson, changed: [entry(12, reds)] })
+  expect([...rows()[0].querySelectorAll('.red')].map((one) => one.textContent)).toEqual(['Owner transfer', 'Contested'])
 })
 
 const tags = (within: Element) => [...within.querySelectorAll('.leverage-tag')].map((tag) => tag.textContent)
@@ -144,7 +156,7 @@ test('the first row leads the panel with its star, 24h move, every reason and th
   expect(horde.getByRole('link', { name: 'Horde' }).getAttribute('href')).toBe('/sn/12')
   expect(horde.getByRole('button', { name: 'Watch Horde' })).toBeTruthy()
   expect(lead()!.querySelector('.figure')!.textContent).toBe('−54.1%')
-  expect([...lead()!.querySelectorAll('.signals p')].map((line) => line.textContent)).toEqual([
+  expect([...lead()!.querySelectorAll('.reasons p')].map((line) => line.textContent)).toEqual([
     'Owner sold 59.1% of the pool',
     'Price down −54.1% in 24h, Usual move 0.3%',
   ])
@@ -254,6 +266,17 @@ test('a new pass keeps the picked subnet while it is listed, and then picks the 
   }
 })
 
+test('Back to the Screener keeps the picked subnet and the opened list', async () => {
+  await open()
+  fireEvent.click(more())
+  fireEvent.click(pick('Targon'))
+  fireEvent.click(within(rows()[names().indexOf('REAX')]).getByRole('link', { name: 'REAX' }))
+  expect(location.pathname).toBe('/sn/92')
+  fireEvent.click(screen.getByRole('link', { name: /Back/ }))
+  await waitFor(() => expect(within(lead()!).getByRole('heading').textContent).toBe('Targon'))
+  expect(names()).toEqual([...FIRST, ...REST])
+})
+
 test('matches take the place of the picked subnet too', async () => {
   await open()
   find('chut')
@@ -280,6 +303,38 @@ test.each([
   expect(Boolean(lead())).toBe(count > 0)
   expect(panel().queryAllByRole('img', { name: /^Price change/ })).toHaveLength(count)
   expect(panel().queryByRole('button', { name: /^\d+ more$/ })).toBeNull()
+})
+
+/** The pass with no net lending on any subnet, as when a block of the day is not read. */
+const noLending = () => {
+  const blank = { value: null, status: 'blank', reason: 'A block of the last 24 hours was not read.' }
+  const subnets = passJson.subnets.map((subnet) => ({ ...subnet, figures: { ...subnet.figures, net_shorts_24h: blank, net_longs_24h: blank } }))
+  return { ...passJson, subnets }
+}
+const NO_LENDING = 'Lending cannot be compared yet.'
+
+test.each([
+  ['nothing is listed', { changed: [] }, 'Changed –', NO_LENDING],
+  ['a price moved', { changed: [entry(64)] }, 'Changed 1', NO_LENDING],
+  ['there is no pass to compare with', { changed: [], compared_with: null }, 'Changed –', `${NOT_YET} ${NO_LENDING}`],
+  ['the pass has no Changed', { changed: undefined, compared_with: undefined }, 'Changed –', NO_FIELD],
+])('with net lending blank for every subnet and %s, the page claims no quiet day', async (_, fields, title, note) => {
+  await open({ ...noLending(), ...fields })
+  expect(heading()).toBe(title)
+  expect(panel().getByText(note)).toBeTruthy()
+  expect(panel().queryByText(QUIET)).toBeNull()
+  // The post needs a listed subnet, and a pass to compare with.
+  expect(Boolean(panel().queryByRole('button', { name: 'Share' }))).toBe(title === 'Changed 1')
+})
+
+test('net lending that is blank for some subnets only, or has no field, adds no words', async () => {
+  const [first, ...rest] = noLending().subnets
+  await open({ ...passJson, changed: [], subnets: [first, ...passJson.subnets.slice(1)] })
+  expect(panel().getByText(QUIET)).toBeTruthy()
+  const older = [first, ...rest].map((subnet) => ({ ...subnet, figures: { ...subnet.figures, net_shorts_24h: undefined, net_longs_24h: undefined } }))
+  await open({ ...passJson, changed: [], subnets: older })
+  expect(heading()).toBe('Changed 0')
+  expect(panel().getByText(QUIET)).toBeTruthy()
 })
 
 test('the older pass JSON opens, and can be searched', async () => {
@@ -318,10 +373,11 @@ test('Enter opens the first match', async () => {
   expect(location.pathname).toBe('/sn/4')
 })
 
-test.each(['/?list=Watchlist', '/?list=Red+signals', '/?view=lists'])('%s opens the front page, with no tabs', async (path) => {
+test.each(['/?list=Watchlist', '/?list=Red+signals', '/?view=lists', '/?view=lists&find=chut'])('%s opens the front page, with no tabs', async (path) => {
   await open(passJson, path)
   expect(names()).toEqual(FIRST)
   expect(panel().queryAllByRole('radio')).toEqual([])
+  expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('')
   expect(panel().getAllByRole('link').filter((link) => !link.getAttribute('href')!.startsWith('/sn/')).map((link) => link.textContent)).toEqual(['All subnets'])
 })
 
@@ -403,6 +459,7 @@ test.each([
   ['it has no Changed', { changed: undefined, compared_with: undefined }, 'Your 2 starred subnets cannot be compared'],
   ['it has no pass to compare with', { changed: [], compared_with: null }, 'Your 2 starred subnets cannot be compared yet'],
   ['it has none, but a price moved', { changed: [entry(64)], compared_with: null }, 'At least 1 of your 2 starred subnets changed'],
+  ['it has no net lending', { ...noLending(), changed: [] }, 'Your 2 starred subnets cannot be compared yet'],
 ])('the page does not claim that no starred subnet changed when %s', async (_, fields, line) => {
   await open({ ...passJson, ...fields })
   star(64, 3)
@@ -421,7 +478,7 @@ const IN_CHANGED = 'Why it is in Changed'
 const BELOW_FLOOR = 'Changed in the last 24 hours'
 /** The section under a heading of the Subnet view. */
 const section = (name: string) => screen.queryByRole('heading', { name })?.parentElement ?? null
-const reasonsIn = (of: Element) => [...of.querySelectorAll('.signals p')].map((line) => line.textContent)
+const reasonsIn = (of: Element) => [...of.querySelectorAll('.reasons p')].map((line) => line.textContent)
 
 test('the Subnet view gives the reasons of the row, between the price and the Pool', async () => {
   await open()

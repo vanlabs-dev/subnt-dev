@@ -11,7 +11,7 @@ from typing import Literal
 from collector import changes, store
 from collector.model import DAY_MS, Pass
 from collector.signal_times import SignalTimes, Turn
-from collector.signals import RULES, UNLISTED
+from collector.signals import RULES, STANDING
 
 EVENT_SUBNETS = 5
 
@@ -60,7 +60,7 @@ def event_turns(times: SignalTimes) -> dict[Turn, int]:
     return {
         turn: count
         for turn, count in sorted(times.turns.items(), key=lambda one: (-one[1], one[0]))
-        if count >= EVENT_SUBNETS and turn.name not in UNLISTED
+        if count >= EVENT_SUBNETS and turn.name not in STANDING
     }
 
 

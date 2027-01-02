@@ -78,6 +78,7 @@ def test_what_an_entry_holds(made_up):
                 "label": "Price down",
                 "detail": "\N{MINUS SIGN}8.0% in 24h, Usual move 2.0%",
                 "since": None,
+                "red": False,
             }
         ],
         "multiple": pytest.approx(4),
@@ -226,7 +227,7 @@ def test_shorts_and_longs_are_each_a_reason_on_their_own(made_up):
     assert (entry["group"], entry["reasons"]) == (
         2,
         [
-            {"kind": "lending", "label": label, "detail": detail, "since": None}
+            {"kind": "lending", "label": label, "detail": detail, "since": None, "red": False}
             for label, detail in (
                 ("Net shorts opened", "6.8% of the Pool in 24h"),
                 ("Net Buying longs closed", "5.5% of the Pool in 24h"),
@@ -374,7 +375,7 @@ def after_a_day(made_up):
 
 
 def owner_reason(label: str, detail: str | None = None) -> dict:
-    return {"kind": "owner", "label": label, "detail": detail, "since": None}
+    return {"kind": "owner", "label": label, "detail": detail, "since": None, "red": False}
 
 
 @pytest.mark.parametrize(
@@ -447,6 +448,7 @@ def test_a_new_subnet_is_listed_however_small_its_pool_is(made_up, after_a_day):
                 "label": "New subnet",
                 "detail": None,
                 "since": "2026-12-23T16:59:24Z",
+                "red": False,
             }
         ],
         "multiple": None,
@@ -521,7 +523,9 @@ def test_the_rules_are_published_with_their_thresholds(made_up):
         "hold": "A price or lending change stays listed until it falls below half of the size"
         " its rule asks for, or turns direction.",
         "network": "A signal that started, or a Red signal that ended, on 5 subnets or more in"
-        " one pass is one Network event, and lists none of them. Another rule still can.",
+        " one pass is one Network event, and lists none of them. Another rule still can."
+        " Shorts at the cap and Held up by longs make none. A signal that changed between two live"
+        " passes over 6 hours apart makes none, and lists no subnet.",
         "order": "Subnets with an owner change or a new Red signal come first, then all others. In"
         " both groups the largest move comes first, up or down, measured in Usual moves. A Usual"
         " move under 1% counts as 1%. A subnet with no Usual move comes last in its group.",

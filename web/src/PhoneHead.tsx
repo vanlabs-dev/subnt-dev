@@ -1,4 +1,4 @@
-import { ago, utcMinute } from './format.ts'
+import { ago, utcHour } from './format.ts'
 import { Link } from './Link.tsx'
 import { NetworkMenu, SpecInDoubt } from './NetworkHead.tsx'
 import type { Pass } from './pass.ts'
@@ -17,7 +17,7 @@ export function PhoneHead({ pass, now }: { pass: Pass; now: number }) {
           {time && (
             <p className="age">
               {/* There is no room for the day. */}
-              <time dateTime={time}>{utcMinute(time).slice(11)}</time>
+              <time dateTime={time}>{utcHour(time)}</time>
               <span>{ago(now - Date.parse(time))}</span>
             </p>
           )}

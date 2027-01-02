@@ -190,15 +190,20 @@ def signals_since(db: sqlite3.Connection, block: int, since_ms: int) -> dict[Ide
     return found
 
 
+def first_block_with_signals(db: sqlite3.Connection) -> int | None:
+    """The first live pass that stored signals. What was on in an older one is not known."""
+    return db.execute("SELECT min(block) FROM signal").fetchone()[0]
+
+
 def signal_states(
     db: sqlite3.Connection,
-    block: int,
+    blocks: range,
     identity: Identity,
     name: str,
     reads: tuple[str, ...],
     known_blank: str,
 ) -> Iterator[tuple[int, bool]]:
-    """The time of each live pass up to a block, newest first, and whether a signal was on.
+    """The time of each live pass in some blocks, newest first, and whether a signal was on.
 
     Left out is a pass where the signal is not known: it is not on, and a figure it `reads` is
     blank for another reason than `known_blank`.
@@ -210,13 +215,13 @@ def signal_states(
         " FROM subnet_pass s CROSS JOIN pass p USING (block)"
         " LEFT JOIN signal fired ON fired.netuid = s.netuid"
         " AND fired.registered_at = s.registered_at AND fired.name = ? AND fired.block = s.block"
-        " WHERE s.netuid = ? AND s.registered_at = ? AND s.block <= ? AND p.origin = 'live'"
-        " AND (fired.block IS NOT NULL OR ? = ("
+        " WHERE s.netuid = ? AND s.registered_at = ? AND s.block BETWEEN ? AND ?"
+        " AND p.origin = 'live' AND (fired.block IS NOT NULL OR ? = ("
         "  SELECT count(*) FROM figure f WHERE f.netuid = s.netuid"
         "  AND f.registered_at = s.registered_at AND f.block = s.block"
         f"  AND f.figure IN ({marks}) AND (f.value IS NOT NULL OR f.reason = ?)))"
         " ORDER BY s.block DESC",
-        (name, *identity, block, len(reads), *reads, known_blank),
+        (name, *identity, blocks[0], blocks[-1], len(reads), *reads, known_blank),
     )
     return ((time_ms, bool(is_on)) for time_ms, is_on in found)
 

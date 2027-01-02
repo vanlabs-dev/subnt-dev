@@ -59,6 +59,9 @@ export const utcDay = (time: string) => time.slice(0, 10)
 /** `2026-12-23T18:59:24Z` as `2026-12-23 18:59 UTC`. */
 export const utcMinute = (time: string) => `${time.slice(0, 16).replace('T', ' ')} UTC`
 
+/** `2026-12-23T18:59:24Z` as `18:59 UTC`. */
+export const utcHour = (time: string) => `${time.slice(11, 16)} UTC`
+
 /** The mark of each status. An ok figure has one only when it comes with a reason: it is an estimate. */
 export const GLYPHS: Record<string, string> = { ok: '≈', blank: '?', stale: '◷', mismatch: '≠', unreviewed: '!', break: '¦' }
 

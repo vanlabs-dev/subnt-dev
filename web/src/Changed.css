@@ -155,7 +155,7 @@
   z-index: 1;
 }
 
-.starred .signals {
+.starred .reasons {
   flex: 1;
   min-width: 0;
 }
@@ -248,7 +248,7 @@
   line-height: 32px;
 }
 
-.picked .signals p {
+.picked .reasons p {
   margin: 0;
   padding: 0;
 }

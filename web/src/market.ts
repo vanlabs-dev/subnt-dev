@@ -1,6 +1,6 @@
 // Where each subnet sits on the Market map.
 import { percent } from './format.ts'
-import type { Figure, FigureName, Subnet } from './pass.ts'
+import { nameOf, type Figure, type FigureName, type Subnet } from './pass.ts'
 
 export type UpAxis = 'price' | 'longsout' | 'flow'
 
@@ -60,11 +60,11 @@ function heldBy(subnet: Subnet, axis: UpAxis, { across, up }: Spot): Held[] {
 /** The subnets that have both changes. The others are left off the map, not placed on a guess. */
 export function place(subnets: Subnet[], axis: UpAxis): Placed[] {
   return subnets.flatMap((subnet) => {
-    const { netuid, name, figures } = subnet
+    const { netuid, figures } = subnet
     const across = figures?.[AXES[axis].across]?.value
     const up = figures?.[AXES[axis].up]?.value
     if (netuid === undefined || across == null || up == null) return []
-    return [{ netuid, name: name || `SN${netuid}`, across, up, pool: figures?.pool_tao?.value ?? 0, held: heldBy(subnet, axis, { across, up }), subnet }]
+    return [{ netuid, name: nameOf(subnet), across, up, pool: figures?.pool_tao?.value ?? 0, held: heldBy(subnet, axis, { across, up }), subnet }]
   })
 }
 

@@ -1,14 +1,14 @@
-.signals {
+.reasons {
   color: var(--mute);
   font-size: 12px;
   line-height: 16px;
 }
 
-.items .signals p {
+.items .reasons p {
   margin: 0;
   padding: 0;
 }
 
-.signals .turn {
+.reasons .turn {
   color: var(--ink);
 }

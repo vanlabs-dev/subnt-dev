@@ -3,7 +3,7 @@ import { Choice } from './Choice.tsx'
 import { FilterChoice } from './FilterChoice.tsx'
 import { Item } from './Item.tsx'
 import { Link } from './Link.tsx'
-import type { Subnet } from './pass.ts'
+import { keyOf, type Subnet } from './pass.ts'
 import { showStart } from './scroll.ts'
 import { inOrder, startsDown } from './sort.ts'
 import { viewUrl } from './url.ts'
@@ -68,7 +68,7 @@ export function PhoneAllSubnets({ subnets }: { subnets: Subnet[] }) {
       </div>
       <ul ref={list} className="items badges">
         {inOrder(filter.rows, { by: figure.name, down }).map((subnet) => (
-          <Item key={`${subnet.netuid}-${subnet.registered_at}`} subnet={subnet} axis={axis} column={figure} showFlags />
+          <Item key={keyOf(subnet)} subnet={subnet} axis={axis} column={figure} showFlags />
         ))}
       </ul>
       {filter.empty && <p className="message">{filter.empty}</p>}

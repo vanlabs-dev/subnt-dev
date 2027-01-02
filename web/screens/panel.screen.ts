@@ -111,6 +111,33 @@ test('every network figure is behind the Network button at every width', async (
   await expect(menu.getByText(/^Cross-checked with TaoStats/)).toBeInViewport()
 })
 
+test('a blank network figure says why, in the head and in the menu at every width', async ({ page }) => {
+  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
+  const reason = 'The chain did not answer this read, and no other endpoint had it.'
+  for (const name in pass.network) pass.network[name] = { value: null, status: 'blank', reason }
+  await open(page, '/', 'pass.json', pass)
+  for (const [width, height] of [[601, 900], [820, 1180], [1440, 900]]) {
+    await page.setViewportSize({ width, height })
+    const marks = page.getByRole('button', { name: `Blank: ${reason}` })
+    /** Each mark takes the focus, and its words are inside `frame`. */
+    const check = async (count: number, frame: { x: number; width: number }) => {
+      await expect(marks).toHaveCount(count)
+      for (const mark of await marks.all()) {
+        await mark.focus()
+        const note = mark.locator('.note')
+        await expect(note).toBeInViewport({ ratio: 1 })
+        const { x, width: wide } = (await note.boundingBox())!
+        expect(x).toBeGreaterThanOrEqual(frame.x)
+        expect(x + wide).toBeLessThanOrEqual(frame.x + frame.width)
+      }
+    }
+    await check(2, await box(page, '.network-head'))
+    await page.getByRole('button', { name: 'Network', exact: true }).click()
+    await check(14, { x: 0, width })
+    await page.keyboard.press('Escape')
+  }
+})
+
 test('the menus of the panel and the map', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
   await open(page, '/', 'pass.json')

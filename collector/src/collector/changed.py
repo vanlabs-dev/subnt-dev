@@ -13,7 +13,7 @@ from typing import Any
 
 from collector import changes, network_news, signals, store
 from collector.changes import Change
-from collector.model import BLOCKS_PER_DAY, DAY_MS, RAO, Identity, Pass, Subnet
+from collector.model import BLOCKS_PER_DAY, DAY_MS, HOUR_MS, RAO, Identity, Pass, Subnet
 from collector.signal_times import SignalTimes, Turn
 from collector.windows import REACH_MS
 
@@ -82,7 +82,9 @@ HOLD = (
 NETWORK = (
     "A signal that started, or a Red signal that ended, on"
     f" {network_news.EVENT_SUBNETS} subnets or more in one pass is one Network event, and lists"
-    " none of them. Another rule still can."
+    " none of them. Another rule still can. Shorts at the cap and Held up by longs make none."
+    f" A signal that changed between two live passes over {REACH_MS // HOUR_MS} hours apart"
+    " makes none, and lists no subnet."
 )
 ORDER = (
     "Subnets with an owner change or a new Red signal come first, then all others."
@@ -99,6 +101,8 @@ class Reason:
     detail: str | None = None
     # When it started, or when it ended for one that cleared.
     since_ms: int | None = None
+    # Whether it is a Red signal, which an owner change can be too.
+    red: bool = False
 
 
 @dataclass(frozen=True)
@@ -146,10 +150,9 @@ def read(db: sqlite3.Connection, taken: Pass, times: SignalTimes) -> list[Entry]
         ]
         listed_moves += [(subnet.identity, move.name, move.size > 0) for move in moves]
         by_its_owner = _owner(subnet, by_owner)
-        fired = _signals(subnet, times, events)
         # A sale can be an owner change and a new Red signal at once. It shows once.
-        said = {("red_signal", reason.label) for reason in by_its_owner}
-        fired = [reason for reason in fired if (reason.kind, reason.label) not in said]
+        said = ("owner_sold",) if any(reason.red for reason in by_its_owner) else ()
+        fired = _signals(subnet, times, events, (*signals.UNLISTED, *said))
         new = _registration(subnet, by_owner, registered)
         reasons = [*by_its_owner, *fired, *(move.reason for move in moves), *new]
         if reasons:
@@ -162,7 +165,7 @@ def read(db: sqlite3.Connection, taken: Pass, times: SignalTimes) -> list[Entry]
 
 def _owner(subnet: Subnet, by_owner: dict[Identity, list[Change]] | None) -> list[Reason]:
     found = (by_owner or {}).get(subnet.identity, [])
-    return [Reason("owner", change.label, change.detail) for change in found]
+    return [Reason("owner", change.label, change.detail, red=change.red) for change in found]
 
 
 def _registration(
@@ -202,19 +205,27 @@ def _lending(subnet: Subnet) -> list[Move]:
     return moves
 
 
-def _signals(subnet: Subnet, times: SignalTimes, events: Container[Turn]) -> list[Reason]:
+def _signals(
+    subnet: Subnet, times: SignalTimes, events: Container[Turn], left_out: Container[str]
+) -> list[Reason]:
     """The signals that are new, and the Red signals that cleared, but for those of an event."""
     new, cleared = (
         {
             name: time_ms
             for name, time_ms in found.get(subnet.identity, {}).items()
-            if name not in signals.UNLISTED and Turn(name, is_on, time_ms) not in events
+            if name not in left_out and Turn(name, is_on, time_ms) not in events
         }
         for is_on, found in ((True, times.new), (False, times.cleared))
     )
     kinds = {"red": "red_signal", "turning": "turning_point"}
     return [
-        Reason(kinds[signal.kind], signal.label, signal.detail, new[signal.name])
+        Reason(
+            kinds[signal.kind],
+            signal.label,
+            signal.detail,
+            new[signal.name],
+            red=signal.kind == "red",
+        )
         for signal in subnet.signals
         if signal.name in new
     ] + [

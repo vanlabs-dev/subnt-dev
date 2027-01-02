@@ -73,6 +73,12 @@ export type Subnet = {
   series?: { hourly?: Series; daily?: Series }
 }
 
+/** The name, or the netuid when there is none. */
+export const nameOf = ({ name, netuid }: Subnet) => name || `SN${netuid}`
+
+/** A netuid can go to another subnet. */
+export const keyOf = ({ netuid, registered_at }: Subnet) => `${netuid}-${registered_at}`
+
 /** An entry of the Change log. */
 export type Change = { label: string; detail: string | null; red: boolean }
 
@@ -80,13 +86,14 @@ export type Change = { label: string; detail: string | null; red: boolean }
 export type ParameterChange = { label: string; old: string; new: string; time: string }
 
 /** A Turning point or a Red signal that fired. `detail` holds the figures behind it, and a flag has none.
- * `since` is when it started: null when it was already on in the first live pass. */
+ * `since` is when it started: null when no live pass saw it off. */
 export type Signal = { name: string; label: string; rule: string; detail: string | null; since?: string | null }
 
 export type ReasonKind = 'owner' | 'red_signal' | 'price' | 'lending' | 'turning_point' | 'registration' | 'red_cleared'
 
-/** Why a subnet is in Changed, in words. `since` is when it started, or ended for `red_cleared`, where that is known. */
-export type Reason = { kind: ReasonKind; label: string; detail: string | null; since: string | null }
+/** Why a subnet is in Changed, in words. `since` is when it started, or ended for `red_cleared`, where that is known.
+ * `red` is true for a Red signal that is on, which an owner change can be too. */
+export type Reason = { kind: ReasonKind; label: string; detail: string | null; since: string | null; red?: boolean }
 
 /** An entry of Changed. One that is `below_floor` is not in the list, and shows only to a viewer who starred it. */
 export type ChangedSubnet = { netuid: number; group: number; reasons: Reason[]; multiple: number | null; below_floor: boolean }

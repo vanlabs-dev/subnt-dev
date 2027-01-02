@@ -87,6 +87,28 @@ test('a row has its logo, each reason in short, its 24h chart and its 24h move, 
   expect(location.pathname).toBe('/sn/92')
 })
 
+test('a row has the grey tag of its standing leverage', async () => {
+  await open()
+  const tags = (name: string) => [...row(name).querySelectorAll('.leverage-tag')].map((tag) => tag.textContent)
+  expect([tags('Noah'), tags('Desearch'), tags('Horde')]).toEqual([['Held down by shorts 6.3%'], ['Held up by longs 16.9%'], []])
+})
+
+test('with net lending blank for every subnet, the page claims no quiet day', async () => {
+  const blank = { value: null, status: 'blank', reason: 'A block of the last 24 hours was not read.' }
+  const subnets = passJson.subnets.map((subnet) => ({ ...subnet, figures: { ...subnet.figures, net_shorts_24h: blank, net_longs_24h: blank } }))
+  await open({ ...passJson, subnets, changed: [] })
+  expect(shown()).toBe('Changed –')
+  expect(main().getByText('Lending cannot be compared yet.')).toBeTruthy()
+  expect(main().queryByText(QUIET)).toBeNull()
+  expect(main().queryByRole('button', { name: 'Share' })).toBeNull()
+})
+
+test('a blank Network figure has the mark that says why', async () => {
+  const reason = 'The price service gave no answer.'
+  await open({ ...passJson, network: { ...passJson.network, tao_usd: { value: null, status: 'blank', reason } } })
+  expect(head().getByRole('button', { name: `Blank: ${reason}`, hidden: true })).toBeTruthy()
+})
+
 test('Network news is on Changed only, and the starred line opens All subnets with the Watchlist', async () => {
   await open()
   expect(main().queryByText(/starred/)).toBeNull()
@@ -212,7 +234,7 @@ test.each([['rows', passJson], ['nothing listed', { ...passJson, changed: [] }]]
   expect(main().getByRole('link', { name: 'All subnets' }).getAttribute('href')).toBe('/?view=all')
 })
 
-test.each(['/?list=Watchlist', '/?view=lists', '/?view=lists&list=Changes'])('%s opens the front page', async (path) => {
+test.each(['/?list=Watchlist', '/?view=lists', '/?view=lists&list=Changes', '/?view=lists&find=chut'])('%s opens the front page', async (path) => {
   await open(passJson, path)
   expect(shown()).toBe('Changed 15')
   expect(names()).toEqual(FIRST)
