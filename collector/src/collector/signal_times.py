@@ -5,8 +5,10 @@ guessed: a signal is new or cleared only when the passes prove it, so an old one
 """
 
 import sqlite3
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from collector import signals, store
 from collector.model import DAY_MS, Identity, Pass
@@ -17,6 +19,14 @@ from collector.windows import REACH_MS
 # The end of these is not good news. Owner sold ends after its days. Gate fell below 0.9 ends when
 # its comparison moves on, or by a rise before that, when it was not on for 24 hours yet.
 NEVER_CLEARS = ("owner_sold", "gate_fell")
+
+
+class Turn(NamedTuple):
+    """A signal that one live pass set, or cleared."""
+
+    name: str
+    is_on: bool
+    time_ms: int
 
 
 @dataclass(frozen=True)
@@ -32,73 +42,84 @@ class SignalTimes:
     new: dict[Identity, dict[str, int]] = field(default_factory=dict)
     # The Red signals that ended in the last 24 hours, and were on for the 24 hours before.
     cleared: dict[Identity, dict[str, int]] = field(default_factory=dict)
+    # How many subnets had a signal new or cleared in each pass of the last 24 hours. One that
+    # turned back since still counts, as does a subnet that is gone, so the number never changes.
+    turns: Counter[Turn] = field(default_factory=Counter)
 
 
 @dataclass(frozen=True)
-class _Run:
-    """The passes up to now in which a signal stayed on, or stayed off."""
+class _Change:
+    """A change of a signal that 24 hours in the other state came before."""
 
+    time_ms: int
     is_on: bool
-    start_ms: int
-    # Whether it surely began in the last 24 hours, after 24 hours of the other state.
-    is_news: bool
+    # The last pass that saw the other state. The change can have come right after it.
+    before_ms: int
 
 
 def read(db: sqlite3.Connection, taken: Pass) -> SignalTimes:
     """The signal times at a live pass that is stored with its signals."""
-    compared = store.live_block_near(db, taken.time_ms - DAY_MS, REACH_MS)
-    times = SignalTimes(None if compared is None else store.time_of(db, compared))
+    day_ago_ms = taken.time_ms - DAY_MS
+    compared = store.live_block_near(db, day_ago_ms, REACH_MS)
+    on = {subnet.identity: {signal.name for signal in subnet.signals} for subnet in taken.subnets}
+    times = SignalTimes(
+        None if compared is None else store.time_of(db, compared),
+        {identity: {} for identity in on},
+    )
     first_ms = store.first_live_time(db)
-    recent = store.signals_since(db, taken.block, taken.time_ms - DAY_MS)
-    for subnet in taken.subnets:
-        identity = subnet.identity
-        on = {signal.name for signal in subnet.signals}
-        since = times.since[identity] = {}
-        for name in on:
-            run = _last_run(db, taken, identity, name)
-            since[name] = None if run.start_ms == first_ms else run.start_ms
-            if run.is_news and not (name == "owner_sold" and _is_old_sale(db, taken, identity)):
-                times.new.setdefault(identity, {})[name] = run.start_ms
-        for name in recent.get(identity, set()) - on:
-            if RULES[name].kind == "red" and name not in NEVER_CLEARS:
-                run = _last_run(db, taken, identity, name)
-                # On when its figure is blank now, so that its end is not known.
-                if run.is_news and not run.is_on:
-                    times.cleared.setdefault(identity, {})[name] = run.start_ms
+    # A day more, for a signal that cleared and was last seen on well before.
+    recent = store.signals_since(db, taken.block, day_ago_ms - DAY_MS)
+    sales = _sale_times(db, taken)
+    for identity, names in recent.items():
+        # The collector can have had other rules until lately.
+        for name in names & RULES.keys():
+            states = store.signal_states(db, taken.block, identity, name, RULES[name].reads, IMMUNE)
+            start_ms, changes = _read_changes(states, day_ago_ms)
+            # Off when its figure is blank now, so that its end is not known.
+            is_on = name in on.get(identity, ())
+            if is_on:
+                times.since[identity][name] = None if start_ms == first_ms else start_ms
+            # A sale whose events were read late shows late, and is as old as the sale.
+            sold = sales.get(identity, []) if name == "owner_sold" else []
+            for change in changes:
+                if not change.is_on and (RULES[name].kind != "red" or name in NEVER_CLEARS):
+                    continue
+                from_ms = min([change.before_ms, *sold])
+                if from_ms < change.time_ms - DAY_MS:
+                    continue
+                times.turns[Turn(name, change.is_on, change.time_ms)] += 1
+                is_last = change.time_ms == start_ms and change.is_on == is_on
+                if identity in on and is_last and from_ms >= day_ago_ms:
+                    found = times.new if is_on else times.cleared
+                    found.setdefault(identity, {})[name] = start_ms
     return times
 
 
-def _last_run(db: sqlite3.Connection, taken: Pass, identity: Identity, name: str) -> _Run:
-    reads = RULES[name].reads
-    return _read_run(
-        store.signal_states(db, taken.block, identity, name, reads, IMMUNE), taken.time_ms
-    )
-
-
-def _read_run(states: Iterable[tuple[int, bool]], now_ms: int) -> _Run:
-    """The last run of a signal, from its state in each live pass, newest first."""
+def _read_changes(states: Iterable[tuple[int, bool]], since_ms: int) -> tuple[int, list[_Change]]:
+    """When the last state of a signal began, and its changes since a time, from its state in each
+    live pass, newest first. It reads no more of them than it needs."""
     states = iter(states)
-    start_ms, is_on = next(states)
-    before_ms = None
+    newer_ms, is_on = next(states)
+    start_ms = None
+    change = None  # The last one met, while the 24 hours before it are not all seen.
+    found = []
     for time_ms, was_on in states:
         if was_on != is_on:
-            before_ms = time_ms
+            start_ms = start_ms or newer_ms
+            change = _Change(newer_ms, is_on, time_ms) if newer_ms >= since_ms else None
+        elif change and newer_ms - time_ms > REACH_MS:
+            change = None
+        elif change and change.before_ms - time_ms >= DAY_MS:
+            found.append(change)
+            change = None
+        if start_ms and not change and time_ms < since_ms:
             break
-        start_ms = time_ms
-    # The change came after the last pass that saw the other state, maybe right after it.
-    if before_ms is None or before_ms < now_ms - DAY_MS:
-        return _Run(is_on, start_ms, False)
-    seen_ms = before_ms
-    for time_ms, was_on in states:
-        if was_on == is_on or seen_ms - time_ms > REACH_MS:
-            break
-        seen_ms = time_ms
-        if before_ms - seen_ms >= DAY_MS:
-            return _Run(is_on, start_ms, True)
-    return _Run(is_on, start_ms, False)
+        newer_ms, is_on = time_ms, was_on
+    return start_ms or newer_ms, found
 
 
-def _is_old_sale(db: sqlite3.Connection, taken: Pass, identity: Identity) -> bool:
-    """Whether the sale is over 24 hours old. One shows late when its events were read late."""
-    sold = [one for one in signals.held_outflows(db, taken)[identity] if is_owner_sold(one)]
-    return any(store.time_of(db, one.last_block) < taken.time_ms - DAY_MS for one in sold)
+def _sale_times(db: sqlite3.Connection, taken: Pass) -> dict[Identity, list[int]]:
+    return {
+        identity: [store.time_of(db, one.last_block) for one in recent if is_owner_sold(one)]
+        for identity, recent in signals.held_outflows(db, taken).items()
+    }

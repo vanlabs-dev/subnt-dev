@@ -32,6 +32,9 @@ OWNER_SOLD_SHARE = 5
 OWNER_SOLD_DAYS = 7
 GATE_FLOOR = 0.9
 
+# These never put a subnet in Changed, and make no Network event.
+UNLISTED = ("flow_turning", "shorts_at_cap", "held_by_longs")
+
 # The figures that a rule compares with the pass of about 24 hours ago.
 DAY_AGO = ("flow_rank", "gate_multiplier")
 LONGS_OUT = ("change_30d_longs_out", "change_7d_longs_out")

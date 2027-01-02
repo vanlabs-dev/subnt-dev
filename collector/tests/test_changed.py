@@ -520,6 +520,8 @@ def test_the_rules_are_published_with_their_thresholds(made_up):
         " ago too. A new subnet is never left out.",
         "hold": "A price or lending change stays listed until it falls below half of the size"
         " its rule asks for, or turns direction.",
+        "network": "A signal that started or ended on 5 subnets or more in one pass is one"
+        " Network event, and lists none of them. Another rule still can.",
         "order": "Subnets with an owner change or a new Red signal come first, then all others. In"
         " both groups the largest move comes first, up or down, measured in Usual moves. A Usual"
         " move under 1% counts as 1%. A subnet with no Usual move comes last in its group.",

@@ -300,6 +300,14 @@ def newest_live_block(db: sqlite3.Connection) -> int | None:
     return db.execute("SELECT max(block) FROM pass WHERE origin = 'live'").fetchone()[0]
 
 
+def live_time_before(db: sqlite3.Connection, time_ms: int) -> int | None:
+    """The time of the last live pass before a time."""
+    found = db.execute(
+        "SELECT max(time_ms) FROM pass WHERE origin = 'live' AND time_ms < ?", (time_ms,)
+    )
+    return found.fetchone()[0]
+
+
 def unread_blocks(db: sqlite3.Connection) -> list[range]:
     """The runs of blocks, from the first live pass to the newest, whose events were not read."""
     first, last = db.execute(
@@ -513,6 +521,16 @@ def network_changes(
         " AND value IS NOT NULL AND time_ms >= ?)"
         " WHERE old <> value ORDER BY time_ms DESC, figure",
         (*figures, since_ms),
+    ).fetchall()
+
+
+def upgrades(db: sqlite3.Connection, since_ms: int) -> list[tuple[int, int]]:
+    """The time and the spec of each pass since a time that saw a new spec, newest first."""
+    return db.execute(
+        "SELECT time_ms, spec FROM ("
+        " SELECT time_ms, spec, lag(spec) OVER (ORDER BY block) AS old FROM pass)"
+        " WHERE old <> spec AND time_ms >= ? ORDER BY time_ms DESC",
+        (since_ms,),
     ).fetchall()
 
 

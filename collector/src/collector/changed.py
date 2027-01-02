@@ -1,19 +1,20 @@
 """Changed: the subnets with a change in the last 24 hours that a published rule counts.
 
-The rules are those of the first look, https://github.com/vanlabs-dev/subnt-dev/issues/135. Every
-threshold is here, but for those of the owner rules, which changes.py holds with the Change log.
-The published words are made from them.
+The rules are those of the first look, https://github.com/vanlabs-dev/subnt-dev/issues/135. The
+thresholds are here, but for those of the owner rules in changes.py and of a Network event in
+network_news.py. The published words are made from them.
 """
 
 import math
 import sqlite3
+from collections.abc import Container
 from dataclasses import dataclass
 from typing import Any
 
-from collector import changes, signals, store
+from collector import changes, network_news, signals, store
 from collector.changes import Change
 from collector.model import BLOCKS_PER_DAY, DAY_MS, RAO, Identity, Pass, Subnet
-from collector.signal_times import SignalTimes
+from collector.signal_times import SignalTimes, Turn
 from collector.windows import REACH_MS
 
 PRICE_MOVE = 5
@@ -23,9 +24,6 @@ PRICE_FROM_DAYS = 14
 
 # In percent of the Pool, for each side on its own.
 LENDING_MOVE = 5
-
-# These signals never list a subnet.
-UNLISTED = ("flow_turning", "shorts_at_cap", "held_by_longs")
 
 FLOOR_TAO = 1000
 # A Usual move under this counts as this in the multiple, in percent.
@@ -81,6 +79,10 @@ HOLD = (
     "A price or lending change stays listed until it falls below half of the size its rule"
     " asks for, or turns direction."
 )
+NETWORK = (
+    f"A signal that started or ended on {network_news.EVENT_SUBNETS} subnets or more in one pass"
+    " is one Network event, and lists none of them. Another rule still can."
+)
 ORDER = (
     "Subnets with an owner change or a new Red signal come first, then all others."
     " In both groups the largest move comes first, up or down, measured in Usual moves."
@@ -132,6 +134,7 @@ def read(db: sqlite3.Connection, taken: Pass, times: SignalTimes) -> list[Entry]
     live = store.live_block_near(db, taken.time_ms - DAY_MS, REACH_MS)
     by_owner = None if live is None else changes.owner_changes(db, taken, live)
     registered = store.registration_times(db)
+    events = network_news.event_turns(times)
     listed_moves: list[tuple[Identity, str, bool]] = []
     entries = []
     for subnet in taken.subnets:
@@ -141,15 +144,12 @@ def read(db: sqlite3.Connection, taken: Pass, times: SignalTimes) -> list[Entry]
             if _is_listed(move, held.get((subnet.identity, move.name)))
         ]
         listed_moves += [(subnet.identity, move.name, move.size > 0) for move in moves]
-        new = _registration(subnet, by_owner, registered)
         by_its_owner = _owner(subnet, by_owner)
+        fired = _signals(subnet, times, events)
         # A sale can be an owner change and a new Red signal at once. It shows once.
-        said = {reason.label for reason in by_its_owner}
-        fired = [
-            reason
-            for reason in _signals(subnet, times)
-            if reason.kind != "red_signal" or reason.label not in said
-        ]
+        said = {("red_signal", reason.label) for reason in by_its_owner}
+        fired = [reason for reason in fired if (reason.kind, reason.label) not in said]
+        new = _registration(subnet, by_owner, registered)
         reasons = [*by_its_owner, *fired, *(move.reason for move in moves), *new]
         if reasons:
             reasons.sort(key=lambda reason: [*RULES].index(reason.kind))
@@ -201,18 +201,25 @@ def _lending(subnet: Subnet) -> list[Move]:
     return moves
 
 
-def _signals(subnet: Subnet, times: SignalTimes) -> list[Reason]:
-    """The signals that are new, and the Red signals that cleared."""
-    new, cleared = (found.get(subnet.identity, {}) for found in (times.new, times.cleared))
+def _signals(subnet: Subnet, times: SignalTimes, events: Container[Turn]) -> list[Reason]:
+    """The signals that are new, and the Red signals that cleared, but for those of an event."""
+    new, cleared = (
+        {
+            name: time_ms
+            for name, time_ms in found.get(subnet.identity, {}).items()
+            if name not in signals.UNLISTED and Turn(name, is_on, time_ms) not in events
+        }
+        for is_on, found in ((True, times.new), (False, times.cleared))
+    )
     kinds = {"red": "red_signal", "turning": "turning_point"}
     return [
         Reason(kinds[signal.kind], signal.label, signal.detail, new[signal.name])
         for signal in subnet.signals
-        if signal.name in new and signal.name not in UNLISTED
+        if signal.name in new
     ] + [
         Reason("red_cleared", f"{rule.label} cleared", since_ms=cleared[name])
         for name, rule in signals.RULES.items()
-        if name in cleared and name not in UNLISTED
+        if name in cleared
     ]
 
 

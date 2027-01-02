@@ -109,7 +109,7 @@ PARAMETERS: dict[str, tuple[str, Callable[[Any], str]]] = {
 
 def read(db: sqlite3.Connection, taken: Pass) -> ChangeList:
     """The Change log of a live pass that is stored."""
-    parameters = _parameter_changes(db, taken)
+    parameters = parameter_changes(db, taken)
     last = parameters[0] if parameters else None
     start = store.block_near(db, taken.time_ms - DAY_MS, REACH_MS)
     if start is None:
@@ -271,7 +271,7 @@ def _renamed(subnet: Subnet, before: _Before) -> list[Change]:
     return [Change(REST, "Renamed", f"{old} to {subnet.name}")]
 
 
-def _parameter_changes(db: sqlite3.Connection, taken: Pass) -> list[ParameterChange]:
+def parameter_changes(db: sqlite3.Connection, taken: Pass) -> list[ParameterChange]:
     """The Parameter changes of the last 90 days, newest first."""
     found = store.network_changes(db, tuple(PARAMETERS), taken.time_ms - PARAMETER_DAYS * DAY_MS)
     return [
