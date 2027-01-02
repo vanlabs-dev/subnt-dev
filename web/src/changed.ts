@@ -17,18 +17,39 @@ export const KINDS: Record<ReasonKind, string> = {
 
 export type Row = { subnet: Subnet; reasons: Reason[] }
 
-/** The main list. `count` is – when nothing is listed and that proves nothing. `note` is what the page must say about it. */
-export function changedIn({ changed, compared_with, subnets = [] }: Pass): { rows: Row[]; count: string; note?: string } {
-  if (!changed) return { rows: [], count: '–', note: 'This pass cannot be compared with the one from 24 hours ago.' }
-  const rows = changed.flatMap(({ netuid, reasons, below_floor }) => {
-    const subnet = below_floor ? undefined : subnets.find((one) => one.netuid === netuid)
-    return subnet ? [{ subnet, reasons }] : []
+/** The listed subnets that `has` keeps, in the order of the pass. */
+const rowsOf = ({ changed = [], subnets = [] }: Pass, has: (subnet: Subnet, below_floor: boolean) => boolean): Row[] =>
+  changed.flatMap(({ netuid, reasons, below_floor }) => {
+    const subnet = subnets.find((one) => one.netuid === netuid)
+    return subnet && has(subnet, below_floor) ? [{ subnet, reasons }] : []
   })
-  if (!compared_with) {
+
+/** The main list. `count` is – when nothing is listed and that proves nothing. `note` is what the page must say about it. */
+export function changedIn(pass: Pass): { rows: Row[]; count: string; note?: string } {
+  if (!pass.changed) return { rows: [], count: '–', note: 'This pass cannot be compared with the one from 24 hours ago.' }
+  const rows = rowsOf(pass, (_, below_floor) => !below_floor)
+  if (!pass.compared_with) {
     const note = 'Red signals, Turning points and owner changes cannot be compared yet.'
     return { rows, count: rows.length ? String(rows.length) : '–', note }
   }
   return { rows, count: String(rows.length), note: rows.length ? undefined : 'No subnet met the rules in the last 24 hours.' }
+}
+
+/** The starred subnets that changed, also those below the Pool floor, and the line over them. `starred` is every starred
+ * subnet of the pass. With none, there is no group. */
+export function starredIn(pass: Pass, starred: Subnet[]): { rows: Row[]; line: string } | undefined {
+  if (!starred.length) return undefined
+  const rows = rowsOf(pass, (subnet) => starred.includes(subnet))
+  return { rows, line: starredLine(pass, rows.length, starred.length) }
+}
+
+/** It never says that a subnet did not change when the pass cannot prove it. */
+function starredLine({ changed, compared_with }: Pass, count: number, of: number): string {
+  const yours = of === 1 ? 'Your starred subnet' : `Your ${of} starred subnets`
+  if (!changed) return `${yours} cannot be compared`
+  if (!compared_with && !count) return `${yours} cannot be compared yet`
+  if (of === 1) return `${yours} ${count ? 'changed' : 'did not change'}`
+  return `${count ? `${compared_with || count === of ? '' : 'At least '}${count}` : 'None'} of your ${of} starred subnets changed`
 }
 
 const HOUR_MS = 60 * 60_000

@@ -75,6 +75,9 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **The picked subnet leads the panel, above the rows: its name, star, 24-hour move, every reason, and one chart of every changed subnet on one scale.** The picked line is in front in the up or down colour, and the others are grey. Hours with no reading leave a break. It stays in view while the list scrolls, except in a low window. The first row is picked on load, a click on a row picks it, and its name opens the subnet.
   Why: the owner likes that "all the lines are showing". *Inferred*: a pick far down the list must show its result.
   <!-- issue #147, from round 4 of issue #129. -->
+- **Network news is one line under search, and the viewer's starred subnets come next, above the heading of Changed.** The news line shows the newest entry and opens all of them. Each starred subnet that changed has one short row, and after three of them the group scrolls. With none, one line says so.
+  Why (*inferred*): both must be seen first, and neither may push the changed subnets out of view.
+  <!-- issue #148. -->
 - **Search sits at the top of the panel, always visible. Matches replace the panel's list as the viewer types, and clearing the text brings the changed subnets back.**
   Why (*inferred*): at the bottom it moved when "N more" opened, and could fall below the fold.
   <!-- 2027-01-01: the owner accepted it, issue #126. -->

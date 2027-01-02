@@ -65,6 +65,26 @@ test('a picked subnet leads the panel, also far down the list', async ({ page },
   await expect(picked.getByText('07:00 UTC')).toBeVisible()
 })
 
+test('Network news opens in full, and a long starred group leaves room for Changed', async ({ page }, { project }) => {
+  test.skip(project.name === '390', 'the phone layout has its own tests')
+  // All of them changed, and 131 and 137 are below the Pool floor.
+  await page.addInitScript(() => {
+    localStorage.setItem('watchlist', JSON.stringify([12, 131, 137, 92, 22].map((netuid) => ({ netuid }))))
+  })
+  await open(page, '/', 'pass.json')
+  const head = page.locator('.rail-head')
+  await expect(head).toHaveScreenshot('starred.png')
+  const unstar = head.getByRole('button', { name: 'Watch REAX' })
+  await unstar.scrollIntoViewIfNeeded()
+  await unstar.click()
+  await expect(head.getByText('4 of your 4 starred subnets changed')).toBeVisible()
+  await page.mouse.move(0, 0)
+  await page.getByRole('button', { name: 'Upgrade to spec 602' }).click()
+  const news = page.getByRole('group', { name: 'All Network news' })
+  await expect(news.getByText('In the same pass as: Upgrade to spec 602')).toHaveCount(2)
+  await expect(news).toHaveScreenshot('news.png')
+})
+
 test('a search takes the place of Changed', async ({ page }, { project }) => {
   test.skip(project.name === '390', 'the phone layout has its own tests')
   await open(page, '/', 'pass.json')
