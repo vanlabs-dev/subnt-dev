@@ -6,15 +6,95 @@ import { open } from './open.ts'
 const post = (page: Page) => page.getByRole('dialog', { name: 'Post view' })
 const share = (page: Page) => page.getByRole('button', { name: 'Share' }).click()
 
-test('post view of the map', async ({ page, isMobile }) => {
+const size = (page: Page) => post(page).locator('.frame').evaluate((frame) => [frame.clientWidth, frame.clientHeight])
+const showAll = (page: Page) => post(page).getByText(/^All \d+ together$/).click()
+
+test('post view of a quadrant', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only a phone shares a quadrant.')
   // The viewer's own Watchlist is not in it.
   await page.addInitScript(() => localStorage.setItem('watchlist', '[{"netuid":64}]'))
-  await open(page, isMobile ? '/?quadrant=Weak' : '/', 'pass.json')
+  await open(page, '/?quadrant=Weak', 'pass.json')
   await share(page)
   await expect(post(page).getByText('subnt.dev')).toBeInViewport({ ratio: 1 })
   await expect(post(page).locator('.watched')).toHaveCount(0)
   // As MAP in open.ts. Here more rings cross two tiles: up to 75 pixels in 75 runs.
   await expect(page).toHaveScreenshot('post-map.png', { maxDiffPixels: 100 })
+})
+
+test('post views of the panel', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no panel.')
+  await open(page, '/', 'pass.json')
+  // It has three reasons, and one of them has a start.
+  await page.getByRole('button', { name: /more$/ }).last().click()
+  await page.getByRole('button', { name: 'Show REAX' }).click()
+  await share(page)
+  expect(await size(page)).toEqual([1200, 675])
+  await expect(page).toHaveScreenshot('post-one.png')
+  await showAll(page)
+  expect(await size(page)).toEqual([1200, 675])
+  await expect(page).toHaveScreenshot('post-all.png')
+})
+
+test('a wide post is 1200 x 675 on the screen, or as large as the window lets it', async ({ page }, { project }) => {
+  test.skip(project.name !== '1440', 'Runs once.')
+  await open(page, '/', 'pass.json')
+  await share(page)
+  for (const [width, height] of [[1440, 900], [2560, 1440], [1280, 720], [700, 900]]) {
+    await page.setViewportSize({ width, height })
+    const box = (await post(page).locator('.frame').boundingBox())!
+    expect(box.width / box.height).toBeCloseTo(1200 / 675, 1)
+    if (width >= 1440) expect([box.width, box.height]).toEqual([1200, 675])
+    await expect(post(page).locator('.frame')).toBeInViewport({ ratio: 1 })
+    await expect(post(page).locator('.hint')).toBeInViewport({ ratio: 1 })
+  }
+})
+
+/** A pass whose Changed has 30 subnets, some with long names, and most with about the same move. */
+function busyDay() {
+  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
+  const names = ['True Performance Network', 'CapabilityForge Next Generation', 'Decentralised Weather Forecasting 24/7']
+  const subnets = pass.subnets.slice(5, 35)
+  subnets.forEach((subnet: { name: string }, i: number) => (subnet.name = names[i] ?? subnet.name))
+  pass.changed = subnets.map(({ netuid }: { netuid: number }) => ({
+    netuid, group: 2, reasons: [{ kind: 'price', label: 'Price up', detail: null, since: null }], multiple: 1, below_floor: false,
+  }))
+  return pass
+}
+
+test('a busy day keeps every name in its post', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no panel.')
+  await open(page, '/', 'pass.json', busyDay())
+  await share(page)
+  await showAll(page)
+  const plot = await post(page).locator('.day-plot').evaluate((one) => one.getBoundingClientRect().toJSON())
+  const names = await post(page).locator('.end-name').evaluateAll((all) =>
+    all.map((one) => ({ ...one.getBoundingClientRect().toJSON(), isCut: one.querySelector('strong')!.scrollWidth > one.querySelector('strong')!.clientWidth, font: parseFloat(getComputedStyle(one).fontSize) })),
+  )
+  expect(names).toHaveLength(30)
+  names.forEach((name, i) => {
+    expect(name.isCut).toBe(false)
+    expect(name.font).toBeGreaterThanOrEqual(12)
+    expect(name.top).toBeGreaterThanOrEqual(i ? names[i - 1].bottom - 0.1 : plot.top - 0.1)
+    expect(name.bottom).toBeLessThanOrEqual(plot.bottom + 0.1)
+  })
+  await expect(page).toHaveScreenshot('post-busy.png')
+})
+
+test('many reasons with long words stay in the frame', async ({ page }, { project }) => {
+  test.skip(project.name !== '1440', 'Runs once.')
+  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
+  const { reasons } = pass.changed.find(({ netuid }: { netuid: number }) => netuid === 92)
+  for (let hour = 0; hour < 8; hour++) {
+    reasons.push({ kind: 'owner', label: 'Owner share rose', detail: '18.0% to 42.5%, and the new owner is not known yet', since: `2026-12-23T${10 + hour}:00:00Z` })
+  }
+  await open(page, '/', 'pass.json', pass)
+  await page.getByRole('button', { name: /more$/ }).last().click()
+  await page.getByRole('button', { name: 'Show REAX' }).click()
+  await share(page)
+  const [frame, chart, foot] = await Promise.all(['.frame', '.day-plot', '.foot'].map(async (part) => (await post(page).locator(part).boundingBox())!))
+  expect(chart.height).toBeGreaterThan(120)
+  expect(foot.y + foot.height).toBeLessThanOrEqual(frame.y + frame.height)
+  for (const note of await post(page).locator('.notes li').all()) expect((await note.boundingBox())!.y + (await note.boundingBox())!.height).toBeLessThanOrEqual(foot.y)
 })
 
 test('post view of each quadrant', async ({ page, isMobile }) => {

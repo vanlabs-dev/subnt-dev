@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { NetworkNews, Rules } from './Changed.tsx'
 import { changedIn, dayLine, FIRST_ROWS, keyOf, starredIn } from './changed.ts'
 import { FigureValue } from './FigureValue.tsx'
 import { signed } from './format.ts'
 import { Link } from './Link.tsx'
-import { logoUrl, type Pass, type Subnet } from './pass.ts'
+import { Logo } from './Logo.tsx'
+import type { Pass, Subnet } from './pass.ts'
 import { Reasons } from './Reasons.tsx'
 import { DaySpark } from './Spark.tsx'
 import { viewUrl } from './url.ts'
@@ -64,11 +65,3 @@ export const DayRow = ({ pass, subnet, children }: { pass: Pass; subnet: Subnet;
     <FigureValue figure={subnet.figures?.change_24h} format={signed} />
   </li>
 )
-
-/** The logo, or the netuid when there is none or its file does not load. */
-function Logo({ subnet }: { subnet: Subnet }) {
-  const [failed, setFailed] = useState(false)
-  const url = logoUrl(subnet)
-  if (!url || failed) return <span className="logo">{subnet.netuid}</span>
-  return <img className="logo" src={url} alt="" onError={() => setFailed(true)} />
-}

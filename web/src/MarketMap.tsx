@@ -4,9 +4,9 @@ import { Breadth } from './Breadth.tsx'
 import { useDelayed, type SetLater } from './delay.ts'
 import { redSignals } from './flags.ts'
 import { direction, signed } from './format.ts'
-import { centredOn, CONTROLS, HOME, layout, MARGIN, panned, viewOf, zoomed, type Mark, type Framed, type Size, type View } from './mapLayout.ts'
+import { centredOn, CONTROLS, HOME, layout, MARGIN, panned, viewOf, zoomed, type Mark, type Size, type View } from './mapLayout.ts'
 import { spotOn, useDrag, useFlight } from './mapMotion.ts'
-import { AXES, heldText, quadrantOf, type Placed, type UpAxis } from './market.ts'
+import { AXES, heldText, quadrantOf, type Placed, type Quadrant, type UpAxis } from './market.ts'
 import { logoUrl, type Subnet } from './pass.ts'
 import { Star } from './Star.tsx'
 import { follow } from './url.ts'
@@ -28,15 +28,15 @@ type Props = {
   pointed?: number
   /** Every subnet of the pass, for the breadth card. A post has no card. */
   subnets?: Subnet[]
-  /** For a post: what to frame. No buttons, and nothing of the viewer's own Watchlist. */
-  post?: Framed
+  /** For a post: the quadrant to frame. No buttons, and nothing of the viewer's own Watchlist. */
+  post?: Quadrant
 }
 
 /** The Market map: every subnet by its 30d change across and the chosen change up. It flies to the `pointed` one. */
 export function MarketMap({ placed, changed, axis, pointed, subnets, post }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState<Size>()
-  const [view, setView] = useState<View>(() => viewOf(post ?? 'all'))
+  const [view, setView] = useState<View>(() => (post ? viewOf(post) : HOME))
   const [hovered, setHovered] = useDelayed<number>()
   const watchlist = useWatchlist()
   const isWatched = post ? never : watchlist.isWatched

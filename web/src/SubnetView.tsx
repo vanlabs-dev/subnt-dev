@@ -6,11 +6,11 @@ import { flagsShown, redSignals } from './flags.ts'
 import { direction, price, show, signed, utcDay, utcMinute, whole } from './format.ts'
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
-import type { Figure, Pass, Series, Subnet } from './pass.ts'
+import type { Pass, Series, Subnet } from './pass.ts'
 import { PassTime } from './PassTime.tsx'
 import { nearest, type Point } from './points.ts'
 import { Reasons } from './Reasons.tsx'
-import { Share } from './Share.tsx'
+import { Doubt, PostHead, Share } from './Share.tsx'
 import { Star } from './Star.tsx'
 import './SubnetView.css'
 import { backUrl, goBack } from './url.ts'
@@ -45,8 +45,8 @@ export function SubnetView({ pass, netuid, opened, now, phone = false }: Props) 
         </a>
         {isCompact && subnet && (
           <p className="compact" aria-hidden="true">
-            <b>{subnet.name || `SN${netuid}`}</b> {show(alpha_price, price)} {doubt(alpha_price)}{' '}
-            <span className={direction(change_7d?.value)}>{show(change_7d, signed)}</span> {doubt(change_7d)}
+            <b>{subnet.name || `SN${netuid}`}</b> {show(alpha_price, price)} <Doubt figure={alpha_price} />{' '}
+            <span className={direction(change_7d?.value)}>{show(change_7d, signed)}</span> <Doubt figure={change_7d} />
           </p>
         )}
         {phone && subnet && <Star subnet={subnet} />}
@@ -62,9 +62,6 @@ export function SubnetView({ pass, netuid, opened, now, phone = false }: Props) 
     </main>
   )
 }
-
-/** The status of a figure that is not ok, where there is no room for its mark. */
-const doubt = (figure?: Figure) => figure?.status && figure.status !== 'ok' && <small>{figure.status}</small>
 
 /** When a signal started. Live passes, and so signals, go back to 24 December 2026. */
 const onSince = (since: string | null) => (since ? `since ${utcMinute(since)}` : 'since before 24 December')
@@ -139,7 +136,7 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
             {value}{' '}
             <span>
               <b className={direction(change(value))}>{signed(change(value) ?? undefined) || '–'}</b>{' '}
-              {doubt(value === '7d' ? figures.change_7d : figures.alpha_price)}
+              <Doubt figure={value === '7d' ? figures.change_7d : figures.alpha_price} />
             </span>
           </>
         ) : (
@@ -156,27 +153,30 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
           <span className="netuid">SN{netuid}</span> {name}
         </h2>
         {!phone && <Star subnet={subnet} />}
-        <Share
-          time={pass.pass?.time}
-          title={
-            <>
-              <span className="netuid">SN{netuid}</span> {name}
-            </>
-          }
-        >
-          <p className="price">
-            <span className="value">
-              {show(figures.alpha_price, price)}
-            </span>{' '}
-            TAO per alpha {doubt(figures.alpha_price)}
-          </p>
-          <LineChart label={`Alpha price, ${period}`} points={prices} height={Math.min(220, Math.max(80, innerHeight - 280))} format={price} {...span} at={undefined} onPoint={() => {}} />
+        <Share time={pass.pass?.time} isWide={!phone}>
+          <PostHead
+            subnet={subnet}
+            name={name || `SN${netuid}`}
+            under={
+              <>
+                SN{netuid} · {show(figures.alpha_price, price)} TAO per alpha <Doubt figure={figures.alpha_price} />
+              </>
+            }
+            change={change(period)}
+            caption={
+              <>
+                alpha price over {days} days {period === '7d' && <Doubt figure={figures.change_7d} />}
+              </>
+            }
+          />
+          <LineChart label={`Alpha price, ${period}`} points={prices} height={phone ? Math.min(300, Math.max(120, innerHeight - 420)) : 380} format={price} {...span} at={undefined} onPoint={() => {}} />
           <dl>
-            {(['change_7d', 'change_30d'] as const).map((of) => (
+            {/* The head has the picked period. */}
+            {([['7d', 'change_7d'], ['30d', 'change_30d']] as const).filter(([of]) => of !== period).map(([of, figure]) => (
               <div key={of}>
-                <dt>{of === 'change_7d' ? '7d' : '30d'}</dt>
-                <dd className={direction(figures[of]?.value)}>
-                  {show(figures[of], signed)} {doubt(figures[of])}
+                <dt>{of}</dt>
+                <dd className={direction(figures[figure]?.value)}>
+                  {show(figures[figure], signed)} <Doubt figure={figures[figure]} />
                 </dd>
               </div>
             ))}
@@ -185,9 +185,6 @@ function Details({ subnet, pass, lead, phone, now }: DetailsProps) {
               <dd>{placed ? quadrantOf(placed) : 'Not placed'}</dd>
             </div>
           </dl>
-          <p>
-            Alpha price over {PERIODS[period].days} days {signed(change(period) ?? undefined)}
-          </p>
         </Share>
       </div>
       <div ref={lead} className="lead">

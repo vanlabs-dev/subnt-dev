@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from 'react'
+import { useState, type PointerEvent, type ReactNode } from 'react'
 import { dayScale, type DayLine } from './changed.ts'
 import { direction, signed, whole } from './format.ts'
 import type { Subnet } from './pass.ts'
@@ -6,8 +6,8 @@ import { nearest } from './points.ts'
 import './DayChart.css'
 
 /** The shared 24h chart: the change of every subnet in `lines` on one scale, with `front` in colour before the others.
- * It takes the width and the height that its place gives it. */
-export function DayChart({ lines, front, end }: { lines: DayLine[]; front: Subnet; end: number }) {
+ * It takes the width and the height that its place gives it. `children` lie over the plot, placed by `dayScale`. */
+export function DayChart({ lines, front, end, children }: { lines: DayLine[]; front: Subnet; end: number; children?: ReactNode }) {
   const [at, setAt] = useState<number>()
   const drawn = lines.filter(({ parts }) => parts.length > 0)
   if (!drawn.length) return null
@@ -37,13 +37,14 @@ export function DayChart({ lines, front, end }: { lines: DayLine[]; front: Subne
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Price change over 24 hours, ${front.name || `SN${front.netuid}`} in front of ${others} other ${others === 1 ? 'subnet' : 'subnets'}`}
+          aria-label={`Price change over 24 hours, ${front.name || `SN${front.netuid}`}${others ? ` in front of ${others} other ${others === 1 ? 'subnet' : 'subnets'}` : ''}`}
         >
           {drawn.filter(({ subnet }) => subnet !== front).map((line) => <path key={line.subnet.netuid} d={path(line)} />)}
           {drawn.filter(({ subnet }) => subnet === front).map((line) => <path key="front" className={`front ${way}`.trim()} d={path(line)} />)}
         </svg>
         {pointed && <span className="cross" style={{ left: `${x(pointed.time)}%` }} />}
         {dot && <span className={`dot ${way}`} style={{ left: `${x(dot.time)}%`, top: `${y(dot.value)}%` }} />}
+        {children}
       </div>
       <p className="day-ends">
         <span>24h ago</span>

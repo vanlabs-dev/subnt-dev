@@ -29,6 +29,9 @@ const NOT_RED = ['shorts_at_cap', 'held_by_longs']
 /** The Red signals of a subnet. An older pass JSON has none. */
 export const redSignals = ({ red_signals = [] }: Subnet): Signal[] => red_signals.filter(({ name }) => !NOT_RED.includes(name))
 
+/** True when a reason or a signal of a subnet with this label is a Red signal, which is amber. */
+export const isRed = (subnet: Subnet, label: string) => redSignals(subnet).some((red) => red.label === label)
+
 /** The flags that apply, and any that could not be read. */
 export const flagsShown = ({ flags }: Subnet) =>
   FLAGS.filter(({ name }) => flags?.[name]?.value || flags?.[name]?.status === 'blank')

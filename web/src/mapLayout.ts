@@ -12,18 +12,12 @@ export type Size = { width: number; height: number; margin: number }
 export type View = { zoom: number; x: number; y: number }
 export const HOME: View = { zoom: 1, x: 0, y: 0 }
 
-/** What a post shows. */
-export type Framed = Quadrant | 'all'
-
-/** The view with one quadrant across the whole frame, or with all four. */
-export const viewOf = (framed: Framed): View =>
-  framed === 'all'
-    ? HOME
-    : {
-        zoom: 2,
-        x: framed === 'Strong' || framed === 'Turning down' ? -1 : 1,
-        y: framed === 'Strong' || framed === 'Turning up' ? 1 : -1,
-      }
+/** The view with one quadrant across the whole frame. */
+export const viewOf = (quadrant: Quadrant): View => ({
+  zoom: 2,
+  x: quadrant === 'Strong' || quadrant === 'Turning down' ? -1 : 1,
+  y: quadrant === 'Strong' || quadrant === 'Turning up' ? 1 : -1,
+})
 
 type Anchor = 'start' | 'middle' | 'end'
 export type Text = { x: number; y: number; anchor: Anchor; text: string }
@@ -123,13 +117,12 @@ type Options = {
   isNotable: (subnet: Subnet) => boolean
   /** In a post nothing answers a pointer: there are no buttons to keep clear, and each logo has its name. The text of
    * the post names the axes and a single quadrant. */
-  post?: Framed
+  post?: Quadrant
 }
 
 export function layout(placed: Placed[], size: Size, view: View, acrossTitle: string, { isNotable, post }: Options) {
   const { width, height } = size
   const { halfWidth, halfHeight } = frame(size)
-  const isOneQuadrant = post !== undefined && post !== 'all'
   const reachAcross = reach(placed.map(({ across }) => spread(across, SPREAD.across)))
   const reachUp = reach(placed.map(({ up }) => spread(up, SPREAD.up)))
   const centre = { x: width / 2 + view.x * halfWidth, y: height / 2 + view.y * halfHeight }
@@ -160,7 +153,7 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
     }
   })
 
-  const marks = isOneQuadrant ? all.filter((mark) => quadrantOf(mark) === post) : all
+  const marks = post ? all.filter((mark) => quadrantOf(mark) === post) : all
 
   // Each runs from the edge of a disc to where the subnet would sit without what holds its price.
   const heldLines = marks.flatMap((mark) =>
@@ -194,12 +187,12 @@ export function layout(placed: Placed[], size: Size, view: View, acrossTitle: st
   const corner = (quadrant: Quadrant, { right = false, low = false }) => {
     const count = `${counts[quadrant] ?? 0}`
     const w = quadrant.length * NAME + 8 + count.length * TEXT
-    const max = (right && !low && !post ? controls.x : width) - 12
+    const max = (right && !low ? controls.x : width) - 12
     const x = right ? clamp(atX(1), 12 + w, max) : clamp(atX(-1), 12, max - w)
     // Above or below the cloud. Zoomed in, that is outside the map, so the name stops at its edge.
-    const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, post ? 24 : PICKER.height + 20, height - 80)
+    const y = low ? clamp(atY(-1) + 36, 60, height - 26) : clamp(atY(1) - 18, PICKER.height + 20, height - 80)
     const box = { x: right ? x - w : x, y: y - 20, w, h: 26 }
-    if (isOneQuadrant || box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
+    if (post || box.x + w / 2 > centre.x !== right || box.y + 13 > centre.y !== low) return []
     claimed.push(box)
     return [{ quadrant, count, x, y, anchor: (right ? 'end' : 'start') as Anchor }]
   }

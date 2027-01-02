@@ -9,7 +9,6 @@ import type { Held } from './market.ts'
 import { Menu } from './Menu.tsx'
 import { NetworkHead } from './NetworkHead.tsx'
 import type { Pass, Subnet } from './pass.ts'
-import { ShareMap } from './Share.tsx'
 import { useUpAxis } from './useUpAxis.ts'
 import './Screener.css'
 
@@ -48,13 +47,7 @@ export function Screener({ pass, now }: { pass: Pass; now: number }) {
       {/* First, so that the keyboard reaches search before the marks. */}
       <aside className="panel" aria-label="Changed">
         <NetworkHead pass={pass} now={now} />
-        <Changed
-          pass={pass}
-          axis={axis}
-          onPoint={onPoint}
-          onLeave={onLeave}
-          action={<ShareMap placed={placed} changed={changed} axis={axis} time={pass.pass?.time} />}
-        />
+        <Changed pass={pass} axis={axis} onPoint={onPoint} onLeave={onLeave} />
       </aside>
       <div className="market">
         <MarketMap placed={placed} changed={changed} axis={axis} pointed={pointed} subnets={subnets} />
