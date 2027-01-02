@@ -1,4 +1,4 @@
-// The lists of a phone, and the Watchlist that every star writes.
+// The Watchlist that every star writes, and the marks that the map gives to subnets.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
@@ -29,9 +29,6 @@ afterEach(() => {
 
 async function open(path: string, body: unknown = passJson) {
   cleanup()
-  // Only a phone has the lists page.
-  const matches = path.includes('view=lists')
-  vi.stubGlobal('matchMedia', () => ({ matches, addEventListener() {}, removeEventListener() {} }))
   history.replaceState(null, '', path)
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body)))
   render(<App />)
@@ -40,20 +37,20 @@ async function open(path: string, body: unknown = passJson) {
   await act(async () => {})
 }
 
-const rail = () => within(screen.getByRole('main'))
-const items = () => rail().queryAllByRole('listitem').map((item) => within(item).getByRole('link').textContent ?? '')
+const WATCHLIST = '/?view=all&filter=watchlist'
+/** The rows of All subnets. */
+const items = () => screen.queryAllByRole('link').filter((link) => link.closest('tbody')).map((link) => link.textContent)
 const star = (name: string) => screen.getAllByRole('button', { name: `Watch ${name}`, hidden: true })[0]
 const stored = () => JSON.parse(localStorage.getItem('watchlist') ?? '[]')
-const find = (text: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } })
 
-test('a star in the table, the rail, the Subnet view and the map writes the one Watchlist', async () => {
+test('a star in the table, the Subnet view and the map writes the one Watchlist', async () => {
   await open('/?view=all')
   fireEvent.click(star('Chutes'))
   expect(stored()).toEqual([{ netuid: 64, registered_at: CHUTES.registered_at }])
 
-  await open('/?view=lists&list=Watchlist')
+  await open(WATCHLIST)
   expect(items()).toEqual(['Chutes'])
-  expect(rail().getByRole('radio', { name: 'Watchlist 1' })).toBeTruthy()
+  expect(screen.getByRole('radio', { name: 'Watchlist 1' })).toBeTruthy()
 
   await open('/')
   expect(await screen.findByRole('link', { name: /^Chutes, .* on the Watchlist$/ })).toBeTruthy()
@@ -61,16 +58,16 @@ test('a star in the table, the rail, the Subnet view and the map writes the one 
   // The map names a mark that has the focus, with its star.
   fireEvent.focus(screen.getByRole('link', { name: /^Teutonic,/ }))
   fireEvent.click(star('Teutonic'))
-  await open('/?view=lists&list=Watchlist')
+  await open(WATCHLIST)
   expect(items()).toEqual(['Chutes', 'Teutonic'])
 
   await open('/sn/3')
   expect(star('Teutonic').getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(star('Teutonic'))
-  await open('/?view=lists&list=Watchlist')
-  fireEvent.click(rail().getByRole('button', { name: 'Watch Chutes' }))
+  await open(WATCHLIST)
+  fireEvent.click(star('Chutes'))
   expect(items()).toEqual([])
-  expect(rail().getByText(/Your Watchlist is empty/)).toBeTruthy()
+  expect(screen.getByText(/Your Watchlist is empty/)).toBeTruthy()
   expect(stored()).toEqual([])
 })
 
@@ -80,7 +77,7 @@ test('a star drops when its netuid is registered again', async () => {
   fireEvent.click(star(RENAMED.name!))
 
   const again = passJson.subnets.map((s) => (s.netuid === 64 ? { ...s, registered_at: 9_787_000, name: 'Another' } : s))
-  await open('/?view=lists&list=Watchlist', { ...passJson, subnets: again })
+  await open(WATCHLIST, { ...passJson, subnets: again })
   expect(items()).toEqual([RENAMED.name])
   expect(stored()).toEqual([{ netuid: 1, registered_at: RENAMED.registered_at }])
 })
@@ -88,7 +85,7 @@ test('a star drops when its netuid is registered again', async () => {
 test('an older pass does not drop a newer star, and a star with no block gets it', async () => {
   localStorage.setItem('watchlist', JSON.stringify([{ netuid: 64, registered_at: CHUTES.registered_at + 1 }, { netuid: 1 }]))
   dispatchEvent(new StorageEvent('storage', { key: null }))
-  await open('/?view=lists&list=Watchlist')
+  await open(WATCHLIST)
   expect(items()).toEqual([RENAMED.name])
   expect(stored()).toEqual([
     { netuid: 64, registered_at: CHUTES.registered_at + 1 },
@@ -100,15 +97,15 @@ test('a star stays when the pass lacks the subnet or its registration block', as
   await open('/?view=all')
   fireEvent.click(star('Chutes'))
 
-  await open('/?view=lists&list=Watchlist', { ...passJson, subnets: [{ netuid: 64, name: 'Chutes' }] })
+  await open(WATCHLIST, { ...passJson, subnets: [{ netuid: 64, name: 'Chutes' }] })
   expect(items()).toEqual(['Chutes'])
-  await open('/?view=lists&list=Watchlist', { ...passJson, subnets: [{ netuid: 5, name: 'Other' }] })
+  await open(WATCHLIST, { ...passJson, subnets: [{ netuid: 5, name: 'Other' }] })
   expect(items()).toEqual([])
   expect(stored()).toHaveLength(1)
 })
 
 test('a star in another tab shows here, and damaged storage is an empty list', async () => {
-  await open('/?view=lists&list=Watchlist')
+  await open(WATCHLIST)
   const other = (value: string) =>
     act(() => {
       localStorage.setItem('watchlist', value)
@@ -122,88 +119,17 @@ test('a star in another tab shows here, and damaged storage is an empty list', a
   }
 })
 
-test('search finds a subnet by name or netuid, and Enter opens the first', async () => {
-  await open('/?view=lists')
-  find('chut')
-  expect(items()).toEqual(['Chutes'])
-  for (const text of ['64', 'sn64', ' SN 64 ']) {
-    find(text)
-    expect(items()[0]).toBe('Chutes')
-  }
-  find('nothing like this')
-  expect(rail().getByText('No subnet matches “nothing like this”.')).toBeTruthy()
-  find('4')
-  // Netuid 4 itself, then the longer netuids that start with it.
-  expect(items()[0]).toBe('Targon')
-  fireEvent.submit(screen.getByRole('search'))
-  expect(location.pathname).toBe('/sn/4')
-})
-
-test('every item has a mini chart, and a tab with no data says so', async () => {
-  await open('/?view=lists')
-  find('a')
-  const found = rail().getAllByRole('listitem')
-  expect(found.length).toBeGreaterThan(20)
-  for (const item of found) expect(within(item).getByRole('img', { name: 'Price, 30 days' })).toBeTruthy()
-
-  // A pass JSON from before the signals.
-  await open('/?view=lists', { ...passJson, changes_since: undefined, subnets: [{ netuid: 64, name: 'Chutes' }] })
-  for (const tab of ['Turning', 'Red signals', 'Changes']) {
-    fireEvent.click(rail().getByRole('radio', { name: tab }))
-    expect(rail().getByText(`${tab}: no data yet.`)).toBeTruthy()
-  }
-  expect(location.search).toBe('?view=lists&list=Changes')
-})
-
-test('Red signals are ordered by count, and each rule is behind "Why?"', async () => {
-  const signal = (name: string) => ({ name, label: `Label ${name}`, rule: `Rule ${name}.`, detail: `Detail ${name}` })
-  const subnets = [
-    { netuid: 1, name: 'One', figures: { pool_tao: { value: 900, status: 'ok' } }, red_signals: [signal('a')] },
-    { netuid: 2, name: 'None', turning_points: [], red_signals: [] },
-    { netuid: 3, name: 'Two', figures: { pool_tao: { value: 5, status: 'ok' } }, red_signals: [signal('a'), signal('b')] },
-  ]
-  await open('/?view=lists', { ...passJson, subnets })
-  expect(rail().getByText('No subnet has a Turning point in this pass.')).toBeTruthy()
-
-  fireEvent.click(rail().getByRole('radio', { name: 'Red signals 2' }))
-  expect(items()).toEqual(['Two', 'One'])
-  const first = within(rail().getAllByRole('listitem')[0])
-  expect(first.getByText('Detail b', { exact: false })).toBeTruthy()
-  expect(first.getByText('Why?').closest('details')?.textContent).toContain('Label b: Rule b.')
-})
-
-test('the Changes tab lists the owner and Red signals, then settings and leverage, then the rest', async () => {
-  const change = (order: number, label: string, red = false) => ({ order, label, detail: `Detail ${label}`, red })
-  const subnets = [
-    { netuid: 1, name: 'One', changes: [change(2, 'Renamed')] },
-    { netuid: 2, name: 'Two', changes: [change(1, 'Short opened')] },
-    { netuid: 3, name: 'Three', changes: [change(0, 'Contested: set', true), change(2, 'Renamed')] },
-    { netuid: 4, name: 'Four', changes: [] },
-  ]
-  const setting = { label: 'Short cap', old: '10%', new: '20%', time: '2026-12-23T18:00:00Z' }
-  const body = { ...passJson, subnets, changes_since: '2026-12-22T19:00:00Z', parameter_changes: [setting], last_parameter_change: setting }
-  await open('/?view=lists&list=Changes', body)
-  expect(rail().getByRole('radio', { name: 'Changes 3' })).toBeTruthy()
-  const text = screen.getByRole('main').textContent!
-  const places = ['What changed since', 'Three', 'Short cap 10% to 20%', 'Two', 'One'].map((words) => text.indexOf(words))
-  expect(places).not.toContain(-1)
-  expect(places).toEqual([...places].sort((a, b) => a - b))
-  expect(rail().getByText('Contested: set').className).toBe('red')
-  expect(rail().getByText('Short opened').className).not.toBe('red')
-
-  await open('/?view=lists', { ...body, subnets: [], parameter_changes: [] })
-  fireEvent.click(rail().getByRole('radio', { name: 'Changes' }))
-  expect(rail().getByText(/^Nothing changed since/)).toBeTruthy()
-  // A setting that changed longer ago stays in view.
-  expect(rail().getByText('Last setting that changed before that:')).toBeTruthy()
-  expect(rail().getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Short cap 10% to 20%2026-12-23 18:00 UTC'])
-
-  await open('/sn/3', body)
-  const own = screen.getByRole('heading', { name: /^Changed since/ }).parentElement!
+test('the Subnet view has its Change log, with a Red signal in amber', async () => {
+  const change = (label: string, red = false) => ({ label, detail: `Detail ${label}`, red })
+  const subnets = [{ netuid: 3, name: 'Three', changes: [change('Contested: set', true), change('Renamed')] }]
+  await open('/sn/3', { ...passJson, subnets, changes_since: '2026-12-22T19:00:00Z' })
+  const own = screen.getByRole('heading', { name: 'Changed since 2026-12-22 19:00 UTC' }).parentElement!
   expect(within(own).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
     'Contested: setDetail Contested: set',
     'RenamedDetail Renamed',
   ])
+  expect(within(own).getByText('Contested: set').className).toBe('red')
+  expect(within(own).getByText('Renamed').className).not.toBe('red')
 })
 
 const LOGO = `logos/${'a'.repeat(64)}.png`

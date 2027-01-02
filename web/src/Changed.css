@@ -1,3 +1,41 @@
+/* Search, and what comes before the list. */
+.panel-head {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.panel-head .find {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panel-body p {
+  margin: 0;
+  padding: 16px;
+  color: var(--mute);
+}
+
+@media (max-width: 1024px) {
+  .panel-head {
+    gap: 6px;
+    padding: 12px 12px 10px;
+  }
+
+  .panel-body p {
+    padding: 16px 12px;
+  }
+}
+
 /* Network news and the viewer's own subnets, over the heading. */
 .first-lines {
   margin-block: -4px;

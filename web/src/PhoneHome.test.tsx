@@ -1,5 +1,5 @@
-// The phone's front page: Changed and the four quadrants, one page at a time.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+// The phone's head and its front page: Changed and the four quadrants, one page at a time.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 import olderJson from './fixtures/pass-older.json'
@@ -121,4 +121,99 @@ test.each([
   expect(rows()).toHaveLength(count)
   expect(main().queryByRole('button', { name: /^\d+ more$|^Show/ })).toBeNull()
   expect(document.body.textContent).not.toMatch(/undefined|NaN|null/)
+})
+
+const head = () => within(screen.getByRole('banner', { name: 'Network figures' }))
+const find = (text: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } })
+
+test('search is a page with one field, finds every subnet by name or netuid, and Back returns', async () => {
+  await open(passJson, '/?quadrant=Weak')
+  fireEvent.click(head().getByRole('link', { name: 'Search' }))
+  const field = screen.getByRole('searchbox')
+  expect(document.activeElement).toBe(field)
+  expect([...document.querySelectorAll('input')]).toEqual([field])
+  expect(rows()).toHaveLength(0)
+
+  find('chut')
+  expect(names()).toEqual(['Chutes'])
+  for (const text of ['64', 'sn64', ' SN 64 ']) {
+    find(text)
+    expect(names()[0]).toBe('Chutes')
+  }
+  // Below the Pool floor, so in no other list of the front page.
+  find('sn131')
+  expect(names()).toEqual(['Unidroid'])
+  expect(within(row('Unidroid')).getByRole('img', { name: 'Price, 24 hours' })).toBeTruthy()
+  find('nothing like this')
+  expect(main().getByText('No subnet matches “nothing like this”.')).toBeTruthy()
+
+  // Back from a match returns to the search, and then to the page before it.
+  find('chut')
+  fireEvent.click(main().getByRole('link', { name: 'Chutes' }))
+  expect(location.pathname).toBe('/sn/64')
+  fireEvent.click(screen.getByRole('link', { name: /Back/ }))
+  await waitFor(() => expect(names()).toEqual(['Chutes']))
+  fireEvent.click(main().getByRole('link', { name: /Back/ }))
+  await waitFor(() => expect(shown()).toBe('Weak 75'))
+})
+
+test('Enter on the search page opens the first match', async () => {
+  await open(passJson, '/?view=search')
+  // A cold load leaves the focus alone.
+  expect(document.activeElement).toBe(document.body)
+  find('4')
+  // Netuid 4 itself, then the longer netuids that start with it.
+  expect(names()[0]).toBe('Targon')
+  fireEvent.submit(screen.getByRole('search'))
+  expect(location.pathname).toBe('/sn/4')
+})
+
+test('the star in the head opens All subnets with the Watchlist, also from All subnets', async () => {
+  for (const path of ['/', '/?view=all']) {
+    star(64)
+    await open(passJson, path)
+    fireEvent.click(head().getByRole('link', { name: 'Watchlist' }))
+    expect(location.search).toBe(path === '/' ? '?filter=watchlist&view=all' : '?view=all&filter=watchlist')
+    expect(names()).toEqual(['Chutes'])
+  }
+})
+
+test('the Network button holds every network figure, the last Parameter change and the Cross-check', async () => {
+  await open()
+  expect(head().getByRole('button', { name: 'Network' })).toBeTruthy()
+  const menu = within(screen.getByLabelText('Network'))
+  const figures = menu.getAllByRole('group', { hidden: true }).map((one) => one.getAttribute('aria-label'))
+  expect(figures).toEqual([
+    'TAO price', 'Median 7d change', 'Short cap', 'Long cap', 'Lending term', 'Long rate', 'Gates', 'Subnets', 'Spec', 'Block', 'Last change', 'When',
+  ])
+  expect(menu.getByText(/^Cross-checked with TaoStats/)).toBeTruthy()
+  // They are nowhere else.
+  for (const words of ['TAO price', /^Cross-checked/]) expect(screen.getAllByText(words)).toHaveLength(1)
+})
+
+test.each(['/', '/?view=all'])('%s says Late, and marks a stale or an unreviewed figure', async (path) => {
+  const flow = { value: 0, status: 'stale', reason: 'The last pass is over an hour old.' }
+  const pass = { ...passJson.pass, spec: 603, reviewed_spec: 602, unreviewed: 12 }
+  await open({ ...passJson, pass, network: { ...passJson.network, flow_gate_on: flow } }, path)
+  expect(head().getByText('Late')).toBeTruthy()
+  expect(head().getByRole('button', { name: 'Network stale' })).toBeTruthy()
+  expect(screen.getByText('Spec 603 12 unreviewed')).toBeTruthy()
+})
+
+test.each(['/?view=search', '/sn/64'])('%s says Late', async (path) => {
+  await open(passJson, path)
+  expect(screen.getByText('Late')).toBeTruthy()
+})
+
+test.each([['rows', passJson], ['nothing listed', { ...passJson, changed: [] }]])('Changed with %s has its rules and a link to All subnets', async (_, body) => {
+  await open(body)
+  expect(main().getByRole('button', { name: 'Rules' })).toBeTruthy()
+  expect(main().getByText(passJson.changed_rules.order)).toBeTruthy()
+  expect(main().getByRole('link', { name: 'All subnets' }).getAttribute('href')).toBe('/?view=all')
+})
+
+test.each(['/?list=Watchlist', '/?view=lists', '/?view=lists&list=Changes'])('%s opens the front page', async (path) => {
+  await open(passJson, path)
+  expect(shown()).toBe('Changed 15')
+  expect(names()).toEqual(FIRST)
 })

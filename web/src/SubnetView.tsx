@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { PassTime } from './Band.tsx'
 import { Choice } from './Choice.tsx'
 import { COLUMNS, groupsIn } from './columns.ts'
 import { FigureValue } from './FigureValue.tsx'
@@ -8,6 +7,7 @@ import { direction, price, show, signed, utcDay, utcMinute, whole } from './form
 import { LineChart } from './LineChart.tsx'
 import { place, quadrantOf } from './market.ts'
 import type { Figure, Pass, Series, Subnet } from './pass.ts'
+import { PassTime } from './PassTime.tsx'
 import { nearest, type Point } from './points.ts'
 import { Reasons } from './Reasons.tsx'
 import { Share } from './Share.tsx'

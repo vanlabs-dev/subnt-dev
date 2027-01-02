@@ -27,20 +27,62 @@ test('Watchlist on a phone', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('watchlist', '[{"netuid":64},{"netuid":3}]'))
   await open(page, '/', 'pass.json')
   await page.getByRole('link', { name: 'Watchlist' }).tap()
+  await expect(page).toHaveURL('/?filter=watchlist&view=all')
   await expect(page.locator('.items li')).toHaveCount(2)
   await expect(page).toHaveScreenshot('phone-watchlist.png')
-  await page.getByRole('link', { name: 'Back' }).tap()
+  await page.getByRole('link', { name: 'Front page' }).tap()
   await expect(page.locator('.pages')).toBeVisible()
 })
 
-test('search is one tap from the head, and takes the focus', async ({ page }) => {
-  await open(page, '/', 'pass.json')
+test('search is one tap from the head, takes the focus, and Back returns to the same place', async ({ page }) => {
+  await open(page, '/?quadrant=Weak', 'pass.json')
+  await page.evaluate(() => scrollTo(0, 900))
   await page.getByRole('link', { name: 'Search', exact: true }).tap()
   const input = page.getByRole('searchbox')
   await expect(input).toBeFocused()
-  await input.fill('chutes')
+  await input.fill('ut')
+  await expect(page).toHaveScreenshot('phone-search.png')
   await page.getByRole('link', { name: 'Chutes' }).tap()
   await expect(page).toHaveURL('/sn/64')
+  await page.getByRole('link', { name: 'Back' }).tap()
+  await expect(input).toHaveValue('ut')
+  await page.getByRole('link', { name: 'Back' }).tap()
+  await expect(picked(page)).toHaveText('Weak 75')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(900)
+})
+
+test('the Network menu and the rules fit a phone', async ({ page }) => {
+  const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
+  await open(page, '/', 'pass.json')
+  await page.getByRole('button', { name: 'Network' }).tap()
+  await expect(page).toHaveScreenshot('phone-network.png')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Rules' }).tap()
+  await expect(page.getByRole('group', { name: 'Rules' })).toHaveScreenshot('phone-rules.png')
+
+  // Every doubt at once, in the narrowest window.
+  for (const [i, name] of Object.keys(pass.network).entries()) pass.network[name].status = i % 2 ? 'stale' : 'unreviewed'
+  Object.assign(pass.pass, { spec: 603, unreviewed: 72, time: '2026-12-23T11:59:24Z' })
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const path of ['/', '/?view=all']) {
+    await open(page, path, 'pass.json', pass)
+    for (const words of ['Late', 'Spec 603 72 unreviewed', '7 h ago']) await expect(page.getByText(words, { exact: true })).toBeInViewport({ ratio: 1 })
+    const head = page.locator('.phone-head')
+    expect(await head.evaluate((element) => [element.clientHeight, element.scrollHeight, element.scrollWidth])).toEqual([51, 51, 360])
+    const edges = await head.locator('> *:not([popover]), .brand > *').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()))
+    const icon = (await page.getByRole('link', { name: 'Search', exact: true }).boundingBox())!
+    for (const edge of edges) expect(edge.right).toBeLessThanOrEqual(360)
+    expect((await head.locator('.age span').boundingBox())!.x + (await head.locator('.age span').boundingBox())!.width).toBeLessThanOrEqual(icon.x)
+    await page.getByRole('button', { name: /^Network .*stale/ }).tap()
+    const menu = page.getByRole('group', { name: 'Network' })
+    const box = (await menu.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(360)
+    expect(box.y + box.height).toBeLessThanOrEqual(640)
+    await menu.getByText(/^Cross-checked with TaoStats/).scrollIntoViewIfNeeded()
+    await expect(menu.getByText(/^Cross-checked with TaoStats/)).toBeInViewport()
+    await page.keyboard.press('Escape')
+  }
 })
 
 test('Changed with every row, Network news and the starred line', async ({ page }) => {
@@ -170,20 +212,13 @@ test('an empty page can be swiped', async ({ page }) => {
   }
 })
 
-test('the star opens the Watchlist after a search', async ({ page }) => {
-  await open(page, '/?view=lists&find=lium', 'pass.json')
-  await page.getByRole('link', { name: 'All subnets' }).tap()
-  await page.getByRole('link', { name: 'Watchlist' }).tap()
-  await expect(page.getByText(/Your Watchlist is empty/)).toBeVisible()
-})
-
 test('every page says that the pass is Late, and which figures are in doubt', async ({ page }) => {
   const pass = JSON.parse(readFileSync('src/fixtures/pass.json', 'utf8'))
   pass.pass.time = '2026-12-23T11:59:24Z'
   const { figures } = pass.subnets.find((subnet: { netuid: number }) => subnet.netuid === 64)
   figures.alpha_price.status = 'stale'
   figures.change_7d = { value: null, status: 'blank', reason: 'No reading.' }
-  for (const path of ['/', '/?up=longsout', '/?view=all', '/?view=lists', '/sn/64']) {
+  for (const path of ['/', '/?up=longsout', '/?view=all', '/?view=search', '/sn/64']) {
     await open(page, path, 'pass.json', pass)
     await expect(page.getByText('Late', { exact: true })).toHaveCSS('background-color', 'rgb(247, 247, 247)')
   }
@@ -288,7 +323,7 @@ test('text is 11 px or more, inputs are 16 px, and nothing runs off the side', a
   for (const subnet of pass.subnets) subnet.name = 'Extraordinarily long subnet name'
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 740 })
-    for (const path of ['/', '/?quadrant=Weak', '/?quadrant=Strong&up=longsout', '/?view=all', '/?view=lists&find=long', '/sn/64']) {
+    for (const path of ['/', '/?quadrant=Weak', '/?quadrant=Strong&up=longsout', '/?view=all', '/?view=search&find=long', '/sn/64']) {
       await open(page, path, 'pass.json', pass)
       const small = await page.evaluate(() =>
         [...document.querySelectorAll('body *')]

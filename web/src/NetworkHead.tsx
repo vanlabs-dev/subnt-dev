@@ -1,18 +1,17 @@
 import { Fragment } from 'react'
-import { PassTime } from './Band.tsx'
 import { CrossCheck } from './CrossCheck.tsx'
 import { GLYPHS } from './format.ts'
 import { Menu } from './Menu.tsx'
 import { NetworkCell } from './NetworkCell.tsx'
 import { reviewOf, type Pass } from './pass.ts'
+import { PassTime } from './PassTime.tsx'
 import './NetworkHead.css'
 
 type Props = { pass: Pass; now: number }
 
 /** The name, the pass and the main Network figures. It heads the panel, and every page that has no panel. */
 export function NetworkHead({ pass, now }: Props) {
-  const { time, spec } = pass.pass ?? {}
-  const review = reviewOf(pass)
+  const { time } = pass.pass ?? {}
   return (
     <header className="network-head" aria-label="Network figures">
       <h1>subnt.dev</h1>
@@ -21,13 +20,20 @@ export function NetworkHead({ pass, now }: Props) {
         <NetworkCell pass={pass} name="tao" />
         <NetworkCell pass={pass} name="median" />
       </div>
-      {review !== undefined && review !== 'reviewed' && (
-        <strong className="late">
-          Spec {spec} {review}
-        </strong>
-      )}
+      <SpecInDoubt pass={pass} />
       <NetworkMenu pass={pass} />
     </header>
+  )
+}
+
+/** The live Spec, when it is not reviewed. */
+export function SpecInDoubt({ pass }: { pass: Pass }) {
+  const review = reviewOf(pass)
+  if (review === undefined || review === 'reviewed') return null
+  return (
+    <strong className="late">
+      Spec {pass.pass?.spec} {review}
+    </strong>
   )
 }
 
@@ -39,7 +45,7 @@ const GROUPS = [
 ] as const
 
 /** Every network figure, in groups. Its button has the mark of each doubt about one of them. */
-function NetworkMenu({ pass }: { pass: Pass }) {
+export function NetworkMenu({ pass }: { pass: Pass }) {
   const doubts = new Set(Object.values(pass.network ?? {}).flatMap(({ status }) => (!status || status === 'ok' || status === 'blank' ? [] : status)))
   return (
     <Menu

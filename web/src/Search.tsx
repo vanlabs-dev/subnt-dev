@@ -1,12 +1,11 @@
-import type { ReactNode } from 'react'
-import { Link } from './Link.tsx'
-import { go, viewUrl } from './url.ts'
+import { go } from './url.ts'
 import type { useSearch } from './useSearch.ts'
+import './Search.css'
 
-type Props = ReturnType<typeof useSearch> & { focus?: boolean; children?: ReactNode }
+type Props = ReturnType<typeof useSearch> & { focus?: boolean }
 
-/** The search field, and the link to All subnets. Enter opens the first match. `children` go beside them. */
-export const Search = ({ text, find, found, focus, children }: Props) => (
+/** The search field. Enter opens the first match. */
+export const Search = ({ text, find, found, focus }: Props) => (
   <form
     role="search"
     onSubmit={(event) => {
@@ -23,9 +22,5 @@ export const Search = ({ text, find, found, focus, children }: Props) => (
       value={text}
       onChange={(event) => find(event.target.value)}
     />
-    <Link className="quiet" href={viewUrl('all')}>
-      All subnets
-    </Link>
-    {children}
   </form>
 )

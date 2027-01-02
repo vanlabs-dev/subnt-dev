@@ -44,7 +44,7 @@ test('the panel floats over the left of the map, and is below it up to 1024 px',
     // Some of the panel is in view under the map, and the page scrolls to its end.
     expect(below.y).toBeLessThan(height)
     expect(below.x + below.width).toBeLessThan(width)
-    const list = page.locator('.panel .rail-body')
+    const list = page.locator('.panel .panel-body')
     expect(await list.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0)
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThanOrEqual(Math.floor(below.y + below.height))
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
@@ -131,7 +131,7 @@ test.describe('on a 4K window', () => {
   const SCALE = 2.16
 
   test('the page looks as it does at 1680 x 1000', async ({ page }) => {
-    const parts = ['.panel', '.network-head h1', '.rail-head input', '.items li', '.picker', '.controls', '.market .key', '.breadth']
+    const parts = ['.panel', '.network-head h1', '.panel-head input', '.items li', '.picker', '.controls', '.market .key', '.breadth']
     const boxes = async () => Promise.all([...parts.map((part) => page.locator(part).first()), page.locator('.map a[href="/sn/3"] .disc')].map((part) => part.boundingBox()))
     // As wide for its height as 4K, so that the map is the same too.
     await page.setViewportSize({ width: 1778, height: 1000 })
