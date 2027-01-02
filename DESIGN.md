@@ -2,7 +2,7 @@
 
 Rules from the owner's corrections while prototyping the screener (issue #15). Each rule gives its reason; a reason marked *inferred* was confirmed by the owner, not said by them. The colour values are implemented in `web/src/tokens.ts`; `npm run check:design` in `web/` enforces Surfaces and Color. The full prototype palette is on branch `prototype/screener`.
 
-The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks, but without the breadth card; its posts are not yet. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
+The rules marked #129 describe the new first look, kept on branch `prototype/lighter-look`. Its colours, corners, shadows and layout are built, with its map marks and breadth card; its posts are not yet. The phone rules marked #125 are on branch `prototype/phone-first-look` (`/?variant=C`) and are not built either.
 
 ## How design is decided
 
@@ -87,7 +87,10 @@ The rules marked #129 describe the new first look, kept on branch `prototype/lig
 - **The breadth card floats at the map's right edge: one bar for every four subnets, risers above fallers, largest moves at the outer ends.**
   - The height of a colour is its true share of the market. The length of a bar is how far its subnets moved.
   - It counts every subnet with the picked up figure, also those too new for the map. It ignores zoom.
-  - Pointing at a bar dims every other subnet on the map and shows the bar's range, clear of the map's buttons. Pointing at a list row lights its bar.
+  - Pointing at a bar dims every other subnet on the map and shows the bar's range, clear of the map's buttons. Pointing at a list row or a mark lights its bar.
+  - A move that reads 0.0% is neither up nor down. It is grey, between the two colours, in a bar of its own kind.
+  - A last bar of fewer than four subnets is as much shorter, and sits beside the split.
+  - With no figure there is no card. Up to 600 px wide there is no room for it.
   Why: bars level with the map's own scale looked like "an even split at 50/50 while thats not the case".
   <!-- 2026-12-31: "this is good", issue #129. -->
 - **Up to 1024 px wide, the panel sits below the map and the page scrolls.** A phone gets the phone layout instead (see Phone layout).

@@ -18,7 +18,8 @@ const REST = { on: 110, off: 320 }
 
 const NONE: Subnet[] = []
 
-/** The front page: the Market map across the window, and one panel over its left side. Up to 1024 px wide, the panel is
+/** The front page: the Market map across the window, one panel over its left side and the
+ * breadth card at its right edge. Up to 1024 px wide, the panel is
  * below the map. */
 export function Screener({ pass, now }: { pass: Pass; now: number }) {
   const { subnets = NONE } = pass
@@ -56,7 +57,7 @@ export function Screener({ pass, now }: { pass: Pass; now: number }) {
         />
       </aside>
       <div className="market">
-        <MarketMap placed={placed} changed={changed} axis={axis} pointed={pointed} />
+        <MarketMap placed={placed} changed={changed} axis={axis} pointed={pointed} subnets={subnets} />
         <div className="picker">
           <AxisChoice axis={axis} has={has} onPick={pick} />
         </div>

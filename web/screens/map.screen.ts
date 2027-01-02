@@ -27,7 +27,7 @@ const faults = (page: Page) =>
     const map = document.querySelector('.map')!.getBoundingClientRect()
     const fixed = [...boxes('.map .names text'), ...boxes('.map .ticks text')]
     const labels = boxes('.map .labels text')
-    const controls = [...boxes('.map .controls'), ...boxes('.picker'), ...boxes('.key .menu-button')]
+    const controls = [...boxes('.map .controls'), ...boxes('.picker'), ...boxes('.key .menu-button'), ...boxes('.breadth')]
     const discs = [...document.querySelectorAll('.map .face, .map .pinned')].map((mark) => ({
       name: mark.getAttribute('aria-label')!,
       box: mark.querySelector('.disc')!.getBoundingClientRect(),
